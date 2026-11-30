@@ -70,9 +70,11 @@ import android.app.Service;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -115,6 +117,7 @@ import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.os.PowerManager;
 import android.widget.ImageButton;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -191,6 +194,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public NvConnection conn;
     private SpinnerDialog spinner;
     public static final String EXTRA_QUIET_LAUNCH = "QuietLaunch";
+    // Brings a running stream to the front (StreamSessionService's notification); carries no stream
+    public static final String EXTRA_RETURN_TO_STREAM = "ReturnToStream";
     // A host that hides Steam sends a blank picture (a few hundred bytes a frame) until the game's window is up.
     private static final int LAUNCH_PICTURE_BYTES = 6000;
     private static final long LAUNCH_CURTAIN_MAX_MS = 45000;
@@ -207,6 +212,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
     private boolean displayedFailureDialog = false;
     private boolean connecting = false;
+    // Another app is in front and the session goes on (backgroundSession, canKeepInBackground())
+    private boolean backgrounded = false;
+    private AndroidAudioRenderer audioRenderer;
+    // A launch of another stream while this one ran: started once this one is gone
+    private Intent relaunchIntent;
+    private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            // As in the foreground (onStop), the screen going off ends the stream
+            if (backgrounded) {
+                LimeLog.info("Screen off: ending the stream kept in the background");
+                finish();
+            }
+        }
+    };
     public boolean connected = false;
     private boolean autoEnterPip = false;
     private boolean surfaceCreated = false;
@@ -363,6 +383,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         super.onCreate(savedInstanceState);
 
         instance = this;
+        registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
         UiHelper.setLocale(this);
 
@@ -1741,9 +1762,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onDestroy() {
         stopMicrophoneCapture();
+        // Finished while in the background (no onStop now): end the session here
+        stopConnection();
+        try {
+            unregisterReceiver(screenOffReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
         super.onDestroy();
 
-        instance = null;
+        if (instance == this) {
+            instance = null;
+        }
+        if (relaunchIntent != null) {
+            getApplicationContext().startActivity(relaunchIntent);
+            relaunchIntent = null;
+        }
 
         if (prefConfig.enableFullExDisplay) handleDisplayRemoved();
 
@@ -1796,9 +1829,86 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         super.onPause();
     }
 
+    // Home, another app, or an opaque activity on top: the session stays up with video parked (surfaceDestroyed),
+    // sound muted and the microphone off. Not when finishing, in PiP (closing it ends the stream) or with the screen off.
+    private boolean canKeepInBackground() {
+        if (!prefConfig.backgroundSession || !connected || isFinishing() || prefConfig.enableFullExDisplay) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
+            return false;
+        }
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    private void enterBackground() {
+        backgrounded = true;
+        LimeLog.info("Stream continues in the background");
+        if (audioRenderer != null) {
+            audioRenderer.setMuted(true);
+        }
+        stopMicrophoneCapture();
+        controllerHandler.disableSensors();
+    }
+
+    private void leaveBackground() {
+        backgrounded = false;
+        LimeLog.info("Stream back in the foreground");
+        if (audioRenderer != null) {
+            audioRenderer.setMuted(false);
+        }
+        controllerHandler.enableSensors();
+        if (connected) {
+            startMicrophoneCapture();
+        }
+        hideSystemUi(500);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (backgrounded) {
+            leaveBackground();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_STREAM, false) || isSameStream(intent)) {
+            // Cocoon or a shortcut launching the running stream again: just come back to it
+            return;
+        }
+        LimeLog.info("Another stream was launched: ending this one first");
+        relaunchIntent = new Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        finish();
+    }
+
+    private boolean isSameStream(Intent next) {
+        Intent current = getIntent();
+        String uuid = next.getStringExtra(EXTRA_PC_UUID);
+        if (uuid == null) {
+            return true;
+        }
+        if (!uuid.equals(current.getStringExtra(EXTRA_PC_UUID))) {
+            return false;
+        }
+        String appUuid = next.getStringExtra(EXTRA_APP_UUID);
+        if (appUuid != null && appUuid.equals(current.getStringExtra(EXTRA_APP_UUID))) {
+            return true;
+        }
+        return next.getIntExtra(EXTRA_APP_ID, 0) == current.getIntExtra(EXTRA_APP_ID, 0);
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
+
+        if (canKeepInBackground()) {
+            enterBackground();
+            return;
+        }
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
@@ -3579,6 +3689,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             updatePipAutoEnter();
 
             controllerHandler.stop();
+            StreamSessionService.stop(this);
 
             // Update GameManager state to indicate we're no longer in game
             UiHelper.notifyStreamEnded(this);
@@ -3611,7 +3722,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (microphoneCaptureManager == null) {
             microphoneCaptureManager = new MicrophoneCaptureManager(this);
         }
-        return new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphoneCaptureManager);
+        audioRenderer = new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphoneCaptureManager);
+        return audioRenderer;
     }
 
     private void stopMicrophoneCapture() {
@@ -3754,6 +3866,14 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     LimeLog.severe("Connection terminated: " + errorCode);
                     stopConnection();
 
+                    if (backgrounded) {
+                        // Nobody sees a dialog behind another app: say so and let Cocoon see the game end
+                        Toast.makeText(Game.this, getString(R.string.background_session_ended,
+                                appName != null ? appName : pcName), Toast.LENGTH_LONG).show();
+                        finish();
+                        return;
+                    }
+
                     // Display the error dialog if it was an unexpected termination.
                     // Otherwise, just finish the activity immediately.
                     if (errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
@@ -3888,6 +4008,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 hideSystemUi(1000);
                 startMicrophoneCapture();
+                if (prefConfig.backgroundSession && !prefConfig.enableFullExDisplay) {
+                    StreamSessionService.start(Game.this, appName, pcName);
+                }
             }
         });
 
@@ -4134,6 +4257,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             decoderRenderer.setRenderTarget(holder.getSurface());
             startConnection();
         }
+        else if (decoderRenderer.isParked()) {
+            // Back from the background: the decoder restarts on this surface and asks for an IDR frame
+            decoderRenderer.unpark(holder.getSurface());
+        }
 
         panZoomHandler.handleSurfaceChange();
 
@@ -4186,7 +4313,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             throw new IllegalStateException("Surface destroyed before creation!");
         }
 
-        if (attemptedConnection) {
+        if (attemptedConnection && (backgrounded || canKeepInBackground())) {
+            // The session goes on without a surface until surfaceChanged() brings one back
+            decoderRenderer.park();
+        }
+        else if (attemptedConnection) {
             // Let the decoder know immediately that the surface is gone
             decoderRenderer.prepareForStop();
 

@@ -329,6 +329,13 @@
 
     <string name="category_ui_settings">UI Settings</string>
     <string name="title_checkbox_enable_pip">Enable Picture-in-Picture observer mode</string>
+    <string name="title_checkbox_background_session">Keep the stream in the background</string>
+    <string name="summary_checkbox_background_session">Switching to another app keeps the session connected, with its video and sound paused and the microphone off, until you come back. The screen turning off still ends it</string>
+    <string name="background_session_channel">Stream in the background</string>
+    <string name="background_session_title">%1$s on %2$s</string>
+    <string name="background_session_text">Connected. Tap to return to the game</string>
+    <string name="background_session_disconnect">Disconnect</string>
+    <string name="background_session_ended">%1$s: the stream ended while in the background</string>
     <string name="summary_checkbox_enable_pip">Allows the stream to be viewed (but not controlled) while multitasking</string>
     <string name="title_language_list">Language</string>
     <string name="summary_language_list">Language to use for Athena</string>

@@ -48,6 +48,14 @@ Its own:
 - Microphone echo cancellation, noise suppression (Standard or DeepFilterNet3) and gain control; a microphone
   quality setting (24-128 kbps). It never captures from `UNPROCESSED`, which the RP6 routes to an unwired mic.
 - Settings > Host ports (below).
+- The stream stays connected behind other apps (Settings, next to Picture-in-Picture: "Keep the stream in the
+  background", on by default). Going Home, opening another app or a full-screen video parks the video decoder, mutes
+  the game's sound and turns the microphone off. Coming back restarts the decoder on the new surface with a key frame
+  from the host. A notification (a foreground service) keeps the session alive and offers Disconnect. The screen
+  turning off, closing a PiP window and the game menu's Disconnect/Quit still end the stream. Launchers that track
+  running games (Cocoon) see the game as still running and resume it. Launching the same game again comes back to
+  the session; launching another one ends it first. The host keeps sending video meanwhile (the protocol has no
+  pause), so the full bitrate keeps flowing over Wi-Fi.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
   Wi-Fi name, Games installed locally): on the home Wi-Fi shortcuts behave as before. Elsewhere (another Wi-Fi, no
   network, Wi-Fi off; Wi-Fi still connecting gets 20 s), a host that doesn't answer brings a notice naming the

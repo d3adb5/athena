@@ -78,6 +78,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private Surface renderTarget;
     private PyroWaveDecoderRenderer pyroWaveRenderer;
     private volatile boolean stopping;
+    // Surface gone while the session stays up: decode units are dropped and the codec is left alone
+    private volatile boolean parked;
     private CrashListener crashListener;
     private boolean reportedCrash;
     private int consecutiveCrashCount;
@@ -323,6 +325,29 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public void setRenderTarget(Surface renderTarget) {
         this.renderTarget = renderTarget;
         if (pyroWaveRenderer != null) pyroWaveRenderer.setRenderTarget(renderTarget);
+    }
+
+    // Call before the surface goes away (surfaceDestroyed): nothing renders or decodes until unpark().
+    public void park() {
+        if (pyroWaveRenderer != null) { pyroWaveRenderer.park(); return; }
+        parked = true;
+        LimeLog.info("Video parked");
+    }
+
+    public boolean isParked() {
+        return pyroWaveRenderer != null ? pyroWaveRenderer.isParked() : parked;
+    }
+
+    // The codec is restarted on the new surface by the recovery path, which asks the host for an IDR frame.
+    public void unpark(Surface surface) {
+        renderTarget = surface;
+        if (pyroWaveRenderer != null) { pyroWaveRenderer.unpark(surface); return; }
+        codecRecoveryAttempts = 0;
+        if (!codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_NONE, CR_RECOVERY_TYPE_RESTART)) {
+            codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_FLUSH, CR_RECOVERY_TYPE_RESTART);
+        }
+        parked = false;
+        LimeLog.info("Video unparked");
     }
 
     public MediaCodecDecoderRenderer(Activity activity, PreferenceConfiguration prefs,
@@ -909,8 +934,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     // Returns true if the exception is transient
     private boolean handleDecoderException(IllegalStateException e) {
-        // Eat decoder exceptions if we're in the process of stopping
-        if (stopping) {
+        // Eat decoder exceptions if we're in the process of stopping, or parked (unpark restarts the codec)
+        if (stopping || parked) {
             return false;
         }
 
@@ -1033,6 +1058,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             return;
         }
 
+        if (parked) {
+            doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER);
+            Choreographer.getInstance().postFrameCallbackDelayed(this, 100);
+            return;
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             frameTimeNanos -= activity.getWindowManager().getDefaultDisplay().getAppVsyncOffsetNanos();
         }
@@ -1150,6 +1181,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 BufferInfo info = new BufferInfo();
                 while (!stopping) {
                     try {
+                        if (parked) {
+                            // Output buffers stay with the codec; the restart on unpark returns them
+                            Thread.sleep(50);
+                            continue;
+                        }
+
                         // Try to output a frame
                         int outIndex = videoDecoder.dequeueOutputBuffer(info, 50000);
                         if (outIndex >= 0) {
@@ -1250,6 +1287,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         }
                     } catch (IllegalStateException e) {
                         handleDecoderException(e);
+                    } catch (InterruptedException e) {
+                        // prepareForStop() interrupts us; the loop sees 'stopping'
                     } finally {
                         doCodecRecoveryIfRequired(CR_FLAG_RENDER_THREAD);
                     }
@@ -1513,8 +1552,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (pyroWaveRenderer != null) return pyroWaveRenderer.submitDecodeUnit(
                 decodeUnitData, decodeUnitLength, decodeUnitType, frameNumber, frameType,
                 frameHostProcessingLatency, receiveTimeMs, enqueueTimeMs);
-        if (stopping) {
-            // Don't bother if we're stopping
+        if (stopping || parked) {
+            // Don't bother if we're stopping; while parked the restart on unpark asks for an IDR frame
             return MoonBridge.DR_OK;
         }
 

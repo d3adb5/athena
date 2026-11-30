@@ -189,8 +189,30 @@ public class AndroidAudioRenderer implements AudioRenderer {
         return 0;
     }
 
+    // Set from the UI thread; the track itself is only touched on the audio thread.
+    private volatile boolean muted;
+    private boolean trackPaused;
+
+    // Muted while the stream is in the background: samples are dropped and the track paused.
+    public void setMuted(boolean muted) {
+        this.muted = muted;
+    }
+
     @Override
     public void playDecodedAudio(short[] audioData) {
+        if (muted) {
+            if (!trackPaused) {
+                track.pause();
+                track.flush();
+                trackPaused = true;
+            }
+            return;
+        }
+        if (trackPaused) {
+            track.play();
+            trackPaused = false;
+        }
+
         // Only queue up to 40 ms of pending audio data in addition to what AudioTrack is buffering for us.
         if (MoonBridge.getPendingAudioDuration() < 40) {
             // This will block until the write is completed. That can cause a backlog

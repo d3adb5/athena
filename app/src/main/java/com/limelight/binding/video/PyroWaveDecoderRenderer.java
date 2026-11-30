@@ -34,6 +34,8 @@ public final class PyroWaveDecoderRenderer extends VideoDecoderRenderer {
     private Surface surface;
     private long handle;
     private volatile boolean stopping;
+    private boolean parked;
+    private int width, height;
     private long decodedFrames;
     private long decodeTimeNs;
     private long totalTimeMs;
@@ -50,8 +52,26 @@ public final class PyroWaveDecoderRenderer extends VideoDecoderRenderer {
                 || (width & 1) != 0 || (height & 1) != 0) {
             return -1;
         }
+        this.width = width;
+        this.height = height;
         handle = backend.create(surface, width, height);
         return handle != 0 ? 0 : -1;
+    }
+
+    // The surface is going away: drop the presenter with it, frames are skipped until unpark()
+    public synchronized void park() {
+        parked = true;
+        cleanup();
+    }
+
+    public synchronized boolean isParked() { return parked; }
+
+    public synchronized void unpark(Surface target) {
+        surface = target;
+        parked = false;
+        if (!stopping && width > 0 && surface != null && surface.isValid()) {
+            handle = backend.create(surface, width, height);
+        }
     }
 
     @Override public void start() {}
@@ -69,7 +89,7 @@ public final class PyroWaveDecoderRenderer extends VideoDecoderRenderer {
     @Override
     public synchronized int submitDecodeUnit(byte[] data, int length, int type, int frameNumber,
             int frameType, char hostLatency, long receiveTimeMs, long enqueueTimeMs) {
-        if (stopping) return MoonBridge.DR_OK;
+        if (stopping || parked) return MoonBridge.DR_OK;
         if (handle == 0 || type != MoonBridge.BUFFER_TYPE_PICDATA
                 || data == null || length <= 0 || length > data.length) {
             return MoonBridge.DR_NEED_IDR;

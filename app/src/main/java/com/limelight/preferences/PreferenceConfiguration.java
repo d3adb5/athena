@@ -81,6 +81,7 @@ public class PreferenceConfiguration {
     public static final String HDR_AVERAGE_NITS_PREF_STRING = "edit_hdr_average_nits";
     public static final String HDR_MIN_NITS_PREF_STRING = "edit_hdr_min_nits";
     private static final String ENABLE_PIP_PREF_STRING = "checkbox_enable_pip";
+    private static final String BACKGROUND_SESSION_PREF_STRING = "checkbox_background_session";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
@@ -182,6 +183,7 @@ public class PreferenceConfiguration {
     private static final boolean SHOW_GUIDE_BUTTON_DEFAULT = true;
     private static final boolean DEFAULT_ENABLE_HDR = false;
     private static final boolean DEFAULT_ENABLE_PIP = false;
+    private static final boolean DEFAULT_BACKGROUND_SESSION = true;
     private static final boolean DEFAULT_ENABLE_PERF_OVERLAY = false;
     private static final boolean DEFAULT_PERF_OVERLAY_BOTTOM = false;
     private static final boolean DEFAULT_ENABLE_PERF_LOGGING = false;
@@ -289,6 +291,8 @@ public class PreferenceConfiguration {
     // The display's HDR luminance in nits, overriding Android's; 0 = what Android reports.
     public float hdrMaxNits, hdrAverageNits, hdrMinNits;
     public boolean enablePip;
+    // Another app in front keeps the session: video parked, sound muted, microphone off
+    public boolean backgroundSession;
     public boolean enablePerfOverlay;
     public boolean enablePerfLogging;
     //简化版性能信息
@@ -961,6 +965,7 @@ public class PreferenceConfiguration {
         config.hdrAverageNits = parseNits(prefs.getString(HDR_AVERAGE_NITS_PREF_STRING, ""));
         config.hdrMinNits = parseNits(prefs.getString(HDR_MIN_NITS_PREF_STRING, ""));
         config.enablePip = prefs.getBoolean(ENABLE_PIP_PREF_STRING, DEFAULT_ENABLE_PIP);
+        config.backgroundSession = prefs.getBoolean(BACKGROUND_SESSION_PREF_STRING, DEFAULT_BACKGROUND_SESSION);
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);
         config.enablePerfOverlayLite = prefs.getBoolean("checkbox_enable_perf_overlay_lite",DEFAULT_ENABLE_PERF_OVERLAY);

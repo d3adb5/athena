@@ -65,4 +65,25 @@ public class PyroWaveDecoderRendererTest {
         assertEquals(0, renderer.submitDecodeUnit(next, 1, 0, 2, 1, (char)0, 0, 0));
         renderer.cleanup();
     }
+
+    @Test public void parkDropsThePresenterAndUnparkMakesOneOnTheNewSurface() {
+        PyroWaveDecoderRenderer.Backend backend = mock(PyroWaveDecoderRenderer.Backend.class);
+        when(backend.create(any(), eq(1280), eq(720))).thenReturn(7L, 8L);
+        when(backend.decode(eq(8L), any(), anyInt())).thenReturn(MoonBridge.DR_OK);
+        PyroWaveDecoderRenderer renderer = renderer(backend);
+        assertEquals(0, renderer.setup(MoonBridge.VIDEO_FORMAT_PYROWAVE, 1280, 720, 60));
+        renderer.park();
+        assertTrue(renderer.isParked());
+        verify(backend).destroy(7L);
+        assertEquals(MoonBridge.DR_OK, renderer.submitDecodeUnit(new byte[4], 4, 0, 1, 1, (char)0, 0, 0));
+        verify(backend, never()).decode(anyLong(), any(), anyInt());
+        Surface next = mock(Surface.class);
+        when(next.isValid()).thenReturn(true);
+        renderer.unpark(next);
+        assertFalse(renderer.isParked());
+        verify(backend).create(next, 1280, 720);
+        assertEquals(MoonBridge.DR_OK, renderer.submitDecodeUnit(new byte[4], 4, 0, 2, 1, (char)0, 0, 0));
+        renderer.cleanup();
+        verify(backend).destroy(8L);
+    }
 }

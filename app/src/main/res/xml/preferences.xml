@@ -788,6 +788,12 @@
             android:title="@string/title_checkbox_small_icon_mode"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="checkbox_background_session"
+            android:summary="@string/summary_checkbox_background_session"
+            android:title="@string/title_checkbox_background_session"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
             android:defaultValue="false"
             android:key="checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
