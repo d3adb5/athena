@@ -53,7 +53,9 @@ Its own:
   the game's sound and turns the microphone off. Coming back restarts the decoder on the new surface with a key frame
   from the host. A notification (a foreground service) keeps the session alive and offers Disconnect. The screen
   turning off, closing a PiP window and the game menu's Disconnect/Quit still end the stream. Launchers that track
-  running games (Cocoon) see the game as still running and resume it. Launching the same game again comes back to
+  running games (Cocoon) see the game as still running and resume it. Meanwhile the stream is listed in recents
+  (a game launched from a shortcut is otherwise hidden there, and Android drops hidden tasks behind Home as soon as
+  another app opens, which ended the stream); closing it there ends the stream. Launching the same game again comes back to
   the session; launching another one ends it first. The host keeps sending video meanwhile (the protocol has no
   pause), so the full bitrate keeps flowing over Wi-Fi.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home

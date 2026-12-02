@@ -64,6 +64,7 @@ import com.limelight.utils.UiHelper;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.PictureInPictureParams;
 import android.app.Service;
@@ -1840,6 +1841,38 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         return pm == null || pm.isInteractive();
+    }
+
+    // Android trims a task excluded from recents (the manifest's excludeFromRecents) once it is behind Home and
+    // another task comes up (finish-imm:recent-task-trimmed), ending the stream: while it can last, the task is listed.
+    private boolean listedInRecents;
+
+    private void listInRecents(boolean listed) {
+        if (listed == listedInRecents || (listed && !isTaskRoot())) {
+            return;
+        }
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            for (ActivityManager.AppTask task : am.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                int id = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.persistentId;
+                if (id == getTaskId()) {
+                    task.setExcludeFromRecents(!listed);
+                    listedInRecents = listed;
+                    LimeLog.info(listed ? "Stream task listed in recents" : "Stream task excluded from recents");
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            LimeLog.warning("Recents listing: " + e);
+        }
+    }
+
+    @Override
+    public void finish() {
+        // Ended: no stale entry in recents (an excluded task goes once it is behind Home)
+        listInRecents(false);
+        super.finish();
     }
 
     private void enterBackground() {
@@ -4010,6 +4043,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 startMicrophoneCapture();
                 if (prefConfig.backgroundSession && !prefConfig.enableFullExDisplay) {
                     StreamSessionService.start(Game.this, appName, pcName);
+                    listInRecents(true);
                 }
             }
         });
