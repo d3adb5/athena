@@ -357,7 +357,8 @@ public class NvConnection {
         }
     }
 
-    // Ares answers 409 until it notices a stream that ended without saying so, about 5 s: wait that out.
+    // Ares answers 409 until it notices a stream that ended without saying so, about 5 s: wait that out. Then it may
+    // answer 503 (no app to resume): launch instead.
     private boolean resumeApp(NvHTTP h, ConnectionContext context, NvApp app) throws IOException,
             XmlPullParserException {
         final long deadline = System.nanoTime() + RESUME_RETRY_NANOS;
@@ -365,6 +366,11 @@ public class NvConnection {
             try {
                 return h.launchApp(context, "resume", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
             } catch (HostHttpResponseException e) {
+                if (e.getErrorCode() == 503) {
+                    // Ares ended that stream meanwhile (its client died without a word): start the app again
+                    LimeLog.info("The host has no app to resume any more; launching it");
+                    return h.launchApp(context, "launch", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
+                }
                 if (e.getErrorCode() != 409 || System.nanoTime() >= deadline) {
                     throw e;
                 }
