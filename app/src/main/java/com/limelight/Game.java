@@ -60,6 +60,7 @@ import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SteamLibrarySync;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
+import com.limelight.utils.StreamIdentity;
 import com.limelight.utils.UiHelper;
 
 import android.annotation.SuppressLint;
@@ -1920,18 +1921,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private boolean isSameStream(Intent next) {
         Intent current = getIntent();
-        String uuid = next.getStringExtra(EXTRA_PC_UUID);
-        if (uuid == null) {
-            return true;
-        }
-        if (!uuid.equals(current.getStringExtra(EXTRA_PC_UUID))) {
-            return false;
-        }
-        String appUuid = next.getStringExtra(EXTRA_APP_UUID);
-        if (appUuid != null && appUuid.equals(current.getStringExtra(EXTRA_APP_UUID))) {
-            return true;
-        }
-        return next.getIntExtra(EXTRA_APP_ID, 0) == current.getIntExtra(EXTRA_APP_ID, 0);
+        return StreamIdentity.same(next.getStringExtra(EXTRA_PC_UUID), current.getStringExtra(EXTRA_PC_UUID),
+                next.getStringExtra(EXTRA_APP_UUID), current.getStringExtra(EXTRA_APP_UUID),
+                next.getIntExtra(EXTRA_APP_ID, 0), current.getIntExtra(EXTRA_APP_ID, 0));
     }
 
     @Override
