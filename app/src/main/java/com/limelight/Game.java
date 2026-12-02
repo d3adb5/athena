@@ -54,6 +54,7 @@ import com.limelight.ui.StreamView;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ExternalDisplayControlActivity;
 import com.limelight.utils.MouseModeOption;
+import com.limelight.utils.NotificationAsk;
 import com.limelight.utils.PanZoomHandler;
 import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.ServerHelper;
@@ -1866,6 +1867,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
         } catch (RuntimeException e) {
             LimeLog.warning("Recents listing: " + e);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // The service posted its notification before the grant, unseen: post it again
+        if (connected && prefConfig.backgroundSession && NotificationAsk.granted(this)) {
+            StreamSessionService.start(this, appName, pcName);
         }
     }
 
@@ -4036,6 +4046,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 if (prefConfig.backgroundSession && !prefConfig.enableFullExDisplay) {
                     StreamSessionService.start(Game.this, appName, pcName);
                     listInRecents(true);
+                    NotificationAsk.askOnce(Game.this);
                 }
             }
         });

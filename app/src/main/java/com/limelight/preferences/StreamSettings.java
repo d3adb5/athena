@@ -29,6 +29,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
+import com.limelight.utils.NotificationAsk;
 import androidx.preference.PreferenceScreen;
 
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
@@ -570,6 +571,15 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             PreferenceScreen screen = getPreferenceScreen();
             setupHostPorts();
             setupInternalControllers();
+            Preference background = findPreference("checkbox_background_session");
+            if (background != null) {
+                background.setOnPreferenceChangeListener((p, value) -> {
+                    if (Boolean.TRUE.equals(value)) {
+                        NotificationAsk.ask(requireActivity());
+                    }
+                    return true;
+                });
+            }
 
             AppCompatActivity activity = (AppCompatActivity) requireActivity();
             PackageManager pm = activity.getPackageManager();
