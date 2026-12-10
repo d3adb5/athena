@@ -362,6 +362,7 @@ public class MicrophoneCaptureManager {
         double pendingRms = 0.0;
         long lastUpdateTime = SystemClock.elapsedRealtime();
         long samplesSent = 0, frames = 0, processNs = 0, denoiseNs = 0;
+        boolean readFailed = false;
 
         while (running && audioRecord != null) {
             int samplesRead;
@@ -374,8 +375,17 @@ public class MicrophoneCaptureManager {
             }
 
             if (samplesRead <= 0) {
+                // An error (a dead record after an audioserver restart) returns at once: don't spin on it
+                if (samplesRead < 0 && running) {
+                    if (!readFailed) {
+                        LimeLog.warning("Microphone: read() failed: " + samplesRead);
+                        readFailed = true;
+                    }
+                    SystemClock.sleep(20);
+                }
                 continue;
             }
+            readFailed = false;
 
             if (processing != null) {
                 // WebRTC takes 10 ms frames; a short read leaves its tail unprocessed
