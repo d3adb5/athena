@@ -4007,6 +4007,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     spinner.dismiss();
                     spinner = null;
                 }
+                if (isFinishing() || isDestroyed()) {
+                    // Left while connecting: stopConnection() had nothing to stop then
+                    LimeLog.info("Connected after leaving: stopping the stream");
+                    connected = true;
+                    stopConnection();
+                    return;
+                }
                 if (quietLaunch) {
                     decoderRenderer.whenPictureArrives(LAUNCH_PICTURE_BYTES, Game.this::liftLaunchCurtain);
                     new Handler(Looper.getMainLooper()).postDelayed(Game.this::liftLaunchCurtain, LAUNCH_CURTAIN_MAX_MS);
@@ -4051,7 +4058,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
         });
 
-        if (prefConfig.usbDriver) {
+        if (prefConfig.usbDriver && !isFinishing() && !isDestroyed()) {
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
