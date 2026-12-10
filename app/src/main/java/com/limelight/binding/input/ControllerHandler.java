@@ -305,7 +305,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundHandlerThread.quit();
     }
 
+    // Off in the background and PiP whatever the host asks; enableSensors() reapplies the stored rates
+    private volatile boolean sensorsSuspended;
+
     public void disableSensors() {
+        sensorsSuspended = true;
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
             deviceContext.disableSensors();
@@ -316,6 +320,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        sensorsSuspended = false;
 
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
@@ -2393,7 +2398,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 backgroundThreadHandler.removeCallbacks(deviceContext.enableSensorRunnable);
 
                 SensorManager sm = deviceContext.sensorManager;
-                if (sm == null) {
+                if (sm == null || sensorsSuspended) {
                     continue;
                 }
 
