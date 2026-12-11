@@ -2639,31 +2639,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
             context.rightTrigger = 0;
             break;
-        case KeyEvent.KEYCODE_UNKNOWN:
+        case KeyEvent.KEYCODE_UNKNOWN: {
             // Paddles aren't mapped in any of the Android key layout files,
             // so we need to handle the evdev key codes directly.
-            if (context.hasPaddles) {
-                switch (event.getScanCode()) {
-                    case 0x2c4: // BTN_TRIGGER_HAPPY5
-                        context.inputMap &= ~ControllerPacket.PADDLE1_FLAG;
-                        break;
-                    case 0x2c5: // BTN_TRIGGER_HAPPY6
-                        context.inputMap &= ~ControllerPacket.PADDLE2_FLAG;
-                        break;
-                    case 0x2c6: // BTN_TRIGGER_HAPPY7
-                        context.inputMap &= ~ControllerPacket.PADDLE3_FLAG;
-                        break;
-                    case 0x2c7: // BTN_TRIGGER_HAPPY8
-                        context.inputMap &= ~ControllerPacket.PADDLE4_FLAG;
-                        break;
-                    default:
-                        return false;
-                }
-            }
-            else {
+            int paddle = context.hasPaddles ? Paddles.forScanCode(event.getScanCode()) : 0;
+            if (paddle == 0) {
                 return false;
             }
+            context.inputMap &= ~paddle;
             break;
+        }
         default:
             return false;
         }
@@ -2861,31 +2846,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
             context.rightTrigger = (byte)0xFF;
             break;
-        case KeyEvent.KEYCODE_UNKNOWN:
+        case KeyEvent.KEYCODE_UNKNOWN: {
             // Paddles aren't mapped in any of the Android key layout files,
             // so we need to handle the evdev key codes directly.
-            if (context.hasPaddles) {
-                switch (event.getScanCode()) {
-                    case 0x2c4: // BTN_TRIGGER_HAPPY5
-                        context.inputMap |= ControllerPacket.PADDLE1_FLAG;
-                        break;
-                    case 0x2c5: // BTN_TRIGGER_HAPPY6
-                        context.inputMap |= ControllerPacket.PADDLE2_FLAG;
-                        break;
-                    case 0x2c6: // BTN_TRIGGER_HAPPY7
-                        context.inputMap |= ControllerPacket.PADDLE3_FLAG;
-                        break;
-                    case 0x2c7: // BTN_TRIGGER_HAPPY8
-                        context.inputMap |= ControllerPacket.PADDLE4_FLAG;
-                        break;
-                    default:
-                        return false;
-                }
-            }
-            else {
+            int paddle = context.hasPaddles ? Paddles.forScanCode(event.getScanCode()) : 0;
+            if (paddle == 0) {
                 return false;
             }
+            context.inputMap |= paddle;
             break;
+        }
         default:
             return false;
         }
