@@ -254,6 +254,16 @@
             android:key="microphone_preview"
             android:title="@string/title_microphone_preview"
             app:iconSpaceReserved="false" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="0"
+            android:dependency="checkbox_enable_microphone"
+            android:key="seekbar_mic_usb_boost"
+            android:max="36"
+            android:summary="@string/summary_seekbar_mic_usb_boost"
+            android:text="@string/suffix_seekbar_mic_df_db"
+            android:title="@string/title_seekbar_mic_usb_boost"
+            app:iconSpaceReserved="false"
+            seekbar:min="0" />
         <ListPreference
             android:defaultValue="96"
             android:dependency="checkbox_enable_microphone"

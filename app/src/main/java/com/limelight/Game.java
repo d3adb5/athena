@@ -3792,6 +3792,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 " (encrypted=" + MoonBridge.isMicrophoneEncryptionEnabled() + ")");
 
         microphoneCaptureManager.setBitrate(prefConfig.micBitrateKbps * 1000);
+        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb);
         if (!microphoneCaptureManager.startStreaming(prefConfig.microphoneDeviceId, null,
                 prefConfig.micEchoCancel, prefConfig.micNoiseSuppress, prefConfig.micAutoGain,
                 prefConfig.micDeepFilter)) {

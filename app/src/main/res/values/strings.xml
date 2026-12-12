@@ -255,6 +255,8 @@
     <string name="mic_noise_suppress_standard">Standard</string>
     <string name="mic_noise_suppress_deepfilter">DeepFilterNet3</string>
     <string name="suffix_seekbar_mic_df_db">dB</string>
+    <string name="title_seekbar_mic_usb_boost">USB microphone boost</string>
+    <string name="summary_seekbar_mic_usb_boost">Added to a USB microphone before anything else, with peaks held under -1 dBFS; other microphones are left alone. Some handhelds give USB mics no gain of their own: on the RP6 a Hollyland Lark M2\'s speech arrives near -48 dBFS RMS, and +24 dB brings it to about -24 dBFS. The microphone test hears it too</string>
     <string name="title_seekbar_mic_df_atten_limit">DeepFilterNet3 strength</string>
     <string name="summary_seekbar_mic_df_atten_limit">The most noise it may remove. 100 dB leaves it unconstrained; lower keeps more of the room</string>
     <string name="title_seekbar_mic_df_post_filter">DeepFilterNet3 post-filter</string>

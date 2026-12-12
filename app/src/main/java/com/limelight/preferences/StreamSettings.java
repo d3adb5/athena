@@ -1305,6 +1305,16 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                 }
             }
 
+            Preference usbBoostPreference = findPreference(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING);
+            if (usbBoostPreference != null) {
+                usbBoostPreference.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (isResumed()) {
+                        refreshMicrophonePreview(); // the test hears what the stream will send
+                    }
+                    return true;
+                });
+            }
+
             ListPreference noisePreference = findPreference(PreferenceConfiguration.MIC_NOISE_SUPPRESS_PREF_STRING);
             if (noisePreference != null) {
                 showDeepFilterPreferences(noisePreference.getValue());
@@ -1411,6 +1421,8 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                 return;
             }
 
+            getMicrophoneCaptureManager().setUsbBoost(
+                    getPrefs().getInt(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING, 0));
             if (!getMicrophoneCaptureManager().startPreview(
                     getSelectedMicrophoneDeviceId(),
                     (level, signalDetected, status) -> {

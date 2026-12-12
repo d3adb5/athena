@@ -52,6 +52,9 @@ public class MicrophoneCaptureManager {
     private static final int FRAME_SIZE = 960;
     private static final int DEFAULT_BITRATE = 24000;
     private int bitrate = DEFAULT_BITRATE;
+    private int usbBoostDb;
+    // Checked every this many reads: the route can change under a running capture
+    private static final int ROUTE_CHECK_READS = 25;
     private static final int LEVEL_UPDATE_INTERVAL_MS = 50;
     private static final int SIGNAL_PEAK_THRESHOLD = 250;
     private static final double SIGNAL_RMS_THRESHOLD = 90.0;
@@ -110,6 +113,11 @@ public class MicrophoneCaptureManager {
 
     public boolean startPreview(int preferredDeviceId, LevelListener listener) {
         return startCapture(preferredDeviceId, listener, false, "off", false, false, null);
+    }
+
+    // Gain for a USB microphone, in dB (0: none); applies from the next start, preview included
+    public void setUsbBoost(int db) {
+        usbBoostDb = Math.max(0, Math.min(UsbMicBoost.MAX_DB, db));
     }
 
     // Opus bitrate of the streamed microphone, in bits per second; applies from the next start
@@ -363,6 +371,9 @@ public class MicrophoneCaptureManager {
         long lastUpdateTime = SystemClock.elapsedRealtime();
         long samplesSent = 0, frames = 0, processNs = 0, denoiseNs = 0;
         boolean readFailed = false;
+        UsbMicBoost boost = usbBoostDb > 0 ? new UsbMicBoost(usbBoostDb, SAMPLE_RATE) : null;
+        boolean boosting = false;
+        int reads = 0;
 
         while (running && audioRecord != null) {
             int samplesRead;
@@ -386,6 +397,18 @@ public class MicrophoneCaptureManager {
                 continue;
             }
             readFailed = false;
+
+            // Before any processing, as a louder microphone would be
+            if (boost != null && reads++ % ROUTE_CHECK_READS == 0) {
+                boolean usb = UsbMicBoost.isUsb(record.getRoutedDevice());
+                if (usb != boosting) {
+                    boosting = usb;
+                    LimeLog.info("Microphone: USB boost " + (usb ? "+" + usbBoostDb + " dB" : "off (not a USB mic)"));
+                }
+            }
+            if (boosting) {
+                boost.process(readBuffer, samplesRead);
+            }
 
             if (processing != null) {
                 // WebRTC takes 10 ms frames; a short read leaves its tail unprocessed

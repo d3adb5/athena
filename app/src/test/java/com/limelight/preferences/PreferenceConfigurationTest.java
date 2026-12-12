@@ -47,6 +47,13 @@ public class PreferenceConfigurationTest {
     }
 
     @Test
+    public void readPreferencesLoadsTheUsbMicrophoneBoost() {
+        assertEquals(0, PreferenceConfiguration.readPreferences(context, prefs).micUsbBoostDb);
+        prefs.edit().putInt(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING, 24).commit();
+        assertEquals(24, PreferenceConfiguration.readPreferences(context, prefs).micUsbBoostDb);
+    }
+
+    @Test
     public void readPreferencesResetsInvalidMicrophoneDeviceSelection() {
         prefs.edit()
                 .putString(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "invalid")

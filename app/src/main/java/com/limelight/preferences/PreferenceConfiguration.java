@@ -103,6 +103,7 @@ public class PreferenceConfiguration {
     private static final String LEGACY_MIC_NOISE_SUPPRESS_PREF_STRING = "checkbox_mic_noise_suppress";
     static final String MIC_NOISE_SUPPRESS_PREF_STRING = "list_mic_noise_suppress";
     static final String MIC_DF_ATTEN_LIMIT_PREF_STRING = "seekbar_mic_df_atten_limit";
+    public static final String MIC_USB_BOOST_PREF_STRING = "seekbar_mic_usb_boost";
     static final String MIC_DF_POST_FILTER_PREF_STRING = "seekbar_mic_df_post_filter";
     static final String MIC_DF_MIN_DB_PREF_STRING = "seekbar_mic_df_min_db";
     static final String MIC_DF_MAX_ERB_DB_PREF_STRING = "seekbar_mic_df_max_erb_db";
@@ -394,6 +395,8 @@ public class PreferenceConfiguration {
     public boolean absoluteMouseMode;
     public boolean connectMouseWiggle;
     public int micBitrateKbps;
+    // dB added to a USB microphone before anything else (0: none)
+    public int micUsbBoostDb;
     public String micEchoCancel;
     public boolean micNoiseSuppress;
     // DeepFilterNet3 in place of micNoiseSuppress; null when not chosen
@@ -1054,6 +1057,7 @@ public class PreferenceConfiguration {
         } catch (NumberFormatException e) {
             config.micBitrateKbps = Integer.parseInt(DEFAULT_MIC_BITRATE);
         }
+        config.micUsbBoostDb = prefs.getInt(MIC_USB_BOOST_PREF_STRING, 0);
         config.micEchoCancel = prefs.getString(MIC_ECHO_CANCEL_PREF_STRING, DEFAULT_MIC_ECHO_CANCEL);
         if (prefs.contains(LEGACY_MIC_NOISE_SUPPRESS_PREF_STRING)) {
             prefs.edit()
