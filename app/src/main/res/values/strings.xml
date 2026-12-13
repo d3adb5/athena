@@ -236,6 +236,13 @@
     <string name="microphone_permission_denied">Microphone permission denied</string>
     <string name="microphone_host_not_negotiated">Host did not negotiate microphone streaming; leaving client microphone disabled</string>
     <string name="microphone_stream_permission_revoked">Microphone capture skipped because RECORD_AUDIO permission is not granted</string>
+    <string name="mic_action_label">Microphone on/off</string>
+    <string name="mic_action_summary">Streams your mic to the host; at once in a stream</string>
+    <string name="mic_action_on">Microphone on</string>
+    <string name="mic_action_off">Microphone off</string>
+    <string name="mic_action_no_permission">Athena needs microphone access: turn the microphone on in its settings</string>
+    <string name="game_menu_mic_on">Turn microphone on</string>
+    <string name="game_menu_mic_off">Turn microphone off</string>
     <string name="microphone_stream_start_failed">Unable to start local microphone capture; continuing without microphone input</string>
     <string name="title_list_mic_bitrate">Microphone quality</string>
     <string name="mic_bitrate_24">24 kbps (low data)</string>

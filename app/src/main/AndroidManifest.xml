@@ -31,8 +31,13 @@
     <!-- Direct mDNS is also a fallback when native discovery stalls on Android 14+. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
+    <!-- Retroid Tools' Quick Panel switch hears the microphone setting (mic/MicSetting): its signature permission.
+         Not declared here, so debug builds (debug key) still install beside Retroid Tools. -->
+    <uses-permission android:name="local.retroid.tools.permission.ATHENA_MIC" />
+
     <!-- Steam library shortcuts tell the patched Cocoon about new games (package visibility, API 30+). -->
     <queries>
+        <package android:name="local.retroid.tools" />
         <package android:name="rip.moth.cocoonshell.imago" />
         <package android:name="rip.moth.cocoonshell" />
         <package android:name="com.droiddeck.launcher" />
@@ -241,6 +246,16 @@
                 android:value="true" />
         </activity>
 
+        <!-- Retroid Tools' shortcut action "mic" (its SHORTCUT_ACTIONS.md); only Retroid Tools may bind it. -->
+        <service
+            android:name=".mic.MicActionsService"
+            android:exported="true"
+            android:label="Athena"
+            android:permission="local.retroid.tools.permission.BIND_SHORTCUT_ACTIONS">
+            <intent-filter>
+                <action android:name="local.retroid.tools.action.SHORTCUT_ACTIONS" />
+            </intent-filter>
+        </service>
         <service
             android:name=".StreamSessionService"
             android:exported="false"

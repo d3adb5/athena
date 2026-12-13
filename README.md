@@ -47,6 +47,13 @@ Its own:
 - The Retroid Pocket's built-in gamepad counts as internal, so its Back button opens the game menu.
 - Microphone echo cancellation, noise suppression (Standard or DeepFilterNet3) and gain control; a microphone
   quality setting (24-128 kbps). It never captures from `UNPROCESSED`, which the RP6 routes to an unwired mic.
+- The game menu turns the microphone on or off ("Turn microphone on/off"): the setting itself, so it lasts, and at
+  once in the stream. Retroid Tools does the same from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and
+  controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService`; Retroid Tools'
+  SHORTCUT_ACTIONS.md); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
+  signature permission). With the microphone permission granted, a stream sets up the mic channel even while the
+  mic is off (nothing is sent), so turning it on mid-stream works; a host that didn't set it up says so.
+  `scripts/render-athena-mic-icon.sh` draws that switch's icon.
 - Settings > Host ports (below).
 - The stream stays connected behind other apps (Settings, next to Picture-in-Picture: "Keep the stream in the
   background", on by default). Going Home, opening another app or a full-screen video parks the video decoder, mutes

@@ -11,6 +11,8 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
+import com.limelight.mic.MicSetting;
+import com.limelight.mic.MicToggle;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
@@ -276,6 +278,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
     private MicrophoneCaptureManager microphoneCaptureManager;
+    // The microphone setting changed outside the settings (the menu, Retroid Tools): applied at once.
+    private final MicSetting.Listener micListener = this::applyMicrophoneSetting;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -432,6 +436,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        MicSetting.addListener(micListener);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         Display currentDisplay = null;
@@ -835,7 +840,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 .setAttachedGamepadMask(gamepadMask)
                 .setClientRefreshRateX100((int)(displayRefreshRate * 100))
                 .setAudioConfiguration(prefConfig.audioConfiguration)
-                .setEnableMicrophone(prefConfig.enableMicrophone)
+                .setEnableMicrophone(MicToggle.negotiate(prefConfig.enableMicrophone,
+                        MicSetting.hasPermission(this)))
                 .setColorSpace(decoderRenderer.getPreferredColorSpace())
                 .setColorRange(decoderRenderer.getPreferredColorRange())
                 .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
@@ -1764,6 +1770,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
+        MicSetting.removeListener(micListener);
         stopMicrophoneCapture();
         // Finished while in the background (no onStop now): end the session here
         stopConnection();
@@ -3764,6 +3771,36 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void stopMicrophoneCapture() {
         if (microphoneCaptureManager != null) {
             microphoneCaptureManager.stop();
+        }
+    }
+
+    public boolean isMicrophoneOn() {
+        return prefConfig.enableMicrophone;
+    }
+
+    // The stream menu's switch: the setting itself, so it lasts.
+    public void toggleMicrophone() {
+        Boolean on = MicSetting.set(this, !prefConfig.enableMicrophone);
+        if (on != null) {
+            applyMicrophoneSetting(on);
+        }
+        Toast.makeText(this, on == null ? R.string.mic_action_no_permission
+                : on ? R.string.mic_action_on : R.string.mic_action_off, Toast.LENGTH_SHORT).show();
+    }
+
+    private void applyMicrophoneSetting(boolean on) {
+        if (prefConfig == null || prefConfig.enableMicrophone == on) {
+            return;
+        }
+        prefConfig.enableMicrophone = on;
+        LimeLog.info("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
+        if (!connected || backgrounded) {
+            return; // connecting or leaving the background starts it
+        }
+        if (on) {
+            startMicrophoneCapture();
+        } else {
+            stopMicrophoneCapture();
         }
     }
 

@@ -6,6 +6,8 @@ import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
 
+import com.limelight.mic.MicSetting;
+import com.limelight.mic.MicToggle;
 import com.limelight.preferences.HostPorts;
 import com.limelight.profiles.ProfilesManager;
 
@@ -14,6 +16,9 @@ public class AthenaApplication extends Application {
     private final SharedPreferences.OnSharedPreferenceChangeListener portsListener = (prefs, key) -> {
         if (key == null || HostPorts.isPortKey(key)) {
             HostPorts.load(prefs);
+        }
+        if (MicToggle.PREF.equals(key)) {
+            MicSetting.changed(this);
         }
     };
 
