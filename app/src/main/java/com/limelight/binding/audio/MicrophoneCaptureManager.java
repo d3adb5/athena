@@ -52,7 +52,7 @@ public class MicrophoneCaptureManager {
     private static final int FRAME_SIZE = 960;
     private static final int DEFAULT_BITRATE = 24000;
     private int bitrate = DEFAULT_BITRATE;
-    private int usbBoostDb;
+    private volatile int usbBoostDb;
     // Checked every this many reads: the route can change under a running capture
     private static final int ROUTE_CHECK_READS = 25;
     private static final int LEVEL_UPDATE_INTERVAL_MS = 50;
@@ -115,7 +115,7 @@ public class MicrophoneCaptureManager {
         return startCapture(preferredDeviceId, listener, false, "off", false, false, null);
     }
 
-    // Gain for a USB microphone, in dB (0: none); applies from the next start, preview included
+    // Gain for a USB microphone, in dB (0: none); a running capture takes it at its next read, preview included
     public void setUsbBoost(int db) {
         usbBoostDb = Math.max(0, Math.min(UsbMicBoost.MAX_DB, db));
     }
@@ -123,6 +123,11 @@ public class MicrophoneCaptureManager {
     // Opus bitrate of the streamed microphone, in bits per second; applies from the next start
     public void setBitrate(int bitsPerSecond) {
         bitrate = bitsPerSecond > 0 ? bitsPerSecond : DEFAULT_BITRATE;
+    }
+
+    // Whether a capture is sending to the host
+    public boolean isStreaming() {
+        return running && streamingToHost;
     }
 
     public boolean startStreaming(int preferredDeviceId, LevelListener listener) {
@@ -371,7 +376,8 @@ public class MicrophoneCaptureManager {
         long lastUpdateTime = SystemClock.elapsedRealtime();
         long samplesSent = 0, frames = 0, processNs = 0, denoiseNs = 0;
         boolean readFailed = false;
-        UsbMicBoost boost = usbBoostDb > 0 ? new UsbMicBoost(usbBoostDb, SAMPLE_RATE) : null;
+        int boostDb = usbBoostDb;
+        UsbMicBoost boost = boostDb > 0 ? new UsbMicBoost(boostDb, SAMPLE_RATE) : null;
         boolean boosting = false;
         int reads = 0;
 
@@ -398,12 +404,22 @@ public class MicrophoneCaptureManager {
             }
             readFailed = false;
 
+            // Changed live (Retroid Tools' slider): a new gain from the next read, its route checked again
+            if (usbBoostDb != boostDb) {
+                boostDb = usbBoostDb;
+                boost = boostDb > 0 ? new UsbMicBoost(boostDb, SAMPLE_RATE) : null;
+                boosting = false;
+                reads = 0;
+                if (boost == null) {
+                    LimeLog.info("Microphone: USB boost off");
+                }
+            }
             // Before any processing, as a louder microphone would be
             if (boost != null && reads++ % ROUTE_CHECK_READS == 0) {
                 boolean usb = UsbMicBoost.isUsb(record.getRoutedDevice());
                 if (usb != boosting) {
                     boosting = usb;
-                    LimeLog.info("Microphone: USB boost " + (usb ? "+" + usbBoostDb + " dB" : "off (not a USB mic)"));
+                    LimeLog.info("Microphone: USB boost " + (usb ? "+" + boostDb + " dB" : "off (not a USB mic)"));
                 }
             }
             if (boosting) {
