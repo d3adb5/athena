@@ -170,6 +170,21 @@
         <item>128</item>
     </string-array>
 
+    <string-array name="background_pause_names">
+        <item>@string/background_pause_off</item>
+        <item>@string/background_pause_10s</item>
+        <item>@string/background_pause_30s</item>
+        <item>@string/background_pause_1min</item>
+        <item>@string/background_pause_5min</item>
+    </string-array>
+    <string-array name="background_pause_values" translatable="false">
+        <item>0</item>
+        <item>10</item>
+        <item>30</item>
+        <item>60</item>
+        <item>300</item>
+    </string-array>
+
     <string-array name="mic_echo_cancel_names">
         <item>@string/mic_echo_cancel_off</item>
         <item>@string/mic_echo_cancel_platform</item>

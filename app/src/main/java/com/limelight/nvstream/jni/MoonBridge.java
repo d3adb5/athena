@@ -433,6 +433,12 @@ public class MoonBridge {
 
     public static native int getPortFlagsFromTerminationErrorCode(int errorCode);
 
+    // Ares' stream pause: the host's version (0: none), valid once connected
+    public static native int getHostStreamPauseVersion();
+
+    // Pause (true) or resume the host's video and audio; 0 sent, -1 not sent, -2 the host lacks it
+    public static native int setStreamPaused(boolean paused, int keepaliveSec);
+
     public static native String stringifyPortFlags(int portFlags, String separator);
 
     // The RTT is in the top 32 bits, and the RTT variance is in the bottom 32 bits

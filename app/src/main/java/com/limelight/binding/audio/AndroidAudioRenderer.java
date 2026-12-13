@@ -198,19 +198,30 @@ public class AndroidAudioRenderer implements AudioRenderer {
         this.muted = muted;
     }
 
+    // The host paused its stream (Ares): no samples come to pause the track on the audio thread, so pause it now.
+    public synchronized void pauseNow() {
+        if (track != null && !trackPaused) {
+            track.pause();
+            track.flush();
+            trackPaused = true;
+        }
+    }
+
     @Override
     public void playDecodedAudio(short[] audioData) {
-        if (muted) {
-            if (!trackPaused) {
-                track.pause();
-                track.flush();
-                trackPaused = true;
+        synchronized (this) {
+            if (muted) {
+                if (!trackPaused) {
+                    track.pause();
+                    track.flush();
+                    trackPaused = true;
+                }
+                return;
             }
-            return;
-        }
-        if (trackPaused) {
-            track.play();
-            trackPaused = false;
+            if (trackPaused) {
+                track.play();
+                trackPaused = false;
+            }
         }
 
         // Only queue up to 40 ms of pending audio data in addition to what AudioTrack is buffering for us.

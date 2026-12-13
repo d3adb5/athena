@@ -247,6 +247,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // This Game continues a suspended stream: resume its game only, once a network is up
     private boolean resumeOnly;
     private NetworkWait networkWait;
+    // Behind another app: an Ares host stops sending after a while (backgroundPauseSec), resumes when back
+    private final Handler pauseHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pauseHost = this::pauseHost;
+    private boolean hostPaused;
     private boolean waitingForNetwork;
     private boolean connectWhenNetwork;
     // Why a resume-only connection ended (NvConnection's message), for the dialog
@@ -1939,6 +1943,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void enterBackground() {
         backgrounded = true;
         announce(StreamSession.PAUSED); // decoder parked
+        if (prefConfig.backgroundPauseSec > 0 && MoonBridge.getHostStreamPauseVersion() >= 1) {
+            pauseHandler.postDelayed(pauseHost, prefConfig.backgroundPauseSec * 1000L);
+        }
         LimeLog.info("Stream continues in the background");
         if (audioRenderer != null) {
             audioRenderer.setMuted(true);
@@ -1949,6 +1956,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private void leaveBackground() {
         backgrounded = false;
+        resumeHost(); // before the decoder restarts: the host's IDR is under way
         announce(StreamSession.ACTIVE);
         LimeLog.info("Stream back in the foreground");
         if (audioRenderer != null) {
@@ -2101,6 +2109,32 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             streamNotice.show(style, text, longer);
         } else {
             Toast.makeText(this, text, longer ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // Still behind another app: the host stops sending video and audio (no traffic, no decoding)
+    private void pauseHost() {
+        if (!backgrounded || !connected) {
+            return;
+        }
+        int result = MoonBridge.setStreamPaused(true, 0);
+        LimeLog.info("Background pause: " + (result == 0 ? "host paused" : "not sent (" + result + ")"));
+        if (result == 0) {
+            hostPaused = true;
+            if (audioRenderer != null) {
+                audioRenderer.pauseNow();
+            }
+        }
+    }
+
+    private void resumeHost() {
+        pauseHandler.removeCallbacks(pauseHost);
+        if (hostPaused) {
+            hostPaused = false;
+            if (connected) {
+                int result = MoonBridge.setStreamPaused(false, 0);
+                LimeLog.info("Background pause: " + (result == 0 ? "host resumed" : "resume not sent (" + result + ")"));
+            }
         }
     }
 
@@ -3923,6 +3957,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Suspending keeps StreamSessionService (its notification says so) and the host's game.
     private void stopConnection(boolean suspending) {
         stopMicrophoneCapture();
+        pauseHandler.removeCallbacks(pauseHost);
+        hostPaused = false;
 
         if (connecting || connected) {
             connecting = connected = false;

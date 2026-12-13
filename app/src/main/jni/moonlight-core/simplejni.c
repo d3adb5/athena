@@ -211,6 +211,19 @@ Java_com_limelight_nvstream_jni_MoonBridge_getPortFlagsFromTerminationErrorCode(
     return LiGetPortFlagsFromTerminationErrorCode(errorCode);
 }
 
+// Ares' stream pause (athena-core): the host's version, 0 without it; valid once connected
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getHostStreamPauseVersion(JNIEnv *env, jclass clazz) {
+    return (jint) LiGetHostStreamPauseVersion();
+}
+
+// 0 sent, -1 not sent, -2 the host lacks it
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_setStreamPaused(JNIEnv *env, jclass clazz, jboolean paused,
+                                                           jint keepaliveSec) {
+    return LiSetStreamPaused(paused ? true : false, (uint16_t) keepaliveSec);
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_stringifyPortFlags(JNIEnv *env, jclass clazz, jint portFlags, jstring separator) {
     const char* separatorStr = (*env)->GetStringUTFChars(env, separator, NULL);

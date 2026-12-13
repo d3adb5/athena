@@ -86,6 +86,10 @@ Its own:
   app" and the game's .art (the Steam library folder's file, else "<name>.art" there): Cocoon launches it like its
   tile (`net.d3adb5.cocoon.action.LAUNCH_GAME`, permission `net.d3adb5.cocoon.permission.LAUNCH_GAME`, same key), so
   its activity log counts it; when it can't, it sends back Athena's direct resume (`utils/CocoonLaunch`).
+- Settings "Pause the stream in the background after" (Off, 10 s, 30 s default, 1 min, 5 min; needs the background
+  session): an Ares host advertising its stream pause (`x-ares-general.streamPause`, athena-core
+  `LiSetStreamPaused`) stops sending video and audio after that long behind another app; the AudioTrack pauses at
+  once. Coming back resumes it before the decoder restarts (the host sends an IDR). Other hosts: as before.
 - Retroid Tools' session record (its SESSIONS.md): `sessions/ToolsSessions` announces the `stream` session (starting,
   active, paused in the background, suspended at screen off; host label, game title, fps, mic), closed when the
   stream ends; nothing happens without Retroid Tools.

@@ -810,6 +810,15 @@
             android:summary="@string/summary_checkbox_suspend_at_screen_off"
             android:title="@string/title_checkbox_suspend_at_screen_off"
             app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="30"
+            android:dependency="checkbox_background_session"
+            android:entries="@array/background_pause_names"
+            android:entryValues="@array/background_pause_values"
+            android:key="list_background_pause"
+            android:summary="%s"
+            android:title="@string/title_list_background_pause"
+            app:iconSpaceReserved="false" />
         <CheckBoxPreference
             android:defaultValue="false"
             android:key="checkbox_enable_pip"

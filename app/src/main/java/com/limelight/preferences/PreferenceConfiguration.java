@@ -83,6 +83,7 @@ public class PreferenceConfiguration {
     private static final String ENABLE_PIP_PREF_STRING = "checkbox_enable_pip";
     private static final String BACKGROUND_SESSION_PREF_STRING = "checkbox_background_session";
     private static final String SUSPEND_AT_SCREEN_OFF_PREF_STRING = "checkbox_suspend_at_screen_off";
+    private static final String BACKGROUND_PAUSE_PREF_STRING = "list_background_pause";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
@@ -297,6 +298,8 @@ public class PreferenceConfiguration {
     public boolean backgroundSession;
     // Screen off disconnects without quitting; coming back resumes (needs backgroundSession)
     public boolean suspendAtScreenOff;
+    // Seconds in the background before an Ares host pauses the stream; 0 off (needs backgroundSession)
+    public int backgroundPauseSec;
     public boolean enablePerfOverlay;
     public boolean enablePerfLogging;
     //简化版性能信息
@@ -748,6 +751,15 @@ public class PreferenceConfiguration {
                 Build.FINGERPRINT.contains("PPR1.180610.011/4079208_2235.1395");
     }
 
+    /** The setting's seconds (0 off); anything unreadable is the default, 30 s. */
+    static int backgroundPause(String value) {
+        try {
+            return Math.max(0, Integer.parseInt(value));
+        } catch (NumberFormatException | NullPointerException e) {
+            return 30;
+        }
+    }
+
     public static PreferenceConfiguration readPreferences(Context context) {
         return readPreferences(context, null);
     }
@@ -973,6 +985,7 @@ public class PreferenceConfiguration {
         config.enablePip = prefs.getBoolean(ENABLE_PIP_PREF_STRING, DEFAULT_ENABLE_PIP);
         config.backgroundSession = prefs.getBoolean(BACKGROUND_SESSION_PREF_STRING, DEFAULT_BACKGROUND_SESSION);
         config.suspendAtScreenOff = config.backgroundSession && prefs.getBoolean(SUSPEND_AT_SCREEN_OFF_PREF_STRING, true);
+        config.backgroundPauseSec = config.backgroundSession ? backgroundPause(prefs.getString(BACKGROUND_PAUSE_PREF_STRING, "30")) : 0;
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);
         config.enablePerfOverlayLite = prefs.getBoolean("checkbox_enable_perf_overlay_lite",DEFAULT_ENABLE_PERF_OVERLAY);
