@@ -64,13 +64,27 @@ Its own:
   background", on by default). Going Home, opening another app or a full-screen video parks the video decoder, mutes
   the game's sound and turns the microphone off. Coming back restarts the decoder on the new surface with a key frame
   from the host. A notification (a foreground service) keeps the session alive and offers Disconnect (Android 13+ asks
-  once for the permission to show it). The screen turning off, closing a PiP window and the game menu's
-  Disconnect/Quit still end the stream. Launchers that track
+  once for the permission to show it). Closing a PiP window and the game menu's Disconnect/Quit end the stream; the
+  screen turning off suspends it (below). Launchers that track
   running games (Cocoon) see the game as still running and resume it. Meanwhile the stream is listed in recents
   (a game launched from a shortcut is otherwise hidden there, and Android drops hidden tasks behind Home as soon as
   another app opens, which ended the stream); closing it there ends the stream. Launching the same game again comes back to
   the session; launching another one ends it first. The host keeps sending video meanwhile (the protocol has no
   pause), so the full bitrate keeps flowing over Wi-Fi.
+- Suspend at screen off (Settings, "Continue the stream after the screen was off", on by default with the background
+  session): the screen turning off disconnects without quitting, so the game keeps running on the host and the device
+  sleeps fully (Wi-Fi locks released, no wake lock). Game and its task stay, the notification says "Suspended"
+  (Continue, Disconnect), and `suspend/SuspendedStream` records the stream with the boot count. Back in front, or
+  restored after its process died, Game recreates itself, waits for a Wi-Fi or Ethernet address under the launch
+  curtain (no limit; B leaves, the game stays on the host) and resumes only (`NvConnection.setResumeOnly`: never
+  launches or quits; a game gone or another one running ends with a message). Not in PiP, on an external display or
+  on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement (`suspended`) waits
+  for that state in its SESSIONS.md (TODO in `Game.suspendStream`).
+- Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
+  "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
+  (`utils/RunningGameReminder`; `continueThroughCocoon` is the hook for launching it through Cocoon, pending its patch).
+- `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
+  microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
   Wi-Fi name, Games installed locally): on the home Wi-Fi shortcuts behave as before. Elsewhere (another Wi-Fi, no
   network, Wi-Fi off; Wi-Fi still connecting gets 20 s), a host that doesn't answer brings a notice naming the
