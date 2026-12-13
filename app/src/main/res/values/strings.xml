@@ -366,6 +366,10 @@
     <string name="suspend_game_gone">%1$s is no longer running on the host</string>
     <string name="suspend_other_game">%1$s can\'t continue: the host runs another game, or streams it to another device</string>
     <string name="suspend_cannot_continue">Can\'t continue</string>
+    <string name="running_game_title">%1$s is still running</string>
+    <string name="running_game_continue">Continue %1$s</string>
+    <string name="running_game_quit_and_start">Quit it and start %1$s</string>
+    <string name="running_game_unknown">A game</string>
     <string name="summary_checkbox_enable_pip">Allows the stream to be viewed (but not controlled) while multitasking</string>
     <string name="title_language_list">Language</string>
     <string name="summary_language_list">Language to use for Athena</string>

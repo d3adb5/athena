@@ -22,6 +22,7 @@ import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.RunningGameReminder;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -557,6 +558,21 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
     public void onContextMenuClosed(Menu menu) {
     }
 
+    // Starting another game while one runs: Continue it, Quit it and start this one, or Cancel
+    private void remindRunningGame(NvApp next, boolean withVDisplay) {
+        NvApp running = RunningGameReminder.runningApp(this, computer.uuid, lastRunningAppId, null);
+        RunningGameReminder.show(this, RunningGameReminder.name(this, running), RunningGameReminder.name(this, next),
+                () -> {
+                    if (!RunningGameReminder.continueThroughCocoon(this, computer.uuid, computer.name, running)) {
+                        ServerHelper.doStart(this, running != null ? running
+                                        : new NvApp("app", null, lastRunningAppId, false), computer, managerBinder,
+                                prefConfig.useVirtualDisplay);
+                    }
+                },
+                () -> ServerHelper.doStart(this, next, computer, managerBinder, withVDisplay),
+                null);
+    }
+
     @Override
     public boolean onContextItemSelected(MenuItem item) {
         AdapterContextMenuInfo info = (AdapterContextMenuInfo) item.getMenuInfo();
@@ -570,22 +586,11 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                     UiHelper.displayVdisplayConfirmationDialog(
                         AppView.this,
                         computer,
-                        () -> UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                            @Override
-                            public void run() {
-                                ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, true);
-                            }
-                        }, null),
+                        () -> remindRunningGame(app.app, true),
                         null
                     );
                 } else {
-                    // Display a confirmation dialog first
-                    UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                        @Override
-                        public void run() {
-                            ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, withVDiaplay);
-                        }
-                    }, null);
+                    remindRunningGame(app.app, withVDiaplay);
                 }
                 return true;
             }

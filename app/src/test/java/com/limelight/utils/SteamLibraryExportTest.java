@@ -72,4 +72,13 @@ public class SteamLibraryExportTest {
         assertTrue(files.containsKey("Same Name.art"));
         assertTrue(files.containsKey("Same Name (2).art"));
     }
+
+    @Test
+    public void findsTheFileOfAnApp() throws Exception {
+        List<NvApp> apps = NvHTTP.getAppListByReader(new StringReader(APPLIST));
+        assertEquals("Portal 2.art", SteamLibraryExport.fileFor("H", "h", apps,
+                "5354454D-0000-4000-8000-00000000026C"));
+        assertEquals(null, SteamLibraryExport.fileFor("H", "h", apps, "4BFE6951-352C-1002-879F-6B349CA226CA"));
+        assertEquals(null, SteamLibraryExport.fileFor("H", "h", apps, null));
+    }
 }

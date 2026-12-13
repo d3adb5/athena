@@ -37,6 +37,20 @@ public final class SteamLibraryExport {
         return files;
     }
 
+    /** The file the folder holds for the app {@code appUuid}, or null (not a Steam library game). */
+    public static String fileFor(String hostUuid, String hostName, List<NvApp> apps, String appUuid) {
+        if (appUuid == null || appUuid.isEmpty()) {
+            return null;
+        }
+        String line = "[app_uuid] " + appUuid + "\n";
+        for (Map.Entry<String, String> file : files(hostUuid, hostName, apps).entrySet()) {
+            if (file.getValue().contains(line)) {
+                return file.getKey();
+            }
+        }
+        return null;
+    }
+
     /**
      * [steamappid] first: launchers match the first app id line, and no [app_id] (Ares' id) at all. None for a non-Steam
      * game: its shortcut id would fetch some other app's artwork, so launchers scrape it by name.

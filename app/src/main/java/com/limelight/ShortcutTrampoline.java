@@ -29,6 +29,7 @@ import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.RunningGameReminder;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -183,24 +184,30 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                     // below before we return.
                                                     final Intent startIntent = quiet(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay));
 
-                                                    UiHelper.displayQuitConfirmationDialog(ShortcutTrampoline.this, new Runnable() {
-                                                        @Override
-                                                        public void run() {
-                                                            intentStack.add(startIntent);
-
-                                                            // Close this activity
-                                                            finish();
-
-                                                            // Now start the activities
-                                                            startActivities(intentStack.toArray(new Intent[]{}));
-                                                        }
-                                                    }, new Runnable() {
-                                                        @Override
-                                                        public void run() {
-                                                            // Close this activity
-                                                            finish();
-                                                        }
-                                                    });
+                                                    // The host still runs another game: Continue it, Quit it and start this one, Cancel
+                                                    NvApp running = RunningGameReminder.runningApp(ShortcutTrampoline.this,
+                                                            details.uuid, details.runningGameId, details.runningGameUUID);
+                                                    final Intent continueIntent = quiet(ServerHelper.createStartIntent(ShortcutTrampoline.this,
+                                                            running != null ? running : new NvApp(null, details.runningGameUUID, details.runningGameId, false),
+                                                            details, managerBinder, prefConfig.useVirtualDisplay));
+                                                    RunningGameReminder.show(ShortcutTrampoline.this,
+                                                            RunningGameReminder.name(ShortcutTrampoline.this, running),
+                                                            RunningGameReminder.name(ShortcutTrampoline.this, app),
+                                                            () -> {
+                                                                finish();
+                                                                if (!RunningGameReminder.continueThroughCocoon(ShortcutTrampoline.this,
+                                                                        details.uuid, details.name, running)) {
+                                                                    intentStack.add(continueIntent);
+                                                                    startActivities(intentStack.toArray(new Intent[]{}));
+                                                                    overridePendingTransition(0, 0);
+                                                                }
+                                                            },
+                                                            () -> {
+                                                                intentStack.add(startIntent);
+                                                                finish();
+                                                                startActivities(intentStack.toArray(new Intent[]{}));
+                                                            },
+                                                            ShortcutTrampoline.this::finish);
                                                 }
                                             } else {
                                                 // Close this activity
