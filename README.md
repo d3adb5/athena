@@ -82,7 +82,10 @@ Its own:
   for that state in its SESSIONS.md (TODO in `Game.suspendStream`).
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
-  (`utils/RunningGameReminder`; `continueThroughCocoon` is the hook for launching it through Cocoon, pending its patch).
+  (`utils/RunningGameReminder`). From a shortcut, Continue goes through Cocoon Imago when it has the patch "Launch a game for another
+  app" and the game's .art (the Steam library folder's file, else "<name>.art" there): Cocoon launches it like its
+  tile (`net.d3adb5.cocoon.action.LAUNCH_GAME`, permission `net.d3adb5.cocoon.permission.LAUNCH_GAME`, same key), so
+  its activity log counts it; when it can't, it sends back Athena's direct resume (`utils/CocoonLaunch`).
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
