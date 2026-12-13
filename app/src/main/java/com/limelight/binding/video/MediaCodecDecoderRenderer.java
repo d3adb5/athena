@@ -88,10 +88,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private PerfOverlayListener perfListener;
 
     private static final int CR_MAX_TRIES = 10;
-    private static final int CR_RECOVERY_TYPE_NONE = 0;
-    private static final int CR_RECOVERY_TYPE_FLUSH = 1;
-    private static final int CR_RECOVERY_TYPE_RESTART = 2;
-    private static final int CR_RECOVERY_TYPE_RESET = 3;
+    static final int CR_RECOVERY_TYPE_NONE = 0;
+    static final int CR_RECOVERY_TYPE_FLUSH = 1;
+    static final int CR_RECOVERY_TYPE_RESTART = 2;
+    static final int CR_RECOVERY_TYPE_RESET = 3;
     private AtomicInteger codecRecoveryType = new AtomicInteger(CR_RECOVERY_TYPE_NONE);
     private final Object codecRecoveryMonitor = new Object();
 
@@ -1300,13 +1300,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         rendererThread.start();
     }
 
+    // An input buffer held from before is written only while no recovery is pending and the video isn't parked
+    static boolean canUseHeldInputBuffer(int recoveryType, boolean parked) {
+        return recoveryType == CR_RECOVERY_TYPE_NONE && !parked;
+    }
+
     private boolean fetchNextInputBuffer() {
         long startTime;
         boolean codecRecovered;
 
         if (nextInputBuffer != null) {
-            // We already have an input buffer
-            return true;
+            if (canUseHeldInputBuffer(codecRecoveryType.get(), parked)) {
+                return true;
+            }
+            // Recovery pending (unpark, a codec error): the held buffer may belong to a codec that is going away
+            // (writing it crashed natively). Recovery drops it; false makes the caller ask for an IDR frame.
+            doCodecRecoveryIfRequired(CR_FLAG_INPUT_THREAD);
+            return false;
         }
 
         startTime = SystemClock.uptimeMillis();
