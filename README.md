@@ -86,6 +86,13 @@ Its own:
   app" and the game's .art (the Steam library folder's file, else "<name>.art" there): Cocoon launches it like its
   tile (`net.d3adb5.cocoon.action.LAUNCH_GAME`, permission `net.d3adb5.cocoon.permission.LAUNCH_GAME`, same key), so
   its activity log counts it; when it can't, it sends back Athena's direct resume (`utils/CocoonLaunch`).
+- Retroid Tools' session record (its SESSIONS.md): `sessions/ToolsSessions` announces the `stream` session (starting,
+  active, paused in the background, suspended at screen off; host label, game title, fps, mic), closed when the
+  stream ends; nothing happens without Retroid Tools.
+- In-stream notices (connection warnings, microphone, clipboard, pan/zoom) as Retroid Tools' pills when its
+  `notice_style.cfg` says `enabled = true` (its NOTICE_STYLE.md; read at stream start and on resume, no polling):
+  drawn in the stream's view tree at the top edge, 2 or 3.5 s. Missing, unreadable or off: Toasts as before. Athena
+  has no all-files access, so it reads the file only where shared storage lets it.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
