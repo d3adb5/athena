@@ -1,14 +1,17 @@
 package com.limelight.utils;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 
+import com.limelight.Game;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.http.NvApp;
 
@@ -47,6 +50,7 @@ public final class CocoonLaunch {
         launch.putExtra("fallback", PendingIntent.getActivity(parent, 0,
                 new Intent(direct).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT | immutable));
+        closeStaleGameTasks(parent);
         try {
             parent.startActivity(launch);
             LimeLog.info("Continuing " + file + " through " + launch.getPackage());
@@ -55,6 +59,38 @@ public final class CocoonLaunch {
             LimeLog.warning("Cocoon's launch refused: " + e);
             return false;
         }
+    }
+
+    /**
+     * Cocoon refuses a launch while the player has a task it can't identify ("Player already running"): Game tasks
+     * left in recents without a live stream (after a force-stop or a reboot) are removed first. Never the caller's
+     * own task, never the stream's.
+     */
+    static void closeStaleGameTasks(Activity parent) {
+        ActivityManager am = (ActivityManager) parent.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) {
+            return;
+        }
+        Game live = Game.instance;
+        int liveTask = live != null && live.holdsStream() ? live.getTaskId() : -1;
+        try {
+            for (ActivityManager.AppTask task : am.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                int id = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.persistentId;
+                ComponentName base = info.baseIntent != null ? info.baseIntent.getComponent() : null;
+                if (stale(id, base != null ? base.getClassName() : null, parent.getTaskId(), liveTask)) {
+                    LimeLog.info("Removing a stale stream task before Cocoon's launch: " + id);
+                    task.finishAndRemoveTask();
+                }
+            }
+        } catch (RuntimeException e) {
+            LimeLog.warning("Stale stream tasks: " + e);
+        }
+    }
+
+    /** A task of Game that is neither the caller's nor the live stream's. */
+    static boolean stale(int task, String baseClass, int callerTask, int liveTask) {
+        return Game.class.getName().equals(baseClass) && task != callerTask && task != liveTask;
     }
 
     /** The .art the Steam library folder holds for it, else the name a manual export gives it (Cocoon checks). */

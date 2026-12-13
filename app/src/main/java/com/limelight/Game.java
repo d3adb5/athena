@@ -2110,6 +2110,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
+    /** Whether this Game holds a stream: connecting, connected or suspended (its task must stay). */
+    public boolean holdsStream() {
+        return connected || connecting || suspended || resumeOnly;
+    }
+
     // Retroid Tools' session (SESSIONS.md): the whole state on every change; nothing happens without Retroid Tools
     private void announce(String state) {
         sessionState = state;

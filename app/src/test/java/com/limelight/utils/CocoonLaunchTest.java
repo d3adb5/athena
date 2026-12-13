@@ -63,4 +63,14 @@ public class CocoonLaunchTest {
         assertNull(CocoonLaunch.request(app, null, "Portal 2.art"));
         assertNull(CocoonLaunch.request(app, FOLDER, null));
     }
+
+    @Test
+    public void onlyStaleGameTasksGo() {
+        String game = "com.limelight.Game";
+        org.junit.Assert.assertTrue(CocoonLaunch.stale(7, game, 3, -1));
+        org.junit.Assert.assertFalse(CocoonLaunch.stale(3, game, 3, -1)); // the caller's own
+        org.junit.Assert.assertFalse(CocoonLaunch.stale(7, game, 3, 7)); // the live stream's
+        org.junit.Assert.assertFalse(CocoonLaunch.stale(8, "com.limelight.PcView", 3, -1));
+        org.junit.Assert.assertFalse(CocoonLaunch.stale(8, null, 3, -1));
+    }
 }
