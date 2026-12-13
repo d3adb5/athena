@@ -36,6 +36,8 @@
     <uses-permission android:name="local.retroid.tools.permission.ATHENA_MIC" />
     <!-- Cocoon Imago's (its patch "Launch a game for another app"), same key: Cocoon launches a game Athena continues -->
     <uses-permission android:name="net.d3adb5.cocoon.permission.LAUNCH_GAME" />
+    <!-- Retroid Tools' session record (its SESSIONS.md): the stream's state; nothing without Retroid Tools -->
+    <uses-permission android:name="local.retroid.tools.permission.SESSIONS" />
 
     <!-- Steam library shortcuts tell the patched Cocoon about new games (package visibility, API 30+). -->
     <queries>
@@ -90,6 +92,9 @@
         android:enableOnBackInvokedCallback="false"
         android:theme="@style/AppTheme"
         >
+        <!-- The kinds Athena announces to Retroid Tools (SESSIONS.md) -->
+        <meta-data android:name="local.retroid.tools.sessions" android:value="stream" />
+
 
         <provider
             android:name=".PosterContentProvider"

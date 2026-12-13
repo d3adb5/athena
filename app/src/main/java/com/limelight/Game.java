@@ -64,6 +64,8 @@ import com.limelight.utils.SteamLibrarySync;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
+import com.limelight.sessions.StreamSession;
+import com.limelight.sessions.ToolsSessions;
 import com.limelight.suspend.NetworkWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
@@ -248,6 +250,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Why a resume-only connection ended (NvConnection's message), for the dialog
     private volatile String resumeFailure;
     private String resumeName;
+    // Retroid Tools' `stream` session state (SESSIONS.md), null while none is open from this Game
+    private String sessionState;
     public boolean connected = false;
     private boolean autoEnterPip = false;
     private boolean surfaceCreated = false;
@@ -883,6 +887,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (resumeOnly) {
             waitForNetwork();
         }
+        announce(StreamSession.STARTING);
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
 
@@ -1803,6 +1808,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (isFinishing()) {
             // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
             SuspendedStream.clear(this);
+            endSession();
             StreamSessionService.stop(this); // also a suspended stream's, or one whose resume failed
         }
         MicSetting.removeListener(micListener);
@@ -1926,6 +1932,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private void enterBackground() {
         backgrounded = true;
+        announce(StreamSession.PAUSED); // decoder parked
         LimeLog.info("Stream continues in the background");
         if (audioRenderer != null) {
             audioRenderer.setMuted(true);
@@ -1936,6 +1943,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private void leaveBackground() {
         backgrounded = false;
+        announce(StreamSession.ACTIVE);
         LimeLog.info("Stream back in the foreground");
         if (audioRenderer != null) {
             audioRenderer.setMuted(false);
@@ -1987,10 +1995,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 .save(this);
         stopConnection(true);
         releaseWifiLocks();
+        announce(StreamSession.SUSPENDED);
         if (!StreamSessionService.suspended(appName, pcName)) {
             LimeLog.info("Suspended without the session service: the process may not last");
         }
-        // TODO(sessions): announce the stream as `suspended` once Retroid Tools' SESSIONS.md has that state
     }
 
     // A recreate() or a restore after process death of the suspended stream's Game, in this boot: resume only.
@@ -2050,6 +2058,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (view != null) {
             view.setText(text);
             view.setVisibility(text == null ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    // Retroid Tools' session (SESSIONS.md): the whole state on every change; nothing happens without Retroid Tools
+    private void announce(String state) {
+        sessionState = state;
+        boolean pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        ToolsSessions.get(this).set(StreamSession.ID, StreamSession.state(state, pcName, appName,
+                (float) prefConfig.fps, prefConfig.enableMicrophone, backgrounded, pip));
+    }
+
+    private void endSession() {
+        if (sessionState != null) {
+            sessionState = null;
+            ToolsSessions.get(this).close(StreamSession.ID);
         }
     }
 
@@ -3880,6 +3903,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             controllerHandler.stop();
             if (!suspending) {
                 StreamSessionService.stop(this);
+                endSession();
             }
             MicSetting.tellTools(this); // its Disconnect action no longer runs
 
@@ -3944,6 +3968,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         prefConfig.enableMicrophone = on;
         LimeLog.info("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
+        if (sessionState != null) {
+            announce(sessionState);
+        }
         if (!connected || backgrounded) {
             return; // connecting or leaving the background starts it
         }
@@ -4248,6 +4275,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 updatePipAutoEnter();
                 MicSetting.tellTools(Game.this); // its Disconnect action runs now
                 SuspendedStream.clear(Game.this);
+                announce(StreamSession.ACTIVE);
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
