@@ -240,10 +240,10 @@ public class ComputerManagerService extends Service {
             return;
         }
 
-        // One dropped request should not flash a healthy host red: retry
-        // shortly and only report the failure if it repeats.
-        if (knownHermes && status.hasCode(HestiaHostStatus.Code.API_UNREACHABLE)
-                && !previous.hasCode(HestiaHostStatus.Code.API_UNREACHABLE)
+        // One dropped request (a network just back from sleep) should not flash a healthy host red or yellow:
+        // retry shortly and only report the failure if it repeats.
+        if (newFailure(status, previous, HestiaHostStatus.Code.API_UNREACHABLE,
+                HestiaHostStatus.Code.DIAGNOSTICS_UNAVAILABLE)
                 && ++tuple.hestiaConsecutiveFailures < 2) {
             tuple.lastHestiaProbeMs = now - period + HESTIA_FAILURE_RETRY_MS;
             return;
@@ -261,6 +261,16 @@ public class ComputerManagerService extends Service {
                 listener.notifyComputerUpdated(computer);
             }
         }
+    }
+
+    // A transport finding the last published status didn't have
+    static boolean newFailure(HestiaHostStatus status, HestiaHostStatus previous, HestiaHostStatus.Code... codes) {
+        for (HestiaHostStatus.Code code : codes) {
+            if (status.hasCode(code) && (previous == null || !previous.hasCode(code))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public class ComputerManagerBinder extends Binder {

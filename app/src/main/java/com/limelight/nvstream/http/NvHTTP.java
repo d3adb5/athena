@@ -802,7 +802,17 @@ public class NvHTTP {
         if (serverCert == null) {
             return HestiaHostStatus.legacy();
         }
-        return HestiaHostStatus.probe(this::hestiaGet, knownHermes);
+        // A pooled connection from before a network change fails at once: each request gets one more try,
+        // except after a timeout (the host isn't answering there)
+        return HestiaHostStatus.probe(path -> {
+            try {
+                return hestiaGet(path);
+            } catch (java.net.SocketTimeoutException e) {
+                throw e;
+            } catch (IOException e) {
+                return hestiaGet(path);
+            }
+        }, knownHermes);
     }
 
     /**
