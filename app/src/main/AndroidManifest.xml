@@ -204,6 +204,17 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
+        <!-- Retroid Tools' Quick Panel opens Athena's settings at the microphone: action
+             local.retroid.athena.action.MICROPHONE_SETTINGS. Only opens the settings screen; no extras are read. -->
+        <activity-alias
+            android:name=".MicrophoneSettings"
+            android:targetActivity=".preferences.StreamSettings"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="local.retroid.athena.action.MICROPHONE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
         <activity
             android:name=".preferences.AddComputerManually"
             android:exported="true"

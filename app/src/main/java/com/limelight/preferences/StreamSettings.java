@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.Vibrator;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
@@ -88,6 +89,8 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 
 public class StreamSettings extends AppCompatActivity implements SearchPreferenceResultListener {
+    /** Opens the settings at the microphone (alias .MicrophoneSettings, exported for Retroid Tools). */
+    public static final String ACTION_MICROPHONE_SETTINGS = "local.retroid.athena.action.MICROPHONE_SETTINGS";
     private PreferenceConfiguration previousPrefs;
     private int previousDisplayPixelCount;
 
@@ -564,6 +567,17 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
 
         private static String formatNits(float nits) {
             return nits >= 10 ? String.valueOf(Math.round(nits)) : String.format(java.util.Locale.ROOT, "%.3f", nits);
+        }
+
+        // Retroid Tools' "Open Athena's settings" (the exported alias .MicrophoneSettings): the Microphone settings
+        @Override
+        public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            Intent intent = requireActivity().getIntent();
+            if (ACTION_MICROPHONE_SETTINGS.equals(intent.getAction())) {
+                intent.setAction(null); // once, not after a reload
+                scrollToPreference(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING);
+            }
         }
 
         public void initializePreferences() {
