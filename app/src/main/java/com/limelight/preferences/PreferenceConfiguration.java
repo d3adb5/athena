@@ -82,6 +82,7 @@ public class PreferenceConfiguration {
     public static final String HDR_MIN_NITS_PREF_STRING = "edit_hdr_min_nits";
     private static final String ENABLE_PIP_PREF_STRING = "checkbox_enable_pip";
     private static final String BACKGROUND_SESSION_PREF_STRING = "checkbox_background_session";
+    private static final String SUSPEND_AT_SCREEN_OFF_PREF_STRING = "checkbox_suspend_at_screen_off";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
@@ -294,6 +295,8 @@ public class PreferenceConfiguration {
     public boolean enablePip;
     // Another app in front keeps the session: video parked, sound muted, microphone off
     public boolean backgroundSession;
+    // Screen off disconnects without quitting; coming back resumes (needs backgroundSession)
+    public boolean suspendAtScreenOff;
     public boolean enablePerfOverlay;
     public boolean enablePerfLogging;
     //简化版性能信息
@@ -969,6 +972,7 @@ public class PreferenceConfiguration {
         config.hdrMinNits = parseNits(prefs.getString(HDR_MIN_NITS_PREF_STRING, ""));
         config.enablePip = prefs.getBoolean(ENABLE_PIP_PREF_STRING, DEFAULT_ENABLE_PIP);
         config.backgroundSession = prefs.getBoolean(BACKGROUND_SESSION_PREF_STRING, DEFAULT_BACKGROUND_SESSION);
+        config.suspendAtScreenOff = config.backgroundSession && prefs.getBoolean(SUSPEND_AT_SCREEN_OFF_PREF_STRING, true);
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);
         config.enablePerfOverlayLite = prefs.getBoolean("checkbox_enable_perf_overlay_lite",DEFAULT_ENABLE_PERF_OVERLAY);

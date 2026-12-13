@@ -64,6 +64,8 @@ import com.limelight.utils.SteamLibrarySync;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
+import com.limelight.suspend.NetworkWait;
+import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
 
 import android.annotation.SuppressLint;
@@ -225,13 +227,27 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            // As in the foreground (onStop), the screen going off ends the stream
+            // As in the foreground (onStop), the screen going off suspends or ends the stream
             if (backgrounded) {
-                LimeLog.info("Screen off: ending the stream kept in the background");
-                finish();
+                if (canSuspend()) {
+                    suspendStream();
+                } else {
+                    LimeLog.info("Screen off: ending the stream kept in the background");
+                    finish();
+                }
             }
         }
     };
+    // Suspended at screen off: disconnected without quitting, kept until the user comes back (SuspendedStream)
+    private boolean suspended;
+    // This Game continues a suspended stream: resume its game only, once a network is up
+    private boolean resumeOnly;
+    private NetworkWait networkWait;
+    private boolean waitingForNetwork;
+    private boolean connectWhenNetwork;
+    // Why a resume-only connection ended (NvConnection's message), for the dialog
+    private volatile String resumeFailure;
+    private String resumeName;
     public boolean connected = false;
     private boolean autoEnterPip = false;
     private boolean surfaceCreated = false;
@@ -393,6 +409,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         instance = this;
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        resumeOnly = continuesSuspended(savedInstanceState != null);
 
         UiHelper.setLocale(this);
 
@@ -423,9 +440,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
 
         // Start the spinner; a launch from a shortcut shows the black launch screen until the game's picture instead
-        quietLaunch = getIntent().getBooleanExtra(EXTRA_QUIET_LAUNCH, false);
+        quietLaunch = resumeOnly || getIntent().getBooleanExtra(EXTRA_QUIET_LAUNCH, false);
         if (quietLaunch) {
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
+            if (resumeOnly) {
+                showCurtainText(getString(R.string.suspend_continuing, resumeName));
+            }
             // "Logo while a game loads" off: the black alone.
             if (!com.limelight.profiles.ProfilesManager.getInstance().getOverlayingSharedPreferences(this).getBoolean("checkbox_launch_animation", true)) {
                 findViewById(R.id.launchCurtainRing).setVisibility(View.GONE);
@@ -859,6 +879,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
+        conn.setResumeOnly(resumeOnly);
+        if (resumeOnly) {
+            waitForNetwork();
+        }
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
 
@@ -1773,6 +1797,14 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
+        if (networkWait != null) {
+            networkWait.cancel();
+        }
+        if (isFinishing()) {
+            // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
+            SuspendedStream.clear(this);
+            StreamSessionService.stop(this); // also a suspended stream's, or one whose resume failed
+        }
         MicSetting.removeListener(micListener);
         MicSetting.removeCaptureListener(captureListener);
         stopMicrophoneCapture();
@@ -1802,12 +1834,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             inputManager.unregisterInputDeviceListener(keyboardTranslator);
         }
 
-        if (lowLatencyWifiLock != null) {
-            lowLatencyWifiLock.release();
-        }
-        if (highPerfWifiLock != null) {
-            highPerfWifiLock.release();
-        }
+        releaseWifiLocks();
 
         // Save zoom/pan before other cleanup
         if (prefConfig != null && prefConfig.rememberZoomPan && panZoomHandler != null) {
@@ -1923,8 +1950,115 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onStart() {
         super.onStart();
-        if (backgrounded) {
+        if (backgrounded && !suspended) {
             leaveBackground();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // After onNewIntent, which may have ended it for another stream
+        if (suspended && !isFinishing()) {
+            LimeLog.info("Back to the suspended stream: continuing it");
+            suspended = false;
+            backgrounded = false;
+            recreate();
+        }
+    }
+
+    // Screen off with the stream connected (in front or kept in the background), not in PiP or on an external
+    // display. Android 15 (Odin 3) keeps the old behaviour: untested there.
+    private boolean canSuspend() {
+        if (!prefConfig.suspendAtScreenOff || !connected || isFinishing() || prefConfig.enableFullExDisplay
+                || Build.VERSION.SDK_INT >= 35) {
+            return false;
+        }
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode();
+    }
+
+    // Disconnects without quitting (the host keeps the game), lets Wi-Fi sleep and keeps this activity and its task
+    // for the resume; StreamSessionService keeps the process, without a wake lock.
+    private void suspendStream() {
+        LimeLog.info("Screen off: suspending the stream (disconnect without quitting)");
+        suspended = true;
+        displayedFailureDialog = true;
+        SuspendedStream.now(this, getIntent().getStringExtra(EXTRA_PC_UUID), pcName, appUUID, appId, appName)
+                .save(this);
+        stopConnection(true);
+        releaseWifiLocks();
+        if (!StreamSessionService.suspended(appName, pcName)) {
+            LimeLog.info("Suspended without the session service: the process may not last");
+        }
+        // TODO(sessions): announce the stream as `suspended` once Retroid Tools' SESSIONS.md has that state
+    }
+
+    // A recreate() or a restore after process death of the suspended stream's Game, in this boot: resume only.
+    // A fresh launch (no saved state) replaces the record.
+    private boolean continuesSuspended(boolean restored) {
+        SuspendedStream record = SuspendedStream.load(this);
+        if (record == null) {
+            return false;
+        }
+        Intent i = getIntent();
+        if (restored && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID),
+                i.getIntExtra(EXTRA_APP_ID, 0))) {
+            LimeLog.info("Continuing the suspended stream of " + record.appName);
+            String name = i.getStringExtra(EXTRA_APP_NAME);
+            resumeName = name != null ? name : record.appName != null ? record.appName : "";
+            return true;
+        }
+        SuspendedStream.clear(this);
+        return false;
+    }
+
+    private void waitForNetwork() {
+        networkWait = new NetworkWait(this);
+        if (networkWait.ready()) {
+            networkWait = null;
+            return;
+        }
+        waitingForNetwork = true;
+        showCurtainText(getString(R.string.suspend_waiting_wifi));
+        networkWait.start(() -> {
+            waitingForNetwork = false;
+            showCurtainText(getString(R.string.suspend_continuing, resumeName));
+            if (connectWhenNetwork) {
+                connectWhenNetwork = false;
+                startConnection();
+            }
+        });
+    }
+
+    // B while waiting for Wi-Fi: leave; the game stays on the host (the running-game reminder offers it later)
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (waitingForNetwork) {
+            int key = event.getKeyCode();
+            if ((key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_BUTTON_B)
+                    && event.getAction() == KeyEvent.ACTION_UP) {
+                LimeLog.info("Resume: left while waiting for Wi-Fi");
+                finish();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private void showCurtainText(String text) {
+        TextView view = findViewById(R.id.launchCurtainText);
+        if (view != null) {
+            view.setText(text);
+            view.setVisibility(text == null ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private void releaseWifiLocks() {
+        if (lowLatencyWifiLock != null && lowLatencyWifiLock.isHeld()) {
+            lowLatencyWifiLock.release();
+        }
+        if (highPerfWifiLock != null && highPerfWifiLock.isHeld()) {
+            highPerfWifiLock.release();
         }
     }
 
@@ -1953,6 +2087,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         if (canKeepInBackground()) {
             enterBackground();
+            return;
+        }
+        if (canSuspend()) {
+            suspendStream();
             return;
         }
 
@@ -3728,6 +3866,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void stopConnection() {
+        stopConnection(false);
+    }
+
+    // Suspending keeps StreamSessionService (its notification says so) and the host's game.
+    private void stopConnection(boolean suspending) {
         stopMicrophoneCapture();
 
         if (connecting || connected) {
@@ -3735,7 +3878,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             updatePipAutoEnter();
 
             controllerHandler.stop();
-            StreamSessionService.stop(this);
+            if (!suspending) {
+                StreamSessionService.stop(this);
+            }
             MicSetting.tellTools(this); // its Disconnect action no longer runs
 
             // Update GameManager state to indicate we're no longer in game
@@ -3928,7 +4073,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         dialogText += "\n\n" + getResources().getString(R.string.nettest_text_blocked);
                     }
 
-                    Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);
+                    if (resumeFailure != null) {
+                        Dialog.displayDialog(Game.this, getString(R.string.suspend_cannot_continue), resumeFailure,
+                                true);
+                    } else {
+                        Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title),
+                                dialogText, true);
+                    }
                     finishSecondScreen();
                 }
             }
@@ -4096,6 +4247,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 connecting = false;
                 updatePipAutoEnter();
                 MicSetting.tellTools(Game.this); // its Disconnect action runs now
+                SuspendedStream.clear(Game.this);
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
@@ -4265,6 +4417,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void displayMessage(final String message) {
+        if (resumeOnly) {
+            resumeFailure = message; // stageFailed's dialog says it
+            return;
+        }
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -4316,6 +4472,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void startConnection() {
+        if (waitingForNetwork) {
+            connectWhenNetwork = true;
+            return;
+        }
         if (!vDisplay || httpConn == null) {
             // No enhanced session requested. Don't delay ordinary
             // Moonlight/GameStream streaming on non-Hermes hosts.
@@ -4812,7 +4972,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // The stream menu's Disconnect, the notification's and Retroid Tools' action: the game keeps running on the host
     public void disconnect() {
-        if (prefConfig.smartClipboardSync) {
+        if (prefConfig.smartClipboardSync && connected) {
             getClipboard(-1);
         }
         finish();

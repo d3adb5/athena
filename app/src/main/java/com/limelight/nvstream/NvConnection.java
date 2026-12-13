@@ -42,6 +42,8 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.input.MouseButtonPacket;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.R;
+import com.limelight.suspend.ResumeCheck;
 
 public class NvConnection {
     private static final long RESUME_RETRY_NANOS = 10_000_000_000L;
@@ -53,6 +55,8 @@ public class NvConnection {
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
+    // A suspended stream coming back: resume its game or end, never launch or quit anything
+    private boolean resumeOnly;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -317,11 +321,15 @@ public class NvConnection {
             }
         }
         
+        if (resumeOnly) {
+            return resumeOnly(h, serverInfo, app);
+        }
+
         // If there's a game running, resume it
         if (h.getCurrentGame(serverInfo) != 0 || (h.getCurrentGameUUID(serverInfo) != null && !h.getCurrentGameUUID(serverInfo).isEmpty())) {
             try {
                 if (h.getCurrentGame(serverInfo) == app.getAppId() || Objects.equals(h.getCurrentGameUUID(serverInfo), app.getAppUUID())) {
-                    if (!resumeApp(h, context, app)) {
+                    if (!resumeApp(h, context, app, true)) {
                         context.connListener.displayMessage("Failed to resume existing session");
                         return false;
                     }
@@ -358,15 +366,15 @@ public class NvConnection {
     }
 
     // Ares answers 409 until it notices a stream that ended without saying so, about 5 s: wait that out. Then it may
-    // answer 503 (no app to resume): launch instead.
-    private boolean resumeApp(NvHTTP h, ConnectionContext context, NvApp app) throws IOException,
-            XmlPullParserException {
+    // answer 503 (no app to resume): launch instead, unless {@code launchIfGone} is false.
+    private boolean resumeApp(NvHTTP h, ConnectionContext context, NvApp app, boolean launchIfGone)
+            throws IOException, XmlPullParserException {
         final long deadline = System.nanoTime() + RESUME_RETRY_NANOS;
         while (true) {
             try {
                 return h.launchApp(context, "resume", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
             } catch (HostHttpResponseException e) {
-                if (e.getErrorCode() == 503) {
+                if (e.getErrorCode() == 503 && launchIfGone) {
                     // Ares ended that stream meanwhile (its client died without a word): start the app again
                     LimeLog.info("The host has no app to resume any more; launching it");
                     return h.launchApp(context, "launch", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
@@ -383,6 +391,43 @@ public class NvConnection {
                 }
             }
         }
+    }
+
+    public void setResumeOnly(boolean resumeOnly) {
+        this.resumeOnly = resumeOnly;
+    }
+
+    private boolean resumeOnly(NvHTTP h, String serverInfo, NvApp app) throws IOException, XmlPullParserException {
+        String name = app.getAppName();
+        switch (ResumeCheck.of(h.getCurrentGame(serverInfo), h.getCurrentGameUUID(serverInfo), app.getAppId(),
+                app.getAppUUID())) {
+            case GONE:
+                context.connListener.displayMessage(appContext.getString(R.string.suspend_game_gone, name));
+                return false;
+            case OTHER:
+                context.connListener.displayMessage(appContext.getString(R.string.suspend_other_game, name));
+                return false;
+            default:
+                break;
+        }
+        try {
+            if (!resumeApp(h, context, app, false)) {
+                context.connListener.displayMessage("Failed to resume existing session");
+                return false;
+            }
+        } catch (HostHttpResponseException e) {
+            if (e.getErrorCode() == 503) {
+                context.connListener.displayMessage(appContext.getString(R.string.suspend_game_gone, name));
+                return false;
+            }
+            if (e.getErrorCode() == 470) {
+                context.connListener.displayMessage(appContext.getString(R.string.suspend_other_game, name));
+                return false;
+            }
+            throw e;
+        }
+        LimeLog.info("Resumed the suspended game session");
+        return true;
     }
 
     protected boolean quitAndLaunch(NvHTTP h, ConnectionContext context) throws IOException,

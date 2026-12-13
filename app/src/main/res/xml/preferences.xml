@@ -804,6 +804,13 @@
             android:title="@string/title_checkbox_background_session"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:dependency="checkbox_background_session"
+            android:key="checkbox_suspend_at_screen_off"
+            android:summary="@string/summary_checkbox_suspend_at_screen_off"
+            android:title="@string/title_checkbox_suspend_at_screen_off"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
             android:defaultValue="false"
             android:key="checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
