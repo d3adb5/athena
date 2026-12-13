@@ -11,20 +11,42 @@ import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.profiles.SettingsProfile;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The microphone setting as streams see it (the active profile over the settings) and changing it from outside the
- * settings. Every change reaches {@link Listener}s (a running stream) and Retroid Tools. Main thread only.
+ * The microphone settings as streams see them (the active profile over the settings) and changing them from outside
+ * the settings. Every change reaches the listeners (a running stream) and Retroid Tools. Main thread only.
  */
 public final class MicSetting {
     public interface Listener {
         void onMicrophoneSetting(boolean on);
     }
 
+    public interface Change<T> {
+        T run();
+    }
+
+    /** The capture's settings (device, echo, noise, boost...) changed: a running capture applies them. */
+    public interface CaptureListener {
+        void onCaptureSettings();
+    }
+
+    // Read when capture starts; a stream restarts its capture when one changes.
+    public static final Set<String> CAPTURE_KEYS = new HashSet<>(Arrays.asList(
+            "list_microphone_device", "seekbar_mic_usb_boost", "list_mic_bitrate", "list_mic_echo_cancel",
+            "list_mic_noise_suppress", "checkbox_mic_auto_gain", "seekbar_mic_df_atten_limit",
+            "seekbar_mic_df_post_filter", "seekbar_mic_df_min_db", "seekbar_mic_df_max_erb_db",
+            "seekbar_mic_df_max_df_db"));
+
     private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<CaptureListener> captureListeners = new CopyOnWriteArrayList<>();
+    // A change Retroid Tools made itself (RUN): its answer says the state, so no CHANGED broadcast.
+    private static boolean fromTools;
 
     private MicSetting() {}
 
@@ -43,22 +65,64 @@ public final class MicSetting {
         if (on == null || on == now) {
             return on == null ? null : now;
         }
-        // A profile that sets it overrides the settings: change it there too.
+        if (!put(context, MicToggle.PREF, on)) {
+            changed(context); // else the preference listener does it
+        }
+        return on;
+    }
+
+    /** A capture setting's value as streams see it; {@code fallback} if unset. */
+    public static String string(Context context, String key, String fallback) {
+        return ProfilesManager.getInstance().getOverlayingSharedPreferences(context).getString(key, fallback);
+    }
+
+    public static int integer(Context context, String key, int fallback) {
+        return ProfilesManager.getInstance().getOverlayingSharedPreferences(context).getInt(key, fallback);
+    }
+
+    /** Sets a capture setting (a String or Integer); streams apply it at once. */
+    public static void setCapture(Context context, String key, Object value) {
+        if (!put(context, key, value)) {
+            captureChanged(context); // else the preference listener does it
+        }
+    }
+
+    /** Runs a change Retroid Tools asked for (RUN): no CHANGED broadcast, its answer says the state. */
+    public static <T> T forTools(Change<T> change) {
+        boolean was = fromTools;
+        fromTools = true;
+        try {
+            return change.run();
+        } finally {
+            fromTools = was;
+        }
+    }
+
+    // Writes the settings and an active profile that sets the key (it overrides them); whether the settings changed.
+    private static boolean put(Context context, String key, Object value) {
         ProfilesManager profiles = ProfilesManager.getInstance();
         SettingsProfile active = profiles.getActive();
-        if (active != null && active.getOptions() != null && active.getOptions().containsKey(MicToggle.PREF)) {
+        if (active != null && active.getOptions() != null && active.getOptions().containsKey(key)) {
             Map<String, Object> options = new HashMap<>(active.getOptions());
-            options.put(MicToggle.PREF, on);
+            options.put(key, value);
             active.setOptions(options);
             profiles.update(active);
         }
         SharedPreferences base = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean baseChanged = base.getBoolean(MicToggle.PREF, false) != on;
-        base.edit().putBoolean(MicToggle.PREF, on).apply();
-        if (!baseChanged) {
-            changed(context); // else the preference listener does it
+        Object old = base.getAll().get(key);
+        if (value.equals(old)) {
+            return false;
         }
-        return on;
+        SharedPreferences.Editor editor = base.edit();
+        if (value instanceof Boolean) {
+            editor.putBoolean(key, (Boolean) value);
+        } else if (value instanceof Integer) {
+            editor.putInt(key, (Integer) value);
+        } else {
+            editor.putString(key, value.toString());
+        }
+        editor.apply(); // on the main thread its listeners run before apply() returns
+        return true;
     }
 
     /** After any change: the stream applies it, Retroid Tools hears it. */
@@ -71,6 +135,33 @@ public final class MicSetting {
         Intent intent = new Intent(MicToggle.BROADCAST).setPackage(MicToggle.TOOLS_PACKAGE)
                 .putExtra(MicToggle.KEY_ON, on);
         context.getApplicationContext().sendBroadcast(intent);
+        if (!fromTools) {
+            tellTools(context);
+        }
+    }
+
+    /** After a capture setting changed: a running capture applies it, Retroid Tools hears of it. */
+    public static void captureChanged(Context context) {
+        for (CaptureListener listener : captureListeners) {
+            listener.onCaptureSettings();
+        }
+        if (!fromTools) {
+            tellTools(context);
+        }
+    }
+
+    /** Retroid Tools' page showing Athena's actions lists them again (a stream started or ended, a setting changed). */
+    public static void tellTools(Context context) {
+        context.getApplicationContext().sendBroadcast(new Intent(MicActions.CHANGED)
+                .setPackage(MicToggle.TOOLS_PACKAGE).putExtra(MicActions.EXTRA_PACKAGE, context.getPackageName()));
+    }
+
+    public static void addCaptureListener(CaptureListener listener) {
+        captureListeners.addIfAbsent(listener);
+    }
+
+    public static void removeCaptureListener(CaptureListener listener) {
+        captureListeners.remove(listener);
     }
 
     public static void addListener(Listener listener) {

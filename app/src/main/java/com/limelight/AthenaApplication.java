@@ -19,6 +19,8 @@ public class AthenaApplication extends Application {
         }
         if (MicToggle.PREF.equals(key)) {
             MicSetting.changed(this);
+        } else if (key != null && MicSetting.CAPTURE_KEYS.contains(key)) {
+            MicSetting.captureChanged(this);
         }
     };
 

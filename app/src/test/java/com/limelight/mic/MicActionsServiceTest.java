@@ -46,6 +46,8 @@ public class MicActionsServiceTest {
     private final List<Message> replies = new ArrayList<>();
     private final List<Boolean> heard = new ArrayList<>();
     private final MicSetting.Listener listener = heard::add;
+    private int captureChanges;
+    private final MicSetting.CaptureListener captureListener = () -> captureChanges++;
 
     @Before
     public void setUp() {
@@ -56,11 +58,13 @@ public class MicActionsServiceTest {
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
         service = new Messenger(Robolectric.setupService(MicActionsService.class).onBind(new Intent()));
         MicSetting.addListener(listener);
+        MicSetting.addCaptureListener(captureListener);
     }
 
     @After
     public void tearDown() {
         MicSetting.removeListener(listener);
+        MicSetting.removeCaptureListener(captureListener);
         ProfilesManager.getInstance().setActive(null);
     }
 
@@ -94,7 +98,7 @@ public class MicActionsServiceTest {
         ArrayList<Bundle> actions = send(MicToggle.MSG_LIST, new Bundle())
                 .getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
         assertNotNull(actions);
-        assertEquals(1, actions.size());
+        assertEquals(5, actions.size()); // a version 1 LIST: no range
         assertEquals(MicToggle.ACTION_ID, actions.get(0).getString(MicToggle.KEY_ID));
         assertTrue(actions.get(0).getBoolean(MicToggle.KEY_ON));
     }
@@ -148,6 +152,129 @@ public class MicActionsServiceTest {
         assertTrue(done.getBoolean(MicToggle.KEY_ON));
         assertTrue(MicSetting.isOn(app));
         assertEquals(List.of(true), heard); // the settings didn't change, so told directly
+        ProfilesManager.getInstance().delete(profile.getUuid());
+    }
+
+    private ArrayList<Bundle> list(int version) throws Exception {
+        Bundle data = new Bundle();
+        data.putInt(MicActions.KEY_VERSION, version);
+        return send(MicToggle.MSG_LIST, data).getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
+    }
+
+    private static Bundle find(List<Bundle> actions, String id) {
+        for (Bundle action : actions) {
+            if (id.equals(action.getString(MicToggle.KEY_ID))) {
+                return action;
+            }
+        }
+        return null;
+    }
+
+    private Bundle runValue(String id, Object value) throws Exception {
+        Bundle data = new Bundle();
+        data.putString(MicToggle.KEY_ID, id);
+        data.putInt(MicActions.KEY_VERSION, 3);
+        if (value instanceof Integer) {
+            data.putInt(MicActions.KEY_VALUE, (Integer) value);
+        } else if (value != null) {
+            data.putString(MicActions.KEY_VALUE, (String) value);
+        }
+        return send(MicToggle.MSG_RUN, data);
+    }
+
+    private long changedBroadcasts() {
+        return shadowOf(app).getBroadcastIntents().stream()
+                .filter(i -> MicActions.CHANGED.equals(i.getAction())).count();
+    }
+
+    @Test
+    public void version3ListsChoicesRangeAndDisconnect() throws Exception {
+        prefs.edit().putString("list_mic_noise_suppress", "deepfilter").putInt("seekbar_mic_usb_boost", 12).commit();
+        ArrayList<Bundle> actions = list(3);
+        assertEquals(6, actions.size());
+        Bundle noise = find(actions, MicActions.NOISE);
+        assertEquals(MicActions.KIND_CHOICE, noise.getString(MicActions.KEY_KIND));
+        assertEquals("deepfilter", noise.getString(MicActions.KEY_VALUE));
+        assertEquals(3, noise.getParcelableArrayList(MicActions.KEY_OPTIONS, Bundle.class).size());
+        Bundle boost = find(actions, MicActions.BOOST);
+        assertEquals(MicActions.KIND_RANGE, boost.getString(MicActions.KEY_KIND));
+        assertEquals(12, boost.getInt(MicActions.KEY_VALUE));
+        assertEquals(36, boost.getInt(MicActions.KEY_MAX));
+        Bundle device = find(actions, MicActions.DEVICE);
+        assertEquals("0", device.getString(MicActions.KEY_VALUE));
+        assertFalse(find(actions, MicActions.DISCONNECT).getBoolean(MicActions.KEY_ENABLED, true)); // no stream
+    }
+
+    @Test
+    public void olderVersionsGetNoRange() throws Exception {
+        ArrayList<Bundle> actions = list(2);
+        assertEquals(5, actions.size());
+        assertEquals(null, find(actions, MicActions.BOOST));
+    }
+
+    @Test
+    public void aChoiceSetsTheSettingLive() throws Exception {
+        long before = changedBroadcasts();
+        Bundle done = runValue(MicActions.ECHO, "webrtc");
+        assertTrue(done.getBoolean(MicToggle.KEY_OK, true));
+        assertEquals("webrtc", done.getString(MicActions.KEY_VALUE));
+        assertEquals("webrtc", prefs.getString("list_mic_echo_cancel", null));
+        assertEquals(1, captureChanges);
+        assertEquals(before, changedBroadcasts()); // its own change: DONE says it
+        Bundle next = runValue(MicActions.ECHO, null); // a shortcut: the next one, wrapping
+        assertEquals("off", next.getString(MicActions.KEY_VALUE));
+        assertEquals("off", prefs.getString("list_mic_echo_cancel", null));
+    }
+
+    @Test
+    public void anUnknownOptionFails() throws Exception {
+        Bundle done = runValue(MicActions.NOISE, "loud");
+        assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
+        assertEquals("off", done.getString(MicActions.KEY_VALUE));
+        assertFalse(prefs.contains("list_mic_noise_suppress"));
+        assertEquals(0, captureChanges);
+    }
+
+    @Test
+    public void theBoostIsClampedAndNeedsAValue() throws Exception {
+        Bundle done = runValue(MicActions.BOOST, 50);
+        assertEquals(36, done.getInt(MicActions.KEY_VALUE));
+        assertEquals(36, prefs.getInt("seekbar_mic_usb_boost", 0));
+        assertFalse(runValue(MicActions.BOOST, null).getBoolean(MicToggle.KEY_OK, true));
+        assertFalse(runValue(MicActions.BOOST, "12").getBoolean(MicToggle.KEY_OK, true));
+    }
+
+    @Test
+    public void disconnectWithoutAStreamFails() throws Exception {
+        Bundle done = runValue(MicActions.DISCONNECT, null);
+        assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
+        assertNotNull(done.getString(MicToggle.KEY_MESSAGE));
+    }
+
+    @Test
+    public void theSettingsChangingTellsRetroidTools() {
+        long before = changedBroadcasts();
+        prefs.edit().putString("list_mic_noise_suppress", "standard").commit();
+        assertEquals(1, captureChanges);
+        assertEquals(before + 1, changedBroadcasts());
+        Intent last = shadowOf(app).getBroadcastIntents().get(shadowOf(app).getBroadcastIntents().size() - 1);
+        assertEquals(MicToggle.TOOLS_PACKAGE, last.getPackage());
+        assertEquals(app.getPackageName(), last.getStringExtra(MicActions.EXTRA_PACKAGE));
+    }
+
+    @Test
+    public void aProfileThatSetsACaptureSettingChangesToo() throws Exception {
+        Map<String, Object> options = new HashMap<>();
+        options.put("list_mic_echo_cancel", "platform");
+        SettingsProfile profile = new SettingsProfile(UUID.randomUUID(), "echo", 0, 0, options);
+        ProfilesManager.getInstance().add(profile);
+        ProfilesManager.getInstance().setActive(profile.getUuid());
+        prefs.edit().putString("list_mic_echo_cancel", "webrtc").commit();
+        captureChanges = 0;
+        Bundle done = runValue(MicActions.ECHO, "webrtc"); // the settings already say so; the profile doesn't
+        assertEquals("webrtc", done.getString(MicActions.KEY_VALUE));
+        assertEquals("webrtc", MicSetting.string(app, "list_mic_echo_cancel", "off"));
+        assertEquals(1, captureChanges);
         ProfilesManager.getInstance().delete(profile.getUuid());
     }
 }

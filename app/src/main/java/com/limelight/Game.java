@@ -280,6 +280,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private MicrophoneCaptureManager microphoneCaptureManager;
     // The microphone setting changed outside the settings (the menu, Retroid Tools): applied at once.
     private final MicSetting.Listener micListener = this::applyMicrophoneSetting;
+    // Device, echo, noise, boost changed (Retroid Tools' panel, the settings): a running capture restarts.
+    private final MicSetting.CaptureListener captureListener = this::applyCaptureSettings;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -437,6 +439,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
         MicSetting.addListener(micListener);
+        MicSetting.addCaptureListener(captureListener);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         Display currentDisplay = null;
@@ -1771,6 +1774,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onDestroy() {
         MicSetting.removeListener(micListener);
+        MicSetting.removeCaptureListener(captureListener);
         stopMicrophoneCapture();
         // Finished while in the background (no onStop now): end the session here
         stopConnection();
@@ -3732,6 +3736,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
             controllerHandler.stop();
             StreamSessionService.stop(this);
+            MicSetting.tellTools(this); // its Disconnect action no longer runs
 
             // Update GameManager state to indicate we're no longer in game
             UiHelper.notifyStreamEnded(this);
@@ -3801,6 +3806,36 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             startMicrophoneCapture();
         } else {
             stopMicrophoneCapture();
+        }
+    }
+
+    private void applyCaptureSettings() {
+        if (prefConfig == null) {
+            return;
+        }
+        PreferenceConfiguration now = PreferenceConfiguration.readPreferences(this);
+        boolean restart = now.microphoneDeviceId != prefConfig.microphoneDeviceId
+                || now.micBitrateKbps != prefConfig.micBitrateKbps
+                || !java.util.Objects.equals(now.micEchoCancel, prefConfig.micEchoCancel)
+                || now.micNoiseSuppress != prefConfig.micNoiseSuppress
+                || now.micAutoGain != prefConfig.micAutoGain
+                // Params' toString holds every field
+                || !String.valueOf(now.micDeepFilter).equals(String.valueOf(prefConfig.micDeepFilter));
+        prefConfig.microphoneDeviceId = now.microphoneDeviceId;
+        prefConfig.micBitrateKbps = now.micBitrateKbps;
+        prefConfig.micUsbBoostDb = now.micUsbBoostDb;
+        prefConfig.micEchoCancel = now.micEchoCancel;
+        prefConfig.micNoiseSuppress = now.micNoiseSuppress;
+        prefConfig.micAutoGain = now.micAutoGain;
+        prefConfig.micDeepFilter = now.micDeepFilter;
+        if (microphoneCaptureManager == null) {
+            return;
+        }
+        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb); // live, no restart
+        if (restart && microphoneCaptureManager.isStreaming()) {
+            // Not while connecting or in the background: starting reads the new values anyway
+            LimeLog.info("Microphone: capture settings changed, restarting the capture");
+            startMicrophoneCapture();
         }
     }
 
@@ -4060,6 +4095,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 connected = true;
                 connecting = false;
                 updatePipAutoEnter();
+                MicSetting.tellTools(Game.this); // its Disconnect action runs now
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
@@ -4774,6 +4810,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         prefConfig.enableTouchSensitivity = !prefConfig.enableTouchSensitivity;
     }
 
+    // The stream menu's Disconnect, the notification's and Retroid Tools' action: the game keeps running on the host
     public void disconnect() {
         if (prefConfig.smartClipboardSync) {
             getClipboard(-1);
