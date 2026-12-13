@@ -65,6 +65,8 @@ import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
 import com.limelight.sessions.StreamSession;
+import com.limelight.ui.NoticeStyle;
+import com.limelight.ui.StreamNotice;
 import com.limelight.sessions.ToolsSessions;
 import com.limelight.suspend.NetworkWait;
 import com.limelight.suspend.SuspendedStream;
@@ -100,6 +102,7 @@ import android.net.ConnectivityManager;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PersistableBundle;
@@ -142,6 +145,7 @@ import java.util.Queue;
 import java.util.ArrayDeque;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.cert.CertificateFactory;
@@ -252,6 +256,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private String resumeName;
     // Retroid Tools' `stream` session state (SESSIONS.md), null while none is open from this Game
     private String sessionState;
+    // Retroid Tools' notice style (NOTICE_STYLE.md), read at stream start and on resume; null: Toasts as before
+    private volatile NoticeStyle noticeStyle;
+    private StreamNotice streamNotice;
     public boolean connected = false;
     private boolean autoEnterPip = false;
     private boolean surfaceCreated = false;
@@ -888,6 +895,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             waitForNetwork();
         }
         announce(StreamSession.STARTING);
+        loadNoticeStyle();
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
 
@@ -1966,6 +1974,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefConfig != null && !suspended) {
+            loadNoticeStyle();
+        }
         // After onNewIntent, which may have ended it for another stream
         if (suspended && !isFinishing()) {
             LimeLog.info("Back to the suspended stream: continuing it");
@@ -2073,6 +2084,25 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (sessionState != null) {
             sessionState = null;
             ToolsSessions.get(this).close(StreamSession.ID);
+        }
+    }
+
+    private void loadNoticeStyle() {
+        File file = new File(Environment.getExternalStorageDirectory(), NoticeStyle.PATH);
+        new Thread(() -> noticeStyle = NoticeStyle.read(file), "NoticeStyle").start();
+    }
+
+    // An in-stream notice: Retroid Tools' pill in the stream's view tree when its style is on, else a Toast.
+    // Main thread.
+    private void notice(CharSequence text, boolean longer) {
+        NoticeStyle style = noticeStyle;
+        if (style != null && !backgrounded && !isFinishing() && rootView instanceof FrameLayout) {
+            if (streamNotice == null) {
+                streamNotice = new StreamNotice((FrameLayout) rootView);
+            }
+            streamNotice.show(style, text, longer);
+        } else {
+            Toast.makeText(this, text, longer ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2673,17 +2703,17 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     try {
                         if (!httpConn.sendClipboard(clipboardText)) {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.clipboard_sync_unsupported), Toast.LENGTH_SHORT).show());
+                                Game.this.runOnUiThread(() -> notice(getString(R.string.clipboard_sync_unsupported), false));
                             }
                         } else {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_success), Toast.LENGTH_SHORT).show());
+                                Game.this.runOnUiThread(() -> notice(getString(R.string.send_clipboard_success), false));
                             }
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
                         if (prefConfig.smartClipboardSyncToast) {
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                            Game.this.runOnUiThread(() -> notice(getString(R.string.send_clipboard_failed) + e.getMessage(), false));
                         }
                     }
                 }
@@ -2732,12 +2762,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                     clipboardManager.setPrimaryClip(clipData);
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_success), Toast.LENGTH_SHORT).show());
+                        Game.this.runOnUiThread(() -> notice(getString(R.string.get_clipboard_success), false));
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        Game.this.runOnUiThread(() -> notice(getString(R.string.get_clipboard_failed) + e.getMessage(), false));
                     }
                 }
                 clipboardSyncRunning = false;
@@ -3958,8 +3988,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (on != null) {
             applyMicrophoneSetting(on);
         }
-        Toast.makeText(this, on == null ? R.string.mic_action_no_permission
-                : on ? R.string.mic_action_on : R.string.mic_action_off, Toast.LENGTH_SHORT).show();
+        notice(getString(on == null ? R.string.mic_action_no_permission
+                : on ? R.string.mic_action_on : R.string.mic_action_off), false);
     }
 
     private void applyMicrophoneSetting(boolean on) {
@@ -4452,7 +4482,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                notice(message, true);
             }
         });
     }
@@ -4463,7 +4493,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                    notice(message, true);
                 }
             });
         }
@@ -4537,7 +4567,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && conn != null) {
                     if (finalNotice != null) {
-                        Toast.makeText(Game.this, finalNotice, Toast.LENGTH_LONG).show();
+                        notice(finalNotice, true);
                     }
                     conn.start(newAudioRenderer(),
                             decoderRenderer, Game.this);
@@ -4781,9 +4811,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public void toggleZoomMode() {
         this.isPanZoomMode = !this.isPanZoomMode;
         if (this.isPanZoomMode) {
-            Toast.makeText(this, getString(R.string.pan_zoom_mode_enabled), Toast.LENGTH_SHORT).show();
+            notice(getString(R.string.pan_zoom_mode_enabled), false);
         } else {
-            Toast.makeText(this, getString(R.string.pan_zoom_mode_disabled), Toast.LENGTH_SHORT).show();
+            notice(getString(R.string.pan_zoom_mode_disabled), false);
         }
         updateZoomButtonAppearance();
 
