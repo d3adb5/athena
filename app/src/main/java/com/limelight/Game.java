@@ -4031,10 +4031,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public void toggleMicrophone() {
         Boolean on = MicSetting.set(this, !prefConfig.enableMicrophone);
         if (on != null) {
-            applyMicrophoneSetting(on);
+            applyMicrophoneSetting(on); // its notice; a no-op when the setting's listener applied it already
+        } else {
+            notice(getString(R.string.mic_action_no_permission), false);
         }
-        notice(getString(on == null ? R.string.mic_action_no_permission
-                : on ? R.string.mic_action_on : R.string.mic_action_off), false);
     }
 
     private void applyMicrophoneSetting(boolean on) {
@@ -4043,6 +4043,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         prefConfig.enableMicrophone = on;
         LimeLog.info("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
+        // The stream menu, Retroid Tools' panel or a shortcut: the same notice
+        notice(getString(on ? R.string.mic_action_on : R.string.mic_action_off), false);
         if (sessionState != null) {
             announce(sessionState);
         }
