@@ -68,6 +68,7 @@ import com.limelight.sessions.StreamSession;
 import com.limelight.ui.NoticeStyle;
 import com.limelight.ui.StreamNotice;
 import com.limelight.sessions.ToolsSessions;
+import com.limelight.suspend.HostProbe;
 import com.limelight.suspend.NetworkWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
@@ -102,6 +103,7 @@ import android.net.ConnectivityManager;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PersistableBundle;
@@ -253,7 +255,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private boolean hostPaused;
     // This instance is being recreated to continue a suspended stream: nothing ends, clears or reconnects here
     private boolean recreating;
-    private boolean waitingForNetwork;
+    private volatile boolean waitingForNetwork;
     private boolean connectWhenNetwork;
     // Why a resume-only connection ended (NvConnection's message), for the dialog
     private volatile String resumeFailure;
@@ -460,6 +462,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
             if (resumeOnly) {
                 showCurtainText(getString(R.string.suspend_continuing, resumeName));
+                waitForNetwork(); // meanwhile the decoder and display are set up below
             }
             // "Logo while a game loads" off: the black alone.
             if (!com.limelight.profiles.ProfilesManager.getInstance().getOverlayingSharedPreferences(this).getBoolean("checkbox_launch_animation", true)) {
@@ -895,9 +898,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
         conn.setResumeOnly(resumeOnly);
-        if (resumeOnly) {
-            waitForNetwork();
-        }
         announce(StreamSession.STARTING);
         loadNoticeStyle();
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
@@ -2046,21 +2046,45 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void waitForNetwork() {
+        waitingForNetwork = true;
         networkWait = new NetworkWait(this);
         if (networkWait.ready()) {
             networkWait = null;
+            probeHost();
             return;
         }
-        waitingForNetwork = true;
         showCurtainText(getString(R.string.suspend_waiting_wifi));
-        networkWait.start(() -> {
-            waitingForNetwork = false;
-            showCurtainText(getString(R.string.suspend_continuing, resumeName));
-            if (connectWhenNetwork) {
-                connectWhenNetwork = false;
-                startConnection();
+        networkWait.start(this::probeHost);
+    }
+
+    // A network is up, but traffic may not flow yet: connect to the host's port every 250 ms before the resume
+    private void probeHost() {
+        Intent i = getIntent();
+        HostProbe.Connector connector = HostProbe.tcp(i.getStringExtra(EXTRA_HOST),
+                i.getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT));
+        long start = SystemClock.elapsedRealtime();
+        new Thread(() -> {
+            boolean reached;
+            try {
+                reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, HostProbe.LIMIT_MS,
+                        () -> !waitingForNetwork || isFinishing());
+            } catch (InterruptedException e) {
+                return;
             }
-        });
+            LimeLog.info("Resume: host " + (reached ? "reachable" : "not reached") + " after "
+                    + (SystemClock.elapsedRealtime() - start) + " ms");
+            runOnUiThread(() -> {
+                if (!waitingForNetwork || isFinishing()) {
+                    return;
+                }
+                waitingForNetwork = false;
+                showCurtainText(getString(R.string.suspend_continuing, resumeName));
+                if (connectWhenNetwork) {
+                    connectWhenNetwork = false;
+                    startConnection();
+                }
+            });
+        }, "HostProbe").start();
     }
 
     // B while waiting for Wi-Fi: leave; the game stays on the host (the running-game reminder offers it later)
