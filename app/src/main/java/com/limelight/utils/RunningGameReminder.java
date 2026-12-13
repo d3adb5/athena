@@ -3,9 +3,8 @@ package com.limelight.utils;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.net.Uri;
+import android.content.Intent;
 
-import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
@@ -62,19 +61,12 @@ public final class RunningGameReminder {
     }
 
     /**
-     * Continue through Cocoon Imago, so its activity log counts the session. Not yet: Cocoon has no way in (a Morphe
-     * patch "Launch a game for Athena" will add one); until then false, and the caller resumes directly.
+     * Continue through Cocoon Imago, so its activity log counts the session (CocoonLaunch); false when Athena should
+     * resume directly with {@code direct}. True: Cocoon launches it, or sends {@code direct} itself if it can't.
      */
-    public static boolean continueThroughCocoon(Activity parent, String pcUuid, String pcName, NvApp app) {
-        // TODO(cocoon-launch): with the patch, start Cocoon's LaunchGame activity (platform athena, this .art) for
-        // a result and return true when it resolves; fall back to the direct resume on RESULT_CANCELED.
-        Uri folder = SteamLibrarySync.folder(parent);
-        String file = folder == null || app == null ? null
-                : SteamLibraryExport.fileFor(pcUuid, pcName, cachedApps(parent, pcUuid), app.getAppUUID());
-        if (file != null) {
-            LimeLog.info("Running game's .art: " + file + " in " + folder);
-        }
-        return false;
+    public static boolean continueThroughCocoon(Activity parent, String pcUuid, String pcName, NvApp app,
+                                                Intent direct) {
+        return app != null && CocoonLaunch.start(parent, pcUuid, pcName, cachedApps(parent, pcUuid), app, direct);
     }
 
     private static List<NvApp> cachedApps(Context context, String pcUuid) {

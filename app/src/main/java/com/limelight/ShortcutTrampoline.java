@@ -196,7 +196,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                             () -> {
                                                                 finish();
                                                                 if (!RunningGameReminder.continueThroughCocoon(ShortcutTrampoline.this,
-                                                                        details.uuid, details.name, running)) {
+                                                                        details.uuid, details.name, running, continueIntent)) {
                                                                     intentStack.add(continueIntent);
                                                                     startActivities(intentStack.toArray(new Intent[]{}));
                                                                     overridePendingTransition(0, 0);

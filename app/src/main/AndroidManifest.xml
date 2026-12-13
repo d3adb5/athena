@@ -34,6 +34,8 @@
     <!-- Retroid Tools' Quick Panel switch hears the microphone setting (mic/MicSetting): its signature permission.
          Not declared here, so debug builds (debug key) still install beside Retroid Tools. -->
     <uses-permission android:name="local.retroid.tools.permission.ATHENA_MIC" />
+    <!-- Cocoon Imago's (its patch "Launch a game for another app"), same key: Cocoon launches a game Athena continues -->
+    <uses-permission android:name="net.d3adb5.cocoon.permission.LAUNCH_GAME" />
 
     <!-- Steam library shortcuts tell the patched Cocoon about new games (package visibility, API 30+). -->
     <queries>

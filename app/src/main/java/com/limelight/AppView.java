@@ -562,13 +562,10 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
     private void remindRunningGame(NvApp next, boolean withVDisplay) {
         NvApp running = RunningGameReminder.runningApp(this, computer.uuid, lastRunningAppId, null);
         RunningGameReminder.show(this, RunningGameReminder.name(this, running), RunningGameReminder.name(this, next),
-                () -> {
-                    if (!RunningGameReminder.continueThroughCocoon(this, computer.uuid, computer.name, running)) {
-                        ServerHelper.doStart(this, running != null ? running
-                                        : new NvApp("app", null, lastRunningAppId, false), computer, managerBinder,
-                                prefConfig.useVirtualDisplay);
-                    }
-                },
+                // Directly, not through Cocoon: Athena's own grid is an open player task Cocoon would ask about
+                () -> ServerHelper.doStart(this, running != null ? running
+                                : new NvApp("app", null, lastRunningAppId, false), computer, managerBinder,
+                        prefConfig.useVirtualDisplay),
                 () -> ServerHelper.doStart(this, next, computer, managerBinder, withVDisplay),
                 null);
     }
