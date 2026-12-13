@@ -2,6 +2,7 @@ package com.limelight.suspend;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -22,7 +23,7 @@ public final class NetworkWait {
     private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
         @Override
         public void onLinkPropertiesChanged(Network network, LinkProperties properties) {
-            if (!properties.getLinkAddresses().isEmpty()) {
+            if (routable(properties)) {
                 main.post(NetworkWait.this::fire);
             }
         }
@@ -38,9 +39,19 @@ public final class NetworkWait {
         for (Network network : connectivity.getAllNetworks()) {
             NetworkCapabilities caps = connectivity.getNetworkCapabilities(network);
             LinkProperties props = connectivity.getLinkProperties(network);
-            if (caps != null && props != null && !props.getLinkAddresses().isEmpty()
+            if (caps != null && props != null && routable(props)
                     && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                     || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // An address the host can be reached from: link-local ones come before DHCP and reach nothing
+    private static boolean routable(LinkProperties properties) {
+        for (LinkAddress address : properties.getLinkAddresses()) {
+            if (!address.getAddress().isLinkLocalAddress() && !address.getAddress().isLoopbackAddress()) {
                 return true;
             }
         }

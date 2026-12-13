@@ -251,6 +251,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private final Handler pauseHandler = new Handler(Looper.getMainLooper());
     private final Runnable pauseHost = this::pauseHost;
     private boolean hostPaused;
+    // This instance is being recreated to continue a suspended stream: nothing ends, clears or reconnects here
+    private boolean recreating;
     private boolean waitingForNetwork;
     private boolean connectWhenNetwork;
     // Why a resume-only connection ended (NvConnection's message), for the dialog
@@ -1815,7 +1817,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (networkWait != null) {
             networkWait.cancel();
         }
-        if (isFinishing()) {
+        if (isFinishing() && !recreating) {
             // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
             SuspendedStream.clear(this);
             endSession();
@@ -1988,8 +1990,14 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             LimeLog.info("Back to the suspended stream: continuing it");
             suspended = false;
             backgrounded = false;
+            recreating = true;
             recreate();
         }
+    }
+
+    private boolean screenOff() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm != null && !pm.isInteractive();
     }
 
     // Screen off with the stream connected (in front or kept in the background), not in PiP or on an external
@@ -2170,6 +2178,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     protected void onStop() {
         super.onStop();
 
+        if (recreating || isChangingConfigurations()) {
+            return; // the new instance resumes the suspended stream
+        }
         if (canKeepInBackground()) {
             enterBackground();
             return;
@@ -4617,6 +4628,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         LimeLog.info("surfaceChanged-->"+width+" x "+height + "----"+displayWidth+" x "+displayHeight);
+        if (recreating) {
+            return; // the old instance of a suspended stream: its decoder is gone with the connection
+        }
 
         if (!attemptedConnection) {
             attemptedConnection = true;
@@ -4683,7 +4697,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             throw new IllegalStateException("Surface destroyed before creation!");
         }
 
-        if (attemptedConnection && (backgrounded || canKeepInBackground())) {
+        if (recreating) {
+            return;
+        }
+        // Screen off in front: surfaceDestroyed comes before onStop, which suspends; keep the connection for it
+        if (attemptedConnection && (backgrounded || canKeepInBackground() || (screenOff() && canSuspend()))) {
             // The session goes on without a surface until surfaceChanged() brings one back
             decoderRenderer.park();
         }
