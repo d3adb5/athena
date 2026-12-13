@@ -1,21 +1,20 @@
 package com.limelight.ui;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
+import android.content.ContentProviderClient;
+import android.content.Context;
+import android.os.Bundle;
+import android.os.RemoteException;
+
 import java.util.Locale;
 
 /**
  * Retroid Tools' notice style (its NOTICE_STYLE.md, version 1): in-stream notices drawn as its pills. Read leniently:
- * unknown keys ignored, bad values keep the default; no file, an unreadable one or enabled = false: null (Toasts as
- * before).
+ * unknown keys ignored, bad values keep the default; no Retroid Tools, a failed call or enabled = false: null (Toasts
+ * as before).
  */
 public final class NoticeStyle {
-    /** Under shared storage (Environment.getExternalStorageDirectory()). */
-    public static final String PATH = "Android/media/local.retroid.tools/notice_style.cfg";
-    private static final int MAX_BYTES = 16 * 1024;
+    private static final String AUTHORITY = "local.retroid.tools.notice";
+    private static final int MAX_CHARS = 16 * 1024;
 
     public int background = 0xFF2B2930;
     /** Percent, at most 92. */
@@ -29,21 +28,28 @@ public final class NoticeStyle {
     public int paddingVDp = 8;
     public int elevationDp = 6;
 
-    /** The style in {@code file}, or null (missing, unreadable, too big, or off). Blocking: not on the main thread. */
-    public static NoticeStyle read(File file) {
-        try (InputStream in = new FileInputStream(file)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int n;
-            while ((n = in.read(buffer)) > 0) {
-                out.write(buffer, 0, n);
-                if (out.size() > MAX_BYTES) {
-                    return null;
-                }
-            }
-            return parse(new String(out.toByteArray(), StandardCharsets.UTF_8));
-        } catch (Exception e) {
+    /**
+     * Retroid Tools' current style (its notice provider: call "notice_style" returns the file's text), or null: not
+     * installed, refused, unreadable or off. Blocking: not on the main thread.
+     */
+    public static NoticeStyle fetch(Context context) {
+        ContentProviderClient client;
+        try {
+            client = context.getContentResolver().acquireUnstableContentProviderClient(AUTHORITY);
+        } catch (RuntimeException e) {
             return null;
+        }
+        if (client == null) {
+            return null;
+        }
+        try {
+            Bundle reply = client.call("notice_style", null, null);
+            String style = reply == null ? null : reply.getString("style");
+            return style == null || style.length() > MAX_CHARS ? null : parse(style);
+        } catch (RemoteException | RuntimeException e) {
+            return null;
+        } finally {
+            client.close();
         }
     }
 

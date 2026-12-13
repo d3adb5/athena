@@ -102,7 +102,6 @@ import android.net.ConnectivityManager;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PersistableBundle;
@@ -145,7 +144,6 @@ import java.util.Queue;
 import java.util.ArrayDeque;
 
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.cert.CertificateFactory;
@@ -256,7 +254,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private String resumeName;
     // Retroid Tools' `stream` session state (SESSIONS.md), null while none is open from this Game
     private String sessionState;
-    // Retroid Tools' notice style (NOTICE_STYLE.md), read at stream start and on resume; null: Toasts as before
+    // Retroid Tools' notice style (its notice provider), asked at stream start and on resume; null: Toasts as before
     private volatile NoticeStyle noticeStyle;
     private StreamNotice streamNotice;
     public boolean connected = false;
@@ -2088,8 +2086,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void loadNoticeStyle() {
-        File file = new File(Environment.getExternalStorageDirectory(), NoticeStyle.PATH);
-        new Thread(() -> noticeStyle = NoticeStyle.read(file), "NoticeStyle").start();
+        Context app = getApplicationContext();
+        new Thread(() -> noticeStyle = NoticeStyle.fetch(app), "NoticeStyle").start();
     }
 
     // An in-stream notice: Retroid Tools' pill in the stream's view tree when its style is on, else a Toast.

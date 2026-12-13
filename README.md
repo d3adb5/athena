@@ -90,9 +90,9 @@ Its own:
   active, paused in the background, suspended at screen off; host label, game title, fps, mic), closed when the
   stream ends; nothing happens without Retroid Tools.
 - In-stream notices (connection warnings, microphone, clipboard, pan/zoom) as Retroid Tools' pills when its
-  `notice_style.cfg` says `enabled = true` (its NOTICE_STYLE.md; read at stream start and on resume, no polling):
-  drawn in the stream's view tree at the top edge, 2 or 3.5 s. Missing, unreadable or off: Toasts as before. Athena
-  has no all-files access, so it reads the file only where shared storage lets it.
+  style says `enabled = true` (its NOTICE_STYLE.md text from its provider `local.retroid.tools.notice`, call
+  `notice_style`, asked at stream start and on resume, no polling): drawn in the stream's view tree at the top edge,
+  2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home

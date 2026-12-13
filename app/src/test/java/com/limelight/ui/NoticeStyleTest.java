@@ -7,8 +7,6 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-import java.io.File;
-
 public class NoticeStyleTest {
     private static final String EXAMPLE = "# Retroid Tools notice style\nversion = 1\nenabled = true\n" +
             "background = #2B2930\nbackground_opacity = 92\ntext = #E6E1E5\ntext_secondary = #CAC4D0\n" +
@@ -30,7 +28,6 @@ public class NoticeStyleTest {
         assertNull(NoticeStyle.parse(EXAMPLE.replace("enabled = true", "enabled = false")));
         assertNull(NoticeStyle.parse(EXAMPLE.replace("enabled = true\n", "")));
         assertNull(NoticeStyle.parse(""));
-        assertNull(NoticeStyle.read(new File("/nonexistent/notice_style.cfg")));
     }
 
     @Test
