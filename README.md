@@ -54,6 +54,11 @@ Its own:
   signature permission). With the microphone permission granted, a stream sets up the mic channel even while the
   mic is off (nothing is sent), so turning it on mid-stream works; a host that didn't set it up says so.
   `scripts/render-athena-mic-icon.sh` draws that switch's icon.
+- Echo cancellation, noise suppression, USB microphone boost and the input device change a running stream's
+  microphone at once (the capture restarts; the boost doesn't need to), from the settings or Retroid Tools' Quick
+  Panel (shortcut actions v3: `mic.echo`, `mic.noise`, `mic.device` choices, `mic.boost` range, and
+  `stream.disconnect`, which ends the stream as the menu's Disconnect does, while one runs). Changes Retroid Tools
+  didn't make are announced with `local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED`.
 - Settings > Host ports (below).
 - The stream stays connected behind other apps (Settings, next to Picture-in-Picture: "Keep the stream in the
   background", on by default). Going Home, opening another app or a full-screen video parks the video decoder, mutes
