@@ -1,0 +1,360 @@
+package com.limelight.stream;
+
+import java.util.List;
+
+/**
+ * Game's life-cycle code over {@link StreamLifecycle}, line for line: its callbacks send the events, apply() runs
+ * the effects as Game does, recorded in the words of {@link LegacyGame}.
+ */
+class LifecycleGame extends LifecycleHarness {
+    private final StreamLifecycle.Conditions conditions = new StreamLifecycle.Conditions() {
+        @Override
+        public boolean backgroundSession() {
+            return backgroundSession;
+        }
+
+        @Override
+        public boolean suspendAtScreenOff() {
+            return suspendAtScreenOff;
+        }
+
+        @Override
+        public boolean externalDisplay() {
+            return externalDisplay;
+        }
+
+        @Override
+        public boolean finishing() {
+            return finishing;
+        }
+
+        @Override
+        public boolean inPictureInPicture() {
+            return pip;
+        }
+
+        @Override
+        public boolean interactive() {
+            return interactive;
+        }
+
+        @Override
+        public boolean suspendSupported() {
+            return !sdk35;
+        }
+
+        @Override
+        public boolean hostPausesInBackground() {
+            return backgroundPauseSec > 0 && hostPauseVersion >= 1;
+        }
+
+        @Override
+        public boolean changingConfigurations() {
+            return changingConfigurations;
+        }
+    };
+    private StreamLifecycle lifecycle;
+    private boolean connected;
+
+    // Game.apply
+    private boolean apply(List<StreamLifecycle.Effect> effects) {
+        connected = lifecycle.connected();
+        boolean goOn = false;
+        for (StreamLifecycle.Effect effect : effects) {
+            if (effect.message != null) {
+                log(effect.message);
+                continue;
+            }
+            switch (effect) {
+                case CONTINUE: goOn = true; break;
+                case START_CONNECTION: startConnection(); break;
+                case STOP_CONNECTION: stopConnection(false); break;
+                case DISCONNECT_KEEPING_GAME: stopConnection(true); break;
+                case ANNOUNCE_ACTIVE: announce("active"); break;
+                case ANNOUNCE_PAUSED: announce("paused"); break;
+                case ANNOUNCE_SUSPENDED: announce("suspended"); break;
+                case CLOSE_SESSION: endSession(); break;
+                case SCHEDULE_HOST_PAUSE: did("schedule host pause"); break;
+                case CANCEL_HOST_PAUSE: did("cancel host pause"); break;
+                case SEND_HOST_PAUSE: pauseHost(); break;
+                case SEND_HOST_RESUME: did("send host resume"); break;
+                case PAUSE_AUDIO: did("audio pause now"); break;
+                case MUTE: did("mute"); break;
+                case UNMUTE: did("unmute"); break;
+                case STOP_MIC: did("mic stop"); break;
+                case START_MIC: did("mic start"); break;
+                case SENSORS_OFF: did("sensors off"); break;
+                case SENSORS_ON: did("sensors on"); break;
+                case HIDE_SYSTEM_UI: did("hide system ui"); break;
+                case SUPPRESS_FAILURE_DIALOG: displayedFailureDialog = true; break;
+                case SAVE_RECORD: did("save record"); break;
+                case CLEAR_RECORD: did("clear record"); break;
+                case RELEASE_WIFI_LOCKS: did("release wifi locks"); break;
+                case START_SERVICE: did("service start"); break;
+                case STOP_SERVICE: did("service stop"); break;
+                case SERVICE_SUSPENDED: did("service suspended"); break;
+                case LIST_IN_RECENTS: listInRecents(true); break;
+                case ASK_NOTIFICATIONS: did("ask notifications"); break;
+                case CURTAIN_CONTINUING: did("curtain continuing"); break;
+                case TOAST_ENDED_BEHIND: did("toast background session ended"); break;
+                case LOAD_NOTICE_STYLE: did("load notice style"); break;
+                case RECREATE: did("recreate"); break;
+                case FINISH: finish(); break;
+                default: throw new IllegalStateException("Unhandled " + effect);
+            }
+        }
+        return goOn;
+    }
+
+    @Override
+    void create(boolean restoredRecord) {
+        lifecycle = new StreamLifecycle(conditions, restoredRecord);
+        if (lifecycle.resumeOnly()) {
+            did("curtain continuing");
+            waitForNetwork();
+        }
+        did("resume only " + lifecycle.resumeOnly());
+        announce("starting");
+        did("load notice style");
+    }
+
+    private void waitForNetwork() {
+        if (networkReadyAtOnce) {
+            did("probe host");
+            return;
+        }
+        networkWaitAlive = true;
+        did("curtain waiting for wifi");
+        did("network wait");
+    }
+
+    @Override
+    void networkReady() {
+        apply(lifecycle.networkReady());
+    }
+
+    @Override
+    void backKey() {
+        if (lifecycle.waitingForNetwork()) {
+            log("Resume: left while waiting for Wi-Fi");
+            finish();
+            return;
+        }
+        did("key to the stream");
+    }
+
+    private void startConnection() {
+        if (!apply(lifecycle.connect())) {
+            return;
+        }
+        did("conn start");
+    }
+
+    @Override
+    void surfaceChanged() {
+        if (lifecycle.recreating()) {
+            return;
+        }
+        if (!attemptedConnection) {
+            attemptedConnection = true;
+            did("notify connecting");
+            did("render target");
+            startConnection();
+        } else if (parked) {
+            parked = false;
+            did("unpark");
+        }
+        did("pan zoom");
+    }
+
+    @Override
+    void surfaceDestroyed() {
+        if (lifecycle.recreating()) {
+            return;
+        }
+        if (attemptedConnection && lifecycle.keepsVideo()) {
+            parked = true;
+            did("park");
+        } else if (attemptedConnection) {
+            did("prepare for stop");
+            if (connected) {
+                stopConnection(false);
+            }
+        }
+    }
+
+    @Override
+    void connectionStarted() {
+        if (finishing || destroyed) {
+            apply(lifecycle.connectedAfterLeaving());
+            return;
+        }
+        apply(lifecycle.connectionStarted());
+        upstreamConnected();
+        did("mic start");
+        apply(lifecycle.streamStarted());
+    }
+
+    @Override
+    void connectionTerminated(boolean graceful) {
+        did("controller stop, ungrab");
+        if (!displayedFailureDialog) {
+            displayedFailureDialog = true;
+            did("severe terminated");
+            stopConnection(false);
+            if (!apply(lifecycle.terminated())) {
+                return;
+            }
+            upstreamTerminated(graceful);
+        }
+    }
+
+    @Override
+    void stageFailed() {
+        if (!displayedFailureDialog) {
+            displayedFailureDialog = true;
+            did(resumeFailure != null ? "dialog cannot continue" : "dialog connection error");
+        }
+    }
+
+    @Override
+    void displayMessage(String message) {
+        if (lifecycle.resumeOnly()) {
+            resumeFailure = message;
+            return;
+        }
+        notice();
+    }
+
+    @Override
+    void notice() {
+        did(!lifecycle.behind() && !finishing ? "notice pill" : "notice toast");
+    }
+
+    @Override
+    void permissionResult() {
+        apply(lifecycle.notificationsAnswered(notificationsGranted));
+    }
+
+    @Override
+    void start() {
+        apply(lifecycle.started());
+    }
+
+    @Override
+    void resume() {
+        apply(lifecycle.resumed());
+    }
+
+    @Override
+    boolean holdsStream() {
+        return lifecycle.holdsStream();
+    }
+
+    @Override
+    void screenOffBroadcast() {
+        apply(lifecycle.screenOff());
+    }
+
+    @Override
+    void pauseTimer() {
+        apply(lifecycle.pauseDue());
+    }
+
+    private void pauseHost() {
+        sendHostPause();
+        if (pauseResult == 0) {
+            apply(lifecycle.hostPaused());
+        }
+    }
+
+    @Override
+    void newIntent(boolean same) {
+        if (!apply(lifecycle.launched(same))) {
+            return;
+        }
+        relaunch = true;
+        finish();
+    }
+
+    @Override
+    void stop() {
+        if (!apply(lifecycle.stopped())) {
+            return;
+        }
+        upstreamStop();
+    }
+
+    @Override
+    void destroy() {
+        if (networkWaitAlive) {
+            did("cancel network wait");
+        }
+        apply(lifecycle.destroyed());
+        did("mic stop");
+        stopConnection(false);
+        if (relaunch) {
+            relaunch = false;
+            did("relaunch");
+        }
+        did("release wifi locks");
+        destroyed = true;
+    }
+
+    @Override
+    void stopConnection(boolean suspending) {
+        if (apply(lifecycle.stopConnection(suspending))) {
+            upstreamDisconnect(suspending);
+        }
+    }
+
+    @Override
+    void micSetting(boolean on) {
+        if (enableMicrophone == on) {
+            return;
+        }
+        enableMicrophone = on;
+        log("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
+        notice();
+        if (sessionState != null) {
+            announce(sessionState);
+        }
+        if (!connected || lifecycle.behind()) {
+            return;
+        }
+        did(on ? "mic start" : "mic stop");
+    }
+
+    @Override
+    void backgroundSetting(boolean on) {
+        boolean backgroundTurned = readBackgroundSettings(on);
+        if (backgroundTurned) {
+            apply(lifecycle.backgroundSettingChanged());
+        }
+    }
+
+    @Override
+    boolean connected() {
+        return connected;
+    }
+
+    @Override
+    boolean behind() {
+        return lifecycle.behind();
+    }
+
+    @Override
+    boolean waiting() {
+        return lifecycle.waitingForNetwork();
+    }
+
+    @Override
+    boolean recreating() {
+        return lifecycle.recreating();
+    }
+
+    @Override
+    boolean resumeOnly() {
+        return lifecycle.resumeOnly();
+    }
+}

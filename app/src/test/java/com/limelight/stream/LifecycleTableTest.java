@@ -28,6 +28,11 @@ public class LifecycleTableTest {
         check("legacy", LegacyGame::new);
     }
 
+    @Test
+    public void streamLifecycleMakesTheSameTransitions() throws IOException {
+        check("lifecycle", LifecycleGame::new);
+    }
+
     static void check(String name, Supplier<LifecycleHarness> adapter) throws IOException {
         String expected = read();
         String actual = run(expected, adapter);
