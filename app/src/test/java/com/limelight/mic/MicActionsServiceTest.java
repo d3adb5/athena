@@ -322,4 +322,67 @@ public class MicActionsServiceTest {
         assertFalse(find(after, MicActions.PAUSE_AFTER).getBoolean(ActionProtocol.KEY_ENABLED, true));
         assertFalse(find(after, MicActions.SUSPEND).getBoolean(ActionProtocol.KEY_ENABLED, true));
     }
+
+    private void toolsUid(int uid) {
+        PackageInfo tools = new PackageInfo();
+        tools.packageName = Tools.PACKAGE;
+        tools.applicationInfo = new ApplicationInfo();
+        tools.applicationInfo.packageName = Tools.PACKAGE;
+        tools.applicationInfo.uid = uid;
+        shadowOf(app.getPackageManager()).installPackage(tools);
+    }
+
+    private void sendUnanswered(int what, Bundle data) throws Exception {
+        Message message = Message.obtain(null, what);
+        message.setData(data);
+        message.replyTo = new Messenger(new Handler(Looper.getMainLooper(), m -> {
+            replies.add(Message.obtain(m));
+            return true;
+        }));
+        service.send(message);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, replies.size());
+    }
+
+    // New with retroid-client: the sender's uid is checked (the binding permission alone decided before)
+    @Test
+    public void anotherAppIsNeitherAnsweredNorObeyed() throws Exception {
+        toolsUid(Process.myUid() + 1);
+        Bundle data = new Bundle();
+        data.putString(ActionProtocol.KEY_ID, MicActions.MIC);
+        data.putBoolean(ActionProtocol.KEY_ON, true);
+        sendUnanswered(ActionProtocol.MSG_RUN, data);
+        sendUnanswered(ActionProtocol.MSG_LIST, new Bundle());
+        assertFalse(MicSetting.isOn(app));
+        assertEquals(0, heard.size());
+    }
+
+    @Test
+    public void withoutRetroidToolsNoOneIsAnswered() throws Exception {
+        shadowOf(app.getPackageManager()).removePackage(Tools.PACKAGE);
+        sendUnanswered(ActionProtocol.MSG_LIST, new Bundle());
+    }
+
+    @Test
+    public void aRunThatWantsNoReplyStillRuns() throws Exception {
+        Message message = Message.obtain(null, ActionProtocol.MSG_RUN);
+        Bundle data = new Bundle();
+        data.putString(ActionProtocol.KEY_ID, MicActions.MIC);
+        data.putBoolean(ActionProtocol.KEY_ON, true);
+        message.setData(data);
+        service.send(message);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(MicSetting.isOn(app));
+    }
+
+    // Changed with retroid-client: an "on" that isn't a boolean counts as absent (before: as false). Retroid Tools
+    // only sends booleans.
+    @Test
+    public void anOnThatIsNoBooleanFlips() throws Exception {
+        Bundle data = new Bundle();
+        data.putString(ActionProtocol.KEY_ID, MicActions.MIC);
+        data.putString(ActionProtocol.KEY_ON, "yes");
+        assertTrue(send(ActionProtocol.MSG_RUN, data).getBoolean(ActionProtocol.KEY_ON));
+        assertTrue(MicSetting.isOn(app));
+    }
 }
