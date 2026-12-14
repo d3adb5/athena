@@ -150,7 +150,8 @@ The stream ports reach moonlight-common-c through `LiSetPortOverrides` (our fork
 - Unit tests: `./gradlew testDebugUnitTest`
 - Releases: a push to `master` whose Conventional Commits since the last release include a `fix` (patch), `feat`
   (minor) or a breaking change (`feat!`, `BREAKING CHANGE`: major) publishes a signed APK as `vX.Y.Z` at
-  [releases/latest](https://github.com/d3adb5/athena/releases/latest) (`scripts/next-version.sh`; the first is 0.1.0).
+  [releases/latest](https://github.com/d3adb5/athena/releases/latest) (retroid-client's `ci/next-version.sh`; the
+  first is 0.1.0).
   The version shows in Settings > Software Update. Releases and Actions artifacts are kept for a week, tags for good;
   each installs over the last.
 

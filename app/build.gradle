@@ -120,10 +120,11 @@ android {
     }
 }
 
-// CI passes the release's version (VERSION_NAME, from scripts/next-version.sh), which Obtainium compares with the
-// release's tag; any other build is named after the last release, e.g. 0.1.0-3-gabc1234. Lazy: no git at configuration.
+// CI passes the release's version (VERSION_NAME, from retroid-client's ci/next-version.sh), which Obtainium compares
+// with the release's tag; any other build is named after the last release, e.g. 0.1.0-3-gabc1234. Lazy: no git at
+// configuration.
 def describedVersion = providers.exec {
-    commandLine "bash", rootProject.file("scripts/next-version.sh").path, "--describe"
+    commandLine "bash", "$retroidClient/ci/next-version.sh", "--describe"
     ignoreExitValue = true
 }.standardOutput.asText.map { it.trim() }
 def versionNameProvider = providers.environmentVariable("VERSION_NAME").filter { !it.isEmpty() }

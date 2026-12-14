@@ -1,9 +1,9 @@
 name: Android
 
 # Builds a signed release APK on every push to master. When the Conventional Commits since the last release call for one
-# (fix: patch, feat: minor, "!" or BREAKING CHANGE: major; scripts/next-version.sh), it is published as release vX.Y.Z
-# with that versionName, which is what Obtainium compares. A manual run can force a bump. Same shape as Teevee and
-# Mumla, except that this repository is public, so the signing key is a secret.
+# (fix: patch, feat: minor, "!" or BREAKING CHANGE: major; libs/retroid-client/ci/next-version.sh), it is published as
+# release vX.Y.Z with that versionName, which is what Obtainium compares. A manual run can force a bump. Same shape as
+# Teevee and Mumla, except that this repository is public, so the signing key is a secret.
 
 on:
   push:
@@ -56,12 +56,12 @@ jobs:
         run: |
           set -euo pipefail
           [ "${BUMP:-auto}" = auto ] && BUMP=""
-          next="$(bash scripts/next-version.sh $BUMP)"
-          last="$(bash scripts/next-version.sh --last)"
+          next="$(bash libs/retroid-client/ci/next-version.sh $BUMP)"
+          last="$(bash libs/retroid-client/ci/next-version.sh --last)"
           if [ "$GITHUB_REF" = refs/heads/master ] && [ -n "$next" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"; name="$next"
           else
-            echo "release=false" >> "$GITHUB_OUTPUT"; name="$(bash scripts/next-version.sh --describe)"
+            echo "release=false" >> "$GITHUB_OUTPUT"; name="$(bash libs/retroid-client/ci/next-version.sh --describe)"
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
