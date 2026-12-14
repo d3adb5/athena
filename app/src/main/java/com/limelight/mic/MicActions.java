@@ -28,6 +28,10 @@ public final class MicActions {
     public static final String BOOST = "mic.boost";
     public static final String DEVICE = "mic.device";
     public static final String DISCONNECT = "stream.disconnect";
+    public static final String PAUSE_AFTER = "stream.pause_after";
+    public static final String SUSPEND = "stream.suspend";
+    public static final String KEEP_BACKGROUND = "stream.keep_background";
+    public static final String KEY_ON = "on";
 
     private MicActions() {}
 

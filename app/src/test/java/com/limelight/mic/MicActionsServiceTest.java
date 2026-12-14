@@ -98,7 +98,7 @@ public class MicActionsServiceTest {
         ArrayList<Bundle> actions = send(MicToggle.MSG_LIST, new Bundle())
                 .getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
         assertNotNull(actions);
-        assertEquals(5, actions.size()); // a version 1 LIST: no range
+        assertEquals(8, actions.size()); // a version 1 LIST: no range
         assertEquals(MicToggle.ACTION_ID, actions.get(0).getString(MicToggle.KEY_ID));
         assertTrue(actions.get(0).getBoolean(MicToggle.KEY_ON));
     }
@@ -191,7 +191,7 @@ public class MicActionsServiceTest {
     public void version3ListsChoicesRangeAndDisconnect() throws Exception {
         prefs.edit().putString("list_mic_noise_suppress", "deepfilter").putInt("seekbar_mic_usb_boost", 12).commit();
         ArrayList<Bundle> actions = list(3);
-        assertEquals(6, actions.size());
+        assertEquals(9, actions.size());
         Bundle noise = find(actions, MicActions.NOISE);
         assertEquals(MicActions.KIND_CHOICE, noise.getString(MicActions.KEY_KIND));
         assertEquals("deepfilter", noise.getString(MicActions.KEY_VALUE));
@@ -208,7 +208,7 @@ public class MicActionsServiceTest {
     @Test
     public void olderVersionsGetNoRange() throws Exception {
         ArrayList<Bundle> actions = list(2);
-        assertEquals(5, actions.size());
+        assertEquals(8, actions.size());
         assertEquals(null, find(actions, MicActions.BOOST));
     }
 
@@ -276,5 +276,36 @@ public class MicActionsServiceTest {
         assertEquals("webrtc", MicSetting.string(app, "list_mic_echo_cancel", "off"));
         assertEquals(1, captureChanges);
         ProfilesManager.getInstance().delete(profile.getUuid());
+    }
+
+    @Test
+    public void theStreamTab() throws Exception {
+        ArrayList<Bundle> actions = list(3);
+        List<String> ids = new ArrayList<>();
+        for (Bundle action : actions) {
+            ids.add(action.getString(MicToggle.KEY_ID));
+        }
+        assertEquals(List.of(MicActions.PAUSE_AFTER, MicActions.SUSPEND, MicActions.KEEP_BACKGROUND,
+                MicActions.DISCONNECT), ids.subList(ids.size() - 4, ids.size()));
+        assertEquals("30", find(actions, MicActions.PAUSE_AFTER).getString(MicActions.KEY_VALUE));
+        assertTrue(find(actions, MicActions.SUSPEND).getBoolean(MicActions.KEY_ON));
+        assertTrue(find(actions, MicActions.KEEP_BACKGROUND).getBoolean(MicActions.KEY_ON));
+
+        assertEquals("60", runValue(MicActions.PAUSE_AFTER, "60").getString(MicActions.KEY_VALUE));
+        assertEquals("60", prefs.getString("list_background_pause", null));
+        Bundle data = new Bundle();
+        data.putString(MicToggle.KEY_ID, MicActions.SUSPEND);
+        assertFalse(send(MicToggle.MSG_RUN, data).getBoolean(MicActions.KEY_ON, true)); // flipped
+        assertFalse(prefs.getBoolean("checkbox_suspend_at_screen_off", true));
+
+        long before = changedBroadcasts();
+        data = new Bundle();
+        data.putString(MicToggle.KEY_ID, MicActions.KEEP_BACKGROUND);
+        data.putBoolean(MicActions.KEY_ON, false);
+        assertFalse(send(MicToggle.MSG_RUN, data).getBoolean(MicActions.KEY_ON, true));
+        assertEquals(before + 1, changedBroadcasts()); // the rows that follow it re-list
+        ArrayList<Bundle> after = list(3);
+        assertFalse(find(after, MicActions.PAUSE_AFTER).getBoolean(MicActions.KEY_ENABLED, true));
+        assertFalse(find(after, MicActions.SUSPEND).getBoolean(MicActions.KEY_ENABLED, true));
     }
 }

@@ -250,6 +250,11 @@
     <string name="mic_action_set">%1$s: %2$s</string>
     <string name="mic_action_boost_set">USB microphone boost: +%1$d dB</string>
     <string name="mic_action_unknown_value">Athena doesn\'t have that option</string>
+    <string name="stream_action_pause_after">Pause in the background after</string>
+    <string name="stream_action_suspend">Continue after screen off</string>
+    <string name="stream_action_keep_background">Keep in the background</string>
+    <string name="stream_action_on">on</string>
+    <string name="stream_action_off">off</string>
     <string name="stream_action_disconnect_summary">Ends the stream; the game keeps running on the host</string>
     <string name="stream_action_disconnected">Disconnected</string>
     <string name="stream_action_no_stream">No stream is running</string>

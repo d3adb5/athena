@@ -29,6 +29,9 @@ public class MicActionsService extends Service {
     private static final String NOISE_PREF = "list_mic_noise_suppress";
     private static final String BOOST_PREF = "seekbar_mic_usb_boost";
     private static final String DEVICE_PREF = "list_microphone_device";
+    private static final String PAUSE_PREF = "list_background_pause";
+    private static final String SUSPEND_PREF = "checkbox_suspend_at_screen_off";
+    private static final String BACKGROUND_PREF = "checkbox_background_session";
 
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper(), this::handle));
 
@@ -104,6 +107,19 @@ public class MicActionsService extends Service {
         }
         actions.add(choice(MicActions.DEVICE, R.string.mic_action_device, devices(),
                 MicSetting.string(this, DEVICE_PREF, "0")));
+        // The Stream tab: settings the running session reads at its next background or screen off
+        boolean background = MicSetting.bool(this, BACKGROUND_PREF, true);
+        Bundle pause = choice(MicActions.PAUSE_AFTER, R.string.stream_action_pause_after, pauseAfter(),
+                MicSetting.string(this, PAUSE_PREF, "30"));
+        pause.putBoolean(MicActions.KEY_ENABLED, background);
+        actions.add(pause);
+        Bundle suspend = action(MicActions.SUSPEND, R.string.stream_action_suspend, 0);
+        suspend.putBoolean(MicActions.KEY_ON, MicSetting.bool(this, SUSPEND_PREF, true));
+        suspend.putBoolean(MicActions.KEY_ENABLED, background);
+        actions.add(suspend);
+        Bundle keep = action(MicActions.KEEP_BACKGROUND, R.string.stream_action_keep_background, 0);
+        keep.putBoolean(MicActions.KEY_ON, background);
+        actions.add(keep);
         Bundle disconnect = action(MicActions.DISCONNECT, R.string.game_menu_disconnect,
                 R.string.stream_action_disconnect_summary);
         disconnect.putBoolean(MicActions.KEY_ENABLED, streaming() != null);
@@ -135,6 +151,13 @@ public class MicActionsService extends Service {
             MicSetting.setCapture(this, BOOST_PREF, db);
             reply.putInt(MicActions.KEY_VALUE, db);
             reply.putString(MicToggle.KEY_MESSAGE, getString(R.string.mic_action_boost_set, db));
+        } else if (MicActions.PAUSE_AFTER.equals(id)) {
+            pick(PAUSE_PREF, "30", pauseAfter(), R.string.stream_action_pause_after, data, reply);
+        } else if (MicActions.SUSPEND.equals(id)) {
+            toggle(SUSPEND_PREF, R.string.stream_action_suspend, data, reply);
+        } else if (MicActions.KEEP_BACKGROUND.equals(id)) {
+            toggle(BACKGROUND_PREF, R.string.stream_action_keep_background, data, reply);
+            MicSetting.tellTools(this); // the other Stream rows follow it (enabled)
         } else if (MicActions.DISCONNECT.equals(id)) {
             Game game = streaming();
             reply.putBoolean(MicToggle.KEY_OK, game != null);
@@ -165,6 +188,24 @@ public class MicActionsService extends Service {
         reply.putString(MicActions.KEY_VALUE, value);
         reply.putString(MicToggle.KEY_MESSAGE, getString(R.string.mic_action_set, getString(name),
                 choice.label(value)));
+    }
+
+    // A switch: RUN's "on", else the other state
+    private void toggle(String pref, int name, Bundle data, Bundle reply) {
+        boolean now = MicSetting.bool(this, pref, true);
+        boolean on = data.containsKey(MicActions.KEY_ON) ? data.getBoolean(MicActions.KEY_ON) : !now;
+        MicSetting.setCapture(this, pref, on);
+        reply.putBoolean(MicActions.KEY_ON, on);
+        reply.putString(MicToggle.KEY_MESSAGE, getString(R.string.mic_action_set, getString(name),
+                getString(on ? R.string.stream_action_on : R.string.stream_action_off)));
+    }
+
+    private Choice pauseAfter() {
+        return new Choice().add("0", getString(R.string.background_pause_off))
+                .add("10", getString(R.string.background_pause_10s))
+                .add("30", getString(R.string.background_pause_30s))
+                .add("60", getString(R.string.background_pause_1min))
+                .add("300", getString(R.string.background_pause_5min));
     }
 
     private Choice echo() {

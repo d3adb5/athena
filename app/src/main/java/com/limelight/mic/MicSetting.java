@@ -41,7 +41,9 @@ public final class MicSetting {
             "list_microphone_device", "seekbar_mic_usb_boost", "list_mic_bitrate", "list_mic_echo_cancel",
             "list_mic_noise_suppress", "checkbox_mic_auto_gain", "seekbar_mic_df_atten_limit",
             "seekbar_mic_df_post_filter", "seekbar_mic_df_min_db", "seekbar_mic_df_max_erb_db",
-            "seekbar_mic_df_max_df_db"));
+            "seekbar_mic_df_max_df_db",
+            // Read by the stream as it goes to the background or the screen goes off: live too
+            "list_background_pause", "checkbox_suspend_at_screen_off", "checkbox_background_session"));
 
     private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<CaptureListener> captureListeners = new CopyOnWriteArrayList<>();
@@ -74,6 +76,10 @@ public final class MicSetting {
     /** A capture setting's value as streams see it; {@code fallback} if unset. */
     public static String string(Context context, String key, String fallback) {
         return ProfilesManager.getInstance().getOverlayingSharedPreferences(context).getString(key, fallback);
+    }
+
+    public static boolean bool(Context context, String key, boolean fallback) {
+        return ProfilesManager.getInstance().getOverlayingSharedPreferences(context).getBoolean(key, fallback);
     }
 
     public static int integer(Context context, String key, int fallback) {

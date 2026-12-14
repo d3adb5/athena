@@ -4106,6 +4106,20 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         prefConfig.micNoiseSuppress = now.micNoiseSuppress;
         prefConfig.micAutoGain = now.micAutoGain;
         prefConfig.micDeepFilter = now.micDeepFilter;
+        // The Stream tab's settings: read at the next background or screen off
+        boolean backgroundTurned = now.backgroundSession != prefConfig.backgroundSession;
+        prefConfig.backgroundSession = now.backgroundSession;
+        prefConfig.suspendAtScreenOff = now.suspendAtScreenOff;
+        prefConfig.backgroundPauseSec = now.backgroundPauseSec;
+        if (backgroundTurned && connected && !prefConfig.enableFullExDisplay) {
+            // The service keeps the process while behind another app; listed in recents so the task stays
+            if (prefConfig.backgroundSession) {
+                StreamSessionService.start(this, appName, pcName);
+                listInRecents(true);
+            } else {
+                StreamSessionService.stop(this);
+            }
+        }
         if (microphoneCaptureManager == null) {
             return;
         }
