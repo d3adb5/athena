@@ -1,0 +1,8 @@
+set stream {app="Portal 2", background=false, fps=120.0f, host="gilgamesh", kind="stream", mic="on", pip=false, seq=1L, state="starting", title="Portal 2", token=<binder>, version=1}
+set stream {app="Portal 2", background=false, fps=120.0f, host="gilgamesh", kind="stream", mic="on", pip=false, seq=2L, state="active", title="Portal 2", token=<binder>, version=1}
+set stream {app="Portal 2", background=true, fps=120.0f, host="gilgamesh", kind="stream", mic="on", pip=false, seq=3L, state="active", title="Portal 2", token=<binder>, version=1}
+set stream {app="Portal 2", background=true, fps=120.0f, host="gilgamesh", kind="stream", mic="off", pip=true, seq=4L, state="paused", title="Portal 2", token=<binder>, version=1}
+set stream {background=true, kind="stream", mic="off", pip=false, seq=5L, state="suspended", token=<binder>, version=1}
+close stream {seq=6L, token=<binder>, version=1}
+set stream {app="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", background=false, fps=59.94f, host="h", kind="stream", mic="off", pip=false, seq=7L, state="starting", title="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", token=<binder>, version=1}
+close stream {seq=8L, token=<binder>, version=1}

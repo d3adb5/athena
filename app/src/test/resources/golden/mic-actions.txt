@@ -1,0 +1,210 @@
+LIST no version
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="30"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+LIST v1
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="30"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+LIST v2
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="30"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+LIST v3
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.boost", kind="range", label="USB microphone boost", max=36, min=0, step=1, unit="dB", value=0}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="30"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+RUN mic on
+  reply={<what>=101, id="mic", message="Microphone on", ok=true, on=true}
+  prefs={checkbox_enable_microphone=true}
+  broadcast local.retroid.tools.action.ATHENA_MIC to local.retroid.tools {on=true}
+RUN mic on again
+  reply={<what>=101, id="mic", message="Microphone on", ok=true, on=true}
+  prefs={checkbox_enable_microphone=true}
+RUN mic flip
+  reply={<what>=101, id="mic", message="Microphone off", ok=true, on=false}
+  prefs={checkbox_enable_microphone=false}
+  broadcast local.retroid.tools.action.ATHENA_MIC to local.retroid.tools {on=false}
+RUN mic off
+  reply={<what>=101, id="mic", message="Microphone off", ok=true, on=false}
+  prefs={checkbox_enable_microphone=false}
+RUN echo webrtc
+  reply={<what>=101, id="mic.echo", message="Echo cancellation: WebRTC", value="webrtc"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=webrtc}
+RUN echo next
+  reply={<what>=101, id="mic.echo", message="Echo cancellation: Off", value="off"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off}
+RUN echo unknown
+  reply={<what>=101, id="mic.echo", message="Athena doesn't have that option", ok=false, value="off"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off}
+RUN echo not a string
+  reply={<what>=101, id="mic.echo", message="Athena doesn't have that option", ok=false, value="off"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off}
+RUN noise deepfilter
+  reply={<what>=101, id="mic.noise", message="Noise suppression: DeepFilterNet3", value="deepfilter"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=deepfilter}
+RUN noise next
+  reply={<what>=101, id="mic.noise", message="Noise suppression: Off", value="off"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off}
+RUN device default
+  reply={<what>=101, id="mic.device", message="Input device: Default", value="0"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0}
+RUN device next
+  reply={<what>=101, id="mic.device", message="Input device: Default", value="0"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0}
+RUN device unknown
+  reply={<what>=101, id="mic.device", message="Athena doesn't have that option", ok=false, value="0"}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0}
+RUN boost 12
+  reply={<what>=101, id="mic.boost", message="USB microphone boost: +12 dB", value=12}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=12}
+RUN boost 50
+  reply={<what>=101, id="mic.boost", message="USB microphone boost: +36 dB", value=36}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=36}
+RUN boost -3
+  reply={<what>=101, id="mic.boost", message="USB microphone boost: +0 dB", value=0}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN boost none
+  reply={<what>=101, id="mic.boost", ok=false}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN boost string
+  reply={<what>=101, id="mic.boost", ok=false}
+  prefs={checkbox_enable_microphone=false, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN pause 60
+  reply={<what>=101, id="stream.pause_after", message="Pause in the background after: 1 min", value="60"}
+  prefs={checkbox_enable_microphone=false, list_background_pause=60, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN pause next
+  reply={<what>=101, id="stream.pause_after", message="Pause in the background after: 5 min", value="300"}
+  prefs={checkbox_enable_microphone=false, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN pause unknown
+  reply={<what>=101, id="stream.pause_after", message="Athena doesn't have that option", ok=false, value="300"}
+  prefs={checkbox_enable_microphone=false, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN suspend flip
+  reply={<what>=101, id="stream.suspend", message="Continue after screen off: off", on=false}
+  prefs={checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=false, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN suspend on
+  reply={<what>=101, id="stream.suspend", message="Continue after screen off: on", on=true}
+  prefs={checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN keep off
+  reply={<what>=101, id="stream.keep_background", message="Keep in the background: off", on=false}
+  prefs={checkbox_background_session=false, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+  broadcast local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED to local.retroid.tools {package="local.retroid.athena.debug"}
+LIST v3 after the runs
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.boost", kind="range", label="USB microphone boost", max=36, min=0, step=1, unit="dB", value=0}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=false, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="300"}
+  {enabled=false, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=false}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+LIST v2 after the runs
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="0"}
+  {enabled=false, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="300"}
+  {enabled=false, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=false}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+RUN keep flip
+  reply={<what>=101, id="stream.keep_background", message="Keep in the background: on", on=true}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+  broadcast local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED to local.retroid.tools {package="local.retroid.athena.debug"}
+RUN disconnect, no stream
+  reply={<what>=101, id="stream.disconnect", message="No stream is running", ok=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN unknown
+  reply={<what>=101, id="gone", ok=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+RUN no id
+  reply={<what>=101, id=null, ok=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=0, seekbar_mic_usb_boost=0}
+LIST v3 device 7
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.boost", kind="range", label="USB microphone boost", max=36, min=0, step=1, unit="dB", value=0}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="7"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="300"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+LIST v3 finishing stream
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.boost", kind="range", label="USB microphone boost", max=36, min=0, step=1, unit="dB", value=0}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="7"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="300"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=false, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+RUN disconnect, finishing
+  reply={<what>=101, id="stream.disconnect", message="No stream is running", ok=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}
+RUN disconnect, not connected
+  reply={<what>=101, id="stream.disconnect", message="No stream is running", ok=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}
+LIST v3 live stream
+  what=100
+  other={}
+  {id="mic", label="Microphone on/off", on=false, summary="Streams your mic to the host; at once in a stream"}
+  {id="mic.echo", kind="choice", label="Echo cancellation", options=[{label="Off", value="off"}, {label="Platform", value="platform"}, {label="WebRTC", value="webrtc"}], value="off"}
+  {id="mic.noise", kind="choice", label="Noise suppression", options=[{label="Off", value="off"}, {label="Standard", value="standard"}, {label="DeepFilterNet3", value="deepfilter"}], value="off"}
+  {id="mic.boost", kind="range", label="USB microphone boost", max=36, min=0, step=1, unit="dB", value=0}
+  {id="mic.device", kind="choice", label="Input device", options=[{label="Default", value="0"}], value="7"}
+  {enabled=true, id="stream.pause_after", kind="choice", label="Pause in the background after", options=[{label="Off", value="0"}, {label="10 s", value="10"}, {label="30 s", value="30"}, {label="1 min", value="60"}, {label="5 min", value="300"}], value="300"}
+  {enabled=true, id="stream.suspend", label="Continue after screen off", on=true}
+  {id="stream.keep_background", label="Keep in the background", on=true}
+  {enabled=true, id="stream.disconnect", label="Disconnect", summary="Ends the stream; the game keeps running on the host"}
+RUN disconnect, live
+  reply={<what>=101, id="stream.disconnect", message="Disconnected", ok=true}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}
+RUN mic on without permission
+  reply={<what>=101, id="mic", message="Athena needs microphone access: turn the microphone on in its settings", ok=false, on=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}
+RUN mic flip without permission
+  reply={<what>=101, id="mic", message="Athena needs microphone access: turn the microphone on in its settings", ok=false, on=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}
+RUN mic off without permission
+  reply={<what>=101, id="mic", message="Microphone off", ok=true, on=false}
+  prefs={checkbox_background_session=true, checkbox_enable_microphone=false, checkbox_suspend_at_screen_off=true, list_background_pause=300, list_mic_echo_cancel=off, list_mic_noise_suppress=off, list_microphone_device=7, seekbar_mic_usb_boost=0}

@@ -1,0 +1,24 @@
+example: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+disabled: null (Toasts)
+no enabled key: null (Toasts)
+empty: null (Toasts)
+only enabled: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+enabled spellings 1: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+enabled spellings on: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+enabled yes: null (Toasts)
+enabled then off: null (Toasts)
+lenient: background=FF2B2930 opacity=92 argb=EB2B2930 text=FF112233 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+pill false: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=false text_sp=15 padding=16,8 elevation=6
+pill 0: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=false text_sp=15 padding=16,8 elevation=6
+lows: background=FF2B2930 opacity=0 argb=002B2930 text=FFE6E1E5 corner=0 pill=true text_sp=14 padding=0,0 elevation=0
+highs: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=64 pill=true text_sp=15 padding=48,32 elevation=24
+edges: background=FF2B2930 opacity=0 argb=002B2930 text=FFE6E1E5 corner=64 pill=true text_sp=14 padding=48,32 elevation=24
+colors: background=FFABCDEF opacity=92 argb=EBABCDEF text=FF000000 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+bad colors: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+bad numbers: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=16 pill=true text_sp=15 padding=16,8 elevation=6
+keys any case: background=FF010203 opacity=92 argb=EB010203 text=FFE6E1E5 corner=4 pill=true text_sp=15 padding=16,8 elevation=6
+spaces and comments: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=8 pill=true text_sp=15 padding=16,8 elevation=6
+later wins: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=12 pill=true text_sp=15 padding=16,8 elevation=6
+quoted: background=FFFFFFFF opacity=50 argb=80FFFFFF text=FFE6E1E5 corner=20 pill=true text_sp=15 padding=16,8 elevation=6
+version 2: background=FF2B2930 opacity=92 argb=EB2B2930 text=FFE6E1E5 corner=10 pill=true text_sp=15 padding=16,8 elevation=6
+no equals: null (Toasts)
