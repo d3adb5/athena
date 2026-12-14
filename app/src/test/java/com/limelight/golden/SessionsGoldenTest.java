@@ -10,7 +10,6 @@ import android.os.Bundle;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.sessions.StreamSession;
-import com.limelight.sessions.ToolsSessions;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -20,6 +19,8 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import local.retroid.client.SessionAnnouncer;
 
 /** The calls Athena's `stream` session makes on Retroid Tools' session provider, in order. */
 @RunWith(RobolectricTestRunner.class)
@@ -62,7 +63,7 @@ public class SessionsGoldenTest {
     @Test
     public void aStreamsSession() throws Exception {
         Robolectric.setupContentProvider(Recorder.class, "local.retroid.tools.sessions");
-        ToolsSessions sessions = ToolsSessions.get(ApplicationProvider.getApplicationContext());
+        SessionAnnouncer sessions = SessionAnnouncer.get(ApplicationProvider.getApplicationContext());
         sessions.set(StreamSession.ID, StreamSession.state(StreamSession.STARTING, "gilgamesh", "Portal 2", 120f, true,
                 false, false));
         sessions.set(StreamSession.ID, StreamSession.state(StreamSession.ACTIVE, "gilgamesh", "Portal 2", 120f, true,

@@ -65,7 +65,7 @@ import com.limelight.utils.Tasks;
 import com.limelight.sessions.StreamSession;
 import com.limelight.ui.NoticeStyle;
 import com.limelight.ui.StreamNotice;
-import com.limelight.sessions.ToolsSessions;
+import local.retroid.client.SessionAnnouncer;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.suspend.HostProbe;
 import com.limelight.suspend.NetworkWait;
@@ -1969,14 +1969,14 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void announce(String state) {
         sessionState = state;
         boolean pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
-        ToolsSessions.get(this).set(StreamSession.ID, StreamSession.state(state, pcName, appName,
+        SessionAnnouncer.get(this).set(StreamSession.ID, StreamSession.state(state, pcName, appName,
                 (float) prefConfig.fps, prefConfig.enableMicrophone, lifecycle.behind(), pip));
     }
 
     private void endSession() {
         if (sessionState != null) {
             sessionState = null;
-            ToolsSessions.get(this).close(StreamSession.ID);
+            SessionAnnouncer.get(this).close(StreamSession.ID);
         }
     }
 
