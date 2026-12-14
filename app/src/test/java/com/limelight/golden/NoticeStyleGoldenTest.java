@@ -1,13 +1,49 @@
 package com.limelight.golden;
 
-import com.limelight.ui.NoticeStyle;
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.limelight.ui.StreamNotice;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.util.Locale;
 
-/** What Athena draws for a notice style file: null (Toasts) or the values it uses. */
+import local.retroid.client.protocol.NoticeStyle;
+
+/** What Athena draws for a notice style file (through Retroid Tools' provider): null (Toasts) or its values. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
 public class NoticeStyleGoldenTest {
+    /** Retroid Tools' notice provider, answering with {@link #text}. */
+    public static final class Provider extends ContentProvider {
+        static String text;
+
+        @Override
+        public Bundle call(String method, String arg, Bundle extras) {
+            Bundle reply = new Bundle();
+            reply.putInt("version", 1);
+            reply.putString("style", text);
+            return reply;
+        }
+
+        @Override public boolean onCreate() { return true; }
+        @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
+        @Override public String getType(Uri uri) { return null; }
+        @Override public Uri insert(Uri uri, ContentValues values) { return null; }
+        @Override public int delete(Uri uri, String s, String[] a) { return 0; }
+        @Override public int update(Uri uri, ContentValues v, String s, String[] a) { return 0; }
+    }
+
     private static final String EXAMPLE = "# Retroid Tools notice style\nversion = 1\nenabled = true\n"
             + "background = #2B2930\nbackground_opacity = 92\ntext = #E6E1E5\ntext_secondary = #CAC4D0\n"
             + "accent = #D0BCFF\ncorner_dp = 16\npill = true\ntext_sp = 15\npadding_h_dp = 16\npadding_v_dp = 8\n"
@@ -46,7 +82,8 @@ public class NoticeStyleGoldenTest {
     };
 
     private static String render(String text) {
-        NoticeStyle s = NoticeStyle.parse(text);
+        Provider.text = text;
+        NoticeStyle s = StreamNotice.readStyle(ApplicationProvider.getApplicationContext());
         if (s == null) {
             return "null (Toasts)";
         }
@@ -57,6 +94,7 @@ public class NoticeStyleGoldenTest {
 
     @Test
     public void everyCase() throws Exception {
+        Robolectric.setupContentProvider(Provider.class, "local.retroid.tools.notice");
         StringBuilder out = new StringBuilder();
         for (String[] c : CASES) {
             out.append(c[0]).append(": ").append(render(c[1])).append('\n');

@@ -12,6 +12,6 @@ import org.robolectric.RobolectricTestRunner;
 public class NoticeStyleFetchTest {
     @Test
     public void withoutRetroidToolsToasts() {
-        assertNull(NoticeStyle.fetch(ApplicationProvider.getApplicationContext()));
+        assertNull(StreamNotice.readStyle(ApplicationProvider.getApplicationContext()));
     }
 }

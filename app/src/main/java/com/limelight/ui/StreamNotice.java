@@ -1,5 +1,6 @@
 package com.limelight.ui;
 
+import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -8,6 +9,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import local.retroid.client.NoticeStyleClient;
+import local.retroid.client.protocol.NoticeStyle;
 
 /**
  * An in-stream notice as Retroid Tools' pill (NoticeStyle), in the stream's own view tree (no window of its own), at
@@ -25,6 +29,15 @@ public final class StreamNotice {
 
     public StreamNotice(FrameLayout root) {
         this.root = root;
+    }
+
+    /**
+     * Retroid Tools' notice style if it is on (within a reader's bounds), else null: Toasts as before. Blocking: not
+     * on the main thread.
+     */
+    public static NoticeStyle readStyle(Context context) {
+        NoticeStyle style = NoticeStyleClient.read(context);
+        return style != null && style.enabled ? style : null;
     }
 
     public void show(NoticeStyle style, CharSequence text, boolean longer) {

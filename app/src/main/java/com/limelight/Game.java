@@ -63,9 +63,9 @@ import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
 import com.limelight.utils.Tasks;
 import com.limelight.sessions.StreamSession;
-import com.limelight.ui.NoticeStyle;
 import com.limelight.ui.StreamNotice;
 import local.retroid.client.SessionAnnouncer;
+import local.retroid.client.protocol.NoticeStyle;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.suspend.HostProbe;
 import com.limelight.suspend.NetworkWait;
@@ -1982,7 +1982,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private void loadNoticeStyle() {
         Context app = getApplicationContext();
-        new Thread(() -> noticeStyle = NoticeStyle.fetch(app), "NoticeStyle").start();
+        new Thread(() -> noticeStyle = StreamNotice.readStyle(app), "NoticeStyle").start();
     }
 
     // An in-stream notice: Retroid Tools' pill in the stream's view tree when its style is on, else a Toast.
