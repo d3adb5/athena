@@ -36,8 +36,12 @@ public final class StreamNotice {
      * on the main thread.
      */
     public static NoticeStyle readStyle(Context context) {
-        NoticeStyle style = NoticeStyleClient.read(context);
-        return style != null && style.enabled ? style : null;
+        try {
+            NoticeStyle style = NoticeStyleClient.read(context);
+            return style != null && style.enabled ? style : null;
+        } catch (RuntimeException e) {
+            return null; // as before: whatever the provider does, the stream's thread asking for it survives
+        }
     }
 
     public void show(NoticeStyle style, CharSequence text, boolean longer) {
