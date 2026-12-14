@@ -104,7 +104,7 @@ public final class StreamLifecycle {
     private final Conditions conditions;
     private final boolean resumeOnly;
     private volatile State state;
-    // Another app is in front; outlives the connection into SUSPENDED and ENDED (a later screen off ends those)
+    // Another app is in front; outlives the connection into SUSPENDED and ENDED
     private boolean behind;
     // WAITING_NETWORK: the surface asked to connect, done once the host answers
     private boolean connectAsked;
@@ -239,8 +239,8 @@ public final class StreamLifecycle {
 
     /** ACTION_SCREEN_OFF: as onStop does in front, the screen going off suspends or ends a stream kept behind. */
     public List<Effect> screenOff() {
-        if (!behind) {
-            return NONE;
+        if (!behind || state == State.SUSPENDED) {
+            return NONE; // in front onStop decides; a stream suspended behind another app waits for the return
         }
         if (canSuspend()) {
             return suspend();

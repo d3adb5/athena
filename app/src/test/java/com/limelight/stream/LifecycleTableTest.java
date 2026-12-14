@@ -18,7 +18,8 @@ import java.util.function.Supplier;
 
 /**
  * Every life-cycle transition of Game (lifecycle-table.txt: scenario, step => effects | flags after it), run
- * against each adapter. The actual rendering goes to build/lifecycle-table.<adapter>.txt for a diff.
+ * against each adapter. The actual rendering goes to build/lifecycle-table.<adapter>.txt for a diff. A scenario
+ * whose title ends in [legacy] or [lifecycle] runs against that adapter only: a behaviour changed since 8d19d962f.
  */
 public class LifecycleTableTest {
     private static final String TABLE = "lifecycle-table.txt";
@@ -35,7 +36,7 @@ public class LifecycleTableTest {
 
     static void check(String name, Supplier<LifecycleHarness> adapter) throws IOException {
         String expected = read();
-        String actual = run(expected, adapter);
+        String actual = run(expected, name, adapter);
         File out = new File("build/lifecycle-table." + name + ".txt");
         try (Writer w = new OutputStreamWriter(new FileOutputStream(out), StandardCharsets.UTF_8)) {
             w.write(actual);
@@ -54,15 +55,17 @@ public class LifecycleTableTest {
         return s.toString();
     }
 
-    // Replays the table's steps; comments, blank lines and scenario titles are kept as they are
-    static String run(String table, Supplier<LifecycleHarness> adapter) {
+    // Replays the table's steps; comments, blank lines, titles and the other adapter's scenarios are kept as they are
+    static String run(String table, String name, Supplier<LifecycleHarness> adapter) {
         StringBuilder out = new StringBuilder();
         LifecycleHarness game = null;
+        boolean others = false;
         for (String line : table.split("\n", -1)) {
-            if (line.startsWith("#") || line.trim().isEmpty()) {
-                if (line.startsWith("## ")) {
-                    game = adapter.get();
-                }
+            if (line.startsWith("## ")) {
+                game = adapter.get();
+                others = line.endsWith("]") && !line.endsWith(" [" + name + "]");
+            }
+            if (others || line.startsWith("#") || line.trim().isEmpty()) {
                 out.append(line).append('\n');
                 continue;
             }

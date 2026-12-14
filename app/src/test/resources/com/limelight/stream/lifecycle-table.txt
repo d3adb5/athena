@@ -1,6 +1,7 @@
 # Game's stream life cycle: every transition the code makes (docs/athena-background.md, athena-screen-off.md).
 # "## title" starts a fresh Game; "step => effects | flags after the step"; "set <condition> <value>" changes
-# Android or a setting. Steps are Game's callbacks in the order Android calls them.
+# Android or a setting. Steps are Game's callbacks in the order Android calls them. A title ending in [legacy] is
+# the code of 8d19d962f only (LegacyGame), one ending in [lifecycle] today's only: a behaviour changed on purpose.
 
 ## Start from Cocoon
 create => resume only false; announce starting; load notice style | -
@@ -145,7 +146,23 @@ set interactive false
 screen off => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
 notice => notice toast | behind holds
 
-## Suspended behind another app, the screen goes on and off again
+# Fixed: the second screen-off used to end the stream (the next scenario); it now waits for the return
+## Suspended behind another app, the screen goes on and off again: nothing, then the return continues [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+set interactive false
+screen off => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
+set interactive true
+set interactive false
+screen off =>  | behind holds
+set interactive true
+start =>  | behind holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+
+## Before the fix: suspended behind another app, a second screen-off ended the stream [legacy]
 create => resume only false; announce starting; load notice style | -
 surface changed => notify connecting; render target; conn start; pan zoom | -
 connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds

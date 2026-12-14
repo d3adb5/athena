@@ -92,14 +92,18 @@ public class StreamLifecycleTest {
     }
 
     @Test
-    public void aSecondScreenOffEndsAStreamSuspendedBehindAnotherApp() {
+    public void aSecondScreenOffLeavesAStreamSuspendedBehindAnotherApp() {
         StreamLifecycle l = streaming();
         l.stopped();
         interactive = false;
         assertEquals(DISCONNECT_KEEPING_GAME, l.screenOff().get(3));
         l.stopConnection(true);
         assertEquals(SUSPENDED, l.state());
-        assertEquals(effects(LOG_ENDING_BEHIND, FINISH), l.screenOff()); // today's behaviour, kept
+        assertEquals(Collections.emptyList(), l.screenOff());
+        assertEquals(SUSPENDED, l.state());
+        interactive = true;
+        assertEquals(Collections.emptyList(), l.started());
+        assertEquals(effects(LOG_CONTINUING, RECREATE), l.resumed());
     }
 
     @Test
