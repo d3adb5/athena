@@ -49,8 +49,8 @@ Its own:
   quality setting (24-128 kbps). It never captures from `UNPROCESSED`, which the RP6 routes to an unwired mic.
 - The game menu turns the microphone on or off ("Turn microphone on/off"): the setting itself, so it lasts, and at
   once in the stream. Retroid Tools does the same from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and
-  controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService`; Retroid Tools'
-  SHORTCUT_ACTIONS.md); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
+  controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService` on retroid-client's
+  `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
   signature permission). With the microphone permission granted, a stream sets up the mic channel even while the
   mic is off (nothing is sent), so turning it on mid-stream works; a host that didn't set it up says so.
   `scripts/render-athena-mic-icon.sh` draws that switch's icon.
@@ -92,12 +92,12 @@ Its own:
   session): an Ares host advertising its stream pause (`x-ares-general.streamPause`, athena-core
   `LiSetStreamPaused`) stops sending video and audio after that long behind another app; the AudioTrack pauses at
   once. Coming back resumes it before the decoder restarts (the host sends an IDR). Other hosts: as before.
-- Retroid Tools' session record (its SESSIONS.md): `sessions/ToolsSessions` announces the `stream` session (starting,
-  active, paused in the background, suspended at screen off; host label, game title, fps, mic), closed when the
-  stream ends; nothing happens without Retroid Tools.
+- Retroid Tools' session record (retroid-client's docs/SESSIONS.md): its `SessionAnnouncer` announces the `stream`
+  session (`sessions/StreamSession`: starting, active, paused in the background, suspended at screen off; host label,
+  game title, fps, mic), closed when the stream ends; nothing happens without Retroid Tools.
 - In-stream notices (connection warnings, microphone, clipboard, pan/zoom) as Retroid Tools' pills when its
-  style says `enabled = true` (its NOTICE_STYLE.md text from its provider `local.retroid.tools.notice`, call
-  `notice_style`, asked at stream start and on resume, no polling): drawn in the stream's view tree at the top edge,
+  style says `enabled = true` (retroid-client's `NoticeStyleClient`: the docs/NOTICE_STYLE.md text from Retroid
+  Tools' provider `local.retroid.tools.notice`, asked at stream start and on resume, no polling): drawn in the stream's view tree at the top edge,
   2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
@@ -140,7 +140,8 @@ The stream ports reach moonlight-common-c through `LiSetPortOverrides` (our fork
 ## Building
 
 - Android SDK with NDK 27.0.12077973, JDK 21.
-- `git submodule update --init --recursive`
+- `git submodule update --init --recursive` (also `libs/retroid-client`, Retroid Tools' protocols, compiled as the
+  app's own sources; `-PretroidClientDir=<checkout>` builds against another one)
 - Microphone noise suppression (DeepFilterNet3) needs Rust with the Android arm64 target and cargo-ndk:
   `rustup target add aarch64-linux-android`,
   `cargo install cargo-ndk`.
