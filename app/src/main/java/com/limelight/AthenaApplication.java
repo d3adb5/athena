@@ -7,8 +7,8 @@ import android.widget.Toast;
 import androidx.preference.PreferenceManager;
 
 import com.limelight.mic.MicSetting;
-import com.limelight.mic.MicToggle;
 import com.limelight.preferences.HostPorts;
+import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
 
 public class AthenaApplication extends Application {
@@ -17,7 +17,7 @@ public class AthenaApplication extends Application {
         if (key == null || HostPorts.isPortKey(key)) {
             HostPorts.load(prefs);
         }
-        if (MicToggle.PREF.equals(key)) {
+        if (PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING.equals(key)) {
             MicSetting.changed(this);
         } else if (key != null && MicSetting.CAPTURE_KEYS.contains(key)) {
             MicSetting.captureChanged(this);

@@ -8,6 +8,7 @@ import androidx.preference.PreferenceManager;
 
 import com.limelight.LimeLog;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
+import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.profiles.SettingsProfile;
 
@@ -38,12 +39,16 @@ public final class MicSetting {
 
     // Read when capture starts; a stream restarts its capture when one changes.
     public static final Set<String> CAPTURE_KEYS = new HashSet<>(Arrays.asList(
-            "list_microphone_device", "seekbar_mic_usb_boost", "list_mic_bitrate", "list_mic_echo_cancel",
-            "list_mic_noise_suppress", "checkbox_mic_auto_gain", "seekbar_mic_df_atten_limit",
-            "seekbar_mic_df_post_filter", "seekbar_mic_df_min_db", "seekbar_mic_df_max_erb_db",
-            "seekbar_mic_df_max_df_db",
+            PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING,
+            PreferenceConfiguration.MIC_BITRATE_PREF_STRING, PreferenceConfiguration.MIC_ECHO_CANCEL_PREF_STRING,
+            PreferenceConfiguration.MIC_NOISE_SUPPRESS_PREF_STRING, PreferenceConfiguration.MIC_AUTO_GAIN_PREF_STRING,
+            PreferenceConfiguration.MIC_DF_ATTEN_LIMIT_PREF_STRING,
+            PreferenceConfiguration.MIC_DF_POST_FILTER_PREF_STRING, PreferenceConfiguration.MIC_DF_MIN_DB_PREF_STRING,
+            PreferenceConfiguration.MIC_DF_MAX_ERB_DB_PREF_STRING, PreferenceConfiguration.MIC_DF_MAX_DF_DB_PREF_STRING,
             // Read by the stream as it goes to the background or the screen goes off: live too
-            "list_background_pause", "checkbox_suspend_at_screen_off", "checkbox_background_session"));
+            PreferenceConfiguration.BACKGROUND_PAUSE_PREF_STRING,
+            PreferenceConfiguration.SUSPEND_AT_SCREEN_OFF_PREF_STRING,
+            PreferenceConfiguration.BACKGROUND_SESSION_PREF_STRING));
 
     private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<CaptureListener> captureListeners = new CopyOnWriteArrayList<>();
@@ -53,7 +58,8 @@ public final class MicSetting {
     private MicSetting() {}
 
     public static boolean isOn(Context context) {
-        return ProfilesManager.getInstance().getOverlayingSharedPreferences(context).getBoolean(MicToggle.PREF, false);
+        return ProfilesManager.getInstance().getOverlayingSharedPreferences(context)
+                .getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false);
     }
 
     public static boolean hasPermission(Context context) {
@@ -67,7 +73,7 @@ public final class MicSetting {
         if (on == null || on == now) {
             return on == null ? null : now;
         }
-        if (!put(context, MicToggle.PREF, on)) {
+        if (!put(context, PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, on)) {
             changed(context); // else the preference listener does it
         }
         return on;

@@ -14,6 +14,7 @@ import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.audio.UsbMicBoost;
+import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.stream.StreamRegistry;
 
 import java.util.ArrayList;
@@ -25,13 +26,13 @@ import java.util.List;
  * stream), and Disconnect while a stream runs. Only Retroid Tools can bind it (its signature permission).
  */
 public class MicActionsService extends Service {
-    private static final String ECHO_PREF = "list_mic_echo_cancel";
-    private static final String NOISE_PREF = "list_mic_noise_suppress";
-    private static final String BOOST_PREF = "seekbar_mic_usb_boost";
-    private static final String DEVICE_PREF = "list_microphone_device";
-    private static final String PAUSE_PREF = "list_background_pause";
-    private static final String SUSPEND_PREF = "checkbox_suspend_at_screen_off";
-    private static final String BACKGROUND_PREF = "checkbox_background_session";
+    private static final String ECHO_PREF = PreferenceConfiguration.MIC_ECHO_CANCEL_PREF_STRING;
+    private static final String NOISE_PREF = PreferenceConfiguration.MIC_NOISE_SUPPRESS_PREF_STRING;
+    private static final String BOOST_PREF = PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING;
+    private static final String DEVICE_PREF = PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING;
+    private static final String PAUSE_PREF = PreferenceConfiguration.BACKGROUND_PAUSE_PREF_STRING;
+    private static final String SUSPEND_PREF = PreferenceConfiguration.SUSPEND_AT_SCREEN_OFF_PREF_STRING;
+    private static final String BACKGROUND_PREF = PreferenceConfiguration.BACKGROUND_SESSION_PREF_STRING;
 
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper(), this::handle));
 

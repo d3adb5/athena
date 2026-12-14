@@ -6,8 +6,6 @@ package com.limelight.mic;
  * Plain logic; {@link MicSetting} applies it.
  */
 public final class MicToggle {
-    public static final String PREF = "checkbox_enable_microphone";
-
     // Retroid Tools' shortcut action protocol.
     public static final String SERVICE_ACTION = "local.retroid.tools.action.SHORTCUT_ACTIONS";
     public static final int MSG_LIST = 1;

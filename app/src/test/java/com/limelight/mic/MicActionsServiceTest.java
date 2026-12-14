@@ -19,6 +19,7 @@ import android.os.Messenger;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.profiles.SettingsProfile;
 import com.limelight.shadows.ShadowMoonBridge;
@@ -94,7 +95,7 @@ public class MicActionsServiceTest {
 
     @Test
     public void listsTheToggleWithItsState() throws Exception {
-        prefs.edit().putBoolean(MicToggle.PREF, true).commit();
+        prefs.edit().putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true).commit();
         ArrayList<Bundle> actions = send(MicToggle.MSG_LIST, new Bundle())
                 .getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
         assertNotNull(actions);
@@ -108,12 +109,12 @@ public class MicActionsServiceTest {
         Bundle done = run(true);
         assertTrue(done.getBoolean(MicToggle.KEY_OK));
         assertTrue(done.getBoolean(MicToggle.KEY_ON));
-        assertTrue(prefs.getBoolean(MicToggle.PREF, false));
+        assertTrue(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false));
         Bundle again = run(true); // already on: stays on
         assertTrue(again.getBoolean(MicToggle.KEY_ON));
         Bundle flipped = run(null);
         assertFalse(flipped.getBoolean(MicToggle.KEY_ON));
-        assertFalse(prefs.getBoolean(MicToggle.PREF, true));
+        assertFalse(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true));
         assertEquals(List.of(true, false), heard);
         Intent last = shadowOf(app).getBroadcastIntents().get(shadowOf(app).getBroadcastIntents().size() - 1);
         assertEquals(MicToggle.BROADCAST, last.getAction());
@@ -128,7 +129,7 @@ public class MicActionsServiceTest {
         assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
         assertFalse(done.getBoolean(MicToggle.KEY_ON, true));
         assertNotNull(done.getString(MicToggle.KEY_MESSAGE));
-        assertFalse(prefs.getBoolean(MicToggle.PREF, false));
+        assertFalse(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false));
     }
 
     @Test
@@ -141,11 +142,11 @@ public class MicActionsServiceTest {
     @Test
     public void aProfileThatSetsItChangesToo() throws Exception {
         Map<String, Object> options = new HashMap<>();
-        options.put(MicToggle.PREF, false);
+        options.put(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false);
         SettingsProfile profile = new SettingsProfile(UUID.randomUUID(), "mic", 0, 0, options);
         ProfilesManager.getInstance().add(profile);
         ProfilesManager.getInstance().setActive(profile.getUuid());
-        prefs.edit().putBoolean(MicToggle.PREF, true).commit(); // overridden by the profile
+        prefs.edit().putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true).commit(); // overridden by the profile
         assertFalse(MicSetting.isOn(app));
         heard.clear();
         Bundle done = run(true);
