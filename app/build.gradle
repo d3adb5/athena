@@ -7,6 +7,8 @@ if (rootProject.file('local.properties').exists()) {
     rootProject.file('local.properties').withInputStream { localProps.load(it) }
 }
 
+def retroidClient = providers.gradleProperty('retroidClientDir').orElse("$rootDir/libs/retroid-client").get()
+
 android {
     ndkVersion "27.0.12077973"
 
@@ -104,6 +106,9 @@ android {
             path "src/main/jni/Android.mk"
         }
     }
+
+    // retroid-client (Retroid Tools' protocols): a submodule compiled as Athena's own sources; -PretroidClientDir=<dir>
+    sourceSets.main.java.srcDirs += ["$retroidClient/protocol/src/main/java", "$retroidClient/client/src/main/java"]
 
     // Microphone processing (WebRTC APM), a Meson build of its own; see buildWebrtcApm
     sourceSets.main.jniLibs.srcDirs += layout.buildDirectory.dir('webrtc-apm/libs').get().asFile

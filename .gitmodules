@@ -9,3 +9,6 @@
 [submodule "app/src/main/deepfilter/DeepFilterNet"]
 	path = app/src/main/deepfilter/DeepFilterNet
 	url = https://github.com/Rikorose/DeepFilterNet.git
+[submodule "libs/retroid-client"]
+	path = libs/retroid-client
+	url = https://github.com/d3adb5/retroid-client
