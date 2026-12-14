@@ -7,7 +7,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
 import com.limelight.R;
 import com.limelight.utils.SteamLibrarySync;
@@ -16,9 +15,10 @@ import com.limelight.utils.SteamLibrarySync;
 final class SteamLibraryFolderSetting {
     private static final int REQUEST_CODE = 1004;
 
-    private final PreferenceFragmentCompat fragment;
+    // Its getPrefs(): a profile's editor keeps its own (its PreferenceManager has no SharedPreferences)
+    private final StreamSettings.SettingsFragment fragment;
 
-    SteamLibraryFolderSetting(PreferenceFragmentCompat fragment) {
+    SteamLibraryFolderSetting(StreamSettings.SettingsFragment fragment) {
         this.fragment = fragment;
     }
 
@@ -37,8 +37,7 @@ final class SteamLibraryFolderSetting {
                     .setTitle(R.string.title_steam_library_folder)
                     .setPositiveButton(R.string.steam_library_folder_change, (d, w) -> pick())
                     .setNegativeButton(R.string.steam_library_folder_stop, (d, w) -> {
-                        fragment.getPreferenceManager().getSharedPreferences().edit()
-                                .remove(SteamLibrarySync.FOLDER_PREF).apply();
+                        fragment.getPrefs().edit().remove(SteamLibrarySync.FOLDER_PREF).apply();
                         updateSummary(preference);
                         Toast.makeText(fragment.getActivity(), R.string.steam_library_folder_stopped,
                                 Toast.LENGTH_SHORT).show();
@@ -58,8 +57,7 @@ final class SteamLibraryFolderSetting {
             Uri tree = data.getData();
             fragment.requireContext().getContentResolver().takePersistableUriPermission(tree,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            fragment.getPreferenceManager().getSharedPreferences().edit()
-                    .putString(SteamLibrarySync.FOLDER_PREF, tree.toString()).apply();
+            fragment.getPrefs().edit().putString(SteamLibrarySync.FOLDER_PREF, tree.toString()).apply();
             SteamLibrarySync.syncAllAsync(fragment.requireContext());
             Preference preference = fragment.findPreference(SteamLibrarySync.FOLDER_PREF);
             if (preference != null) {

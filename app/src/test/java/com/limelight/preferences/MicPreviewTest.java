@@ -1,5 +1,6 @@
 package com.limelight.preferences;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -9,9 +10,12 @@ import android.app.Application;
 import android.os.Looper;
 
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.EditProfileActivity;
+import com.limelight.R;
 import com.limelight.shadows.ShadowMoonBridge;
 
 import org.junit.Test;
@@ -22,6 +26,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.time.Duration;
+import java.util.HashSet;
 
 /** The level preview holds the microphone only while its row is on screen and the settings are in front. */
 @RunWith(RobolectricTestRunner.class)
@@ -33,6 +38,15 @@ public class MicPreviewTest {
         }
     }
 
+    private static StreamSettings.SettingsFragment fragment(FragmentActivity activity) {
+        for (Fragment f : activity.getSupportFragmentManager().getFragments()) {
+            if (f instanceof StreamSettings.SettingsFragment) {
+                return (StreamSettings.SettingsFragment) f;
+            }
+        }
+        throw new AssertionError("no settings fragment");
+    }
+
     @Test
     public void listensOnlyWhileItsRowShows() {
         Application app = ApplicationProvider.getApplicationContext();
@@ -40,12 +54,7 @@ public class MicPreviewTest {
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
         ActivityController<StreamSettings> controller = Robolectric.buildActivity(StreamSettings.class).setup();
         settle();
-        StreamSettings.SettingsFragment fragment = null;
-        for (Fragment f : controller.get().getSupportFragmentManager().getFragments()) {
-            if (f instanceof StreamSettings.SettingsFragment) {
-                fragment = (StreamSettings.SettingsFragment) f;
-            }
-        }
+        StreamSettings.SettingsFragment fragment = fragment(controller.get());
         MicPreview preview = fragment.micPreview;
         assertFalse("the top of the settings: no microphone", preview.listening());
 
@@ -62,6 +71,44 @@ public class MicPreviewTest {
         fragment.getListView().scrollToPosition(0);
         settle();
         assertFalse("scrolled away", preview.listening());
+        controller.pause().stop().destroy();
+    }
+
+    // A profile's editor is the same fragment over its own preferences (no SharedPreferences in its manager)
+    @Test
+    public void aProfilesEditorPreviewsToo() {
+        Application app = ApplicationProvider.getApplicationContext();
+        // The games set: without one saved, the editor's MultiSelectListPreference gets null and fails (as on master)
+        PreferenceManager.getDefaultSharedPreferences(app).edit().clear()
+                .putStringSet("local_fallback_games", new HashSet<>()).commit();
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        ActivityController<EditProfileActivity> controller =
+                Robolectric.buildActivity(EditProfileActivity.class).setup();
+        settle();
+        StreamSettings.SettingsFragment fragment = fragment(controller.get());
+        assertFalse("the top of the profile: no microphone", fragment.micPreview.listening());
+
+        fragment.scrollToPreference("microphone_preview");
+        settle();
+        assertTrue("its row on screen", fragment.micPreview.listening());
+        controller.pause().stop().destroy();
+        assertFalse(fragment.micPreview.listening());
+    }
+
+    @Test
+    public void withoutThePermissionItSaysSoAndNeverListens() {
+        Application app = ApplicationProvider.getApplicationContext();
+        PreferenceManager.getDefaultSharedPreferences(app).edit().clear().commit();
+        shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO);
+        ActivityController<StreamSettings> controller = Robolectric.buildActivity(StreamSettings.class).setup();
+        settle();
+        StreamSettings.SettingsFragment fragment = fragment(controller.get());
+
+        fragment.scrollToPreference("microphone_preview");
+        settle();
+        assertFalse(fragment.micPreview.listening());
+        String summary = String.valueOf(fragment.findPreference("microphone_preview").getSummary());
+        assertEquals(app.getString(R.string.microphone_preview_permission_required), summary.split("\n")[0]);
         controller.pause().stop().destroy();
     }
 }

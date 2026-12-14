@@ -3,8 +3,6 @@ package com.limelight.preferences;
 import android.os.Handler;
 import android.os.Looper;
 
-import androidx.preference.PreferenceFragmentCompat;
-
 import com.limelight.R;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
 
@@ -17,7 +15,7 @@ final class MicPreview implements MicrophonePreviewPreference.ShownListener {
     // A row leaving the screen for a moment (rebound as it changes) doesn't stop it
     private static final long STOP_DELAY_MS = 500;
 
-    private final PreferenceFragmentCompat fragment;
+    private final StreamSettings.SettingsFragment fragment;
     private final MicrophonePreviewPreference preference;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable stopUnseen = this::stopUnseen;
@@ -26,7 +24,7 @@ final class MicPreview implements MicrophonePreviewPreference.ShownListener {
     private boolean resumed;
     private boolean listening;
 
-    MicPreview(PreferenceFragmentCompat fragment, MicrophonePreviewPreference preference) {
+    MicPreview(StreamSettings.SettingsFragment fragment, MicrophonePreviewPreference preference) {
         this.fragment = fragment;
         this.preference = preference;
         if (preference != null) {
@@ -87,8 +85,8 @@ final class MicPreview implements MicrophonePreviewPreference.ShownListener {
         }
         listening = true;
 
-        capture().setUsbBoost(fragment.getPreferenceManager().getSharedPreferences()
-                .getInt(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING, 0));
+        // getPrefs(): a profile's editor keeps its own (its PreferenceManager has no SharedPreferences)
+        capture().setUsbBoost(fragment.getPrefs().getInt(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING, 0));
         if (!capture().startPreview(
                 selectedDeviceId(),
                 (level, signalDetected, status) -> preference.updatePreviewState(status, level, signalDetected))) {
@@ -124,7 +122,7 @@ final class MicPreview implements MicrophonePreviewPreference.ShownListener {
     }
 
     private int selectedDeviceId() {
-        String selectedValue = fragment.getPreferenceManager().getSharedPreferences().getString(
+        String selectedValue = fragment.getPrefs().getString(
                 PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "0");
         try {
             return Integer.parseInt(selectedValue);
