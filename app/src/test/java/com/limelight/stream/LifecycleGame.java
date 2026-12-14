@@ -3,8 +3,8 @@ package com.limelight.stream;
 import java.util.List;
 
 /**
- * Game's life-cycle code over {@link StreamLifecycle}, line for line: its callbacks send the events, apply() runs
- * the effects as Game does, recorded in the words of {@link LegacyGame}.
+ * Game's life-cycle code over {@link StreamLifecycle}, line for line: its callbacks send the events and ask the
+ * queries, apply() runs the effects as Game does, recorded in the words of {@link LegacyGame}.
  */
 class LifecycleGame extends LifecycleHarness {
     private final StreamLifecycle.Conditions conditions = new StreamLifecycle.Conditions() {
@@ -58,7 +58,6 @@ class LifecycleGame extends LifecycleHarness {
 
     // Game.apply
     private boolean apply(List<StreamLifecycle.Effect> effects) {
-        connected = lifecycle.connected();
         boolean goOn = false;
         for (StreamLifecycle.Effect effect : effects) {
             if (effect.message != null) {
@@ -68,17 +67,13 @@ class LifecycleGame extends LifecycleHarness {
             switch (effect) {
                 case CONTINUE: goOn = true; break;
                 case START_CONNECTION: startConnection(); break;
-                case STOP_CONNECTION: stopConnection(false); break;
                 case DISCONNECT_KEEPING_GAME: stopConnection(true); break;
                 case ANNOUNCE_ACTIVE: announce("active"); break;
                 case ANNOUNCE_PAUSED: announce("paused"); break;
                 case ANNOUNCE_SUSPENDED: announce("suspended"); break;
-                case CLOSE_SESSION: endSession(); break;
                 case SCHEDULE_HOST_PAUSE: did("schedule host pause"); break;
                 case CANCEL_HOST_PAUSE: did("cancel host pause"); break;
-                case SEND_HOST_PAUSE: pauseHost(); break;
                 case SEND_HOST_RESUME: did("send host resume"); break;
-                case PAUSE_AUDIO: did("audio pause now"); break;
                 case MUTE: did("mute"); break;
                 case UNMUTE: did("unmute"); break;
                 case STOP_MIC: did("mic stop"); break;
@@ -88,16 +83,9 @@ class LifecycleGame extends LifecycleHarness {
                 case HIDE_SYSTEM_UI: did("hide system ui"); break;
                 case SUPPRESS_FAILURE_DIALOG: displayedFailureDialog = true; break;
                 case SAVE_RECORD: did("save record"); break;
-                case CLEAR_RECORD: did("clear record"); break;
                 case RELEASE_WIFI_LOCKS: did("release wifi locks"); break;
-                case START_SERVICE: did("service start"); break;
-                case STOP_SERVICE: did("service stop"); break;
                 case SERVICE_SUSPENDED: did("service suspended"); break;
-                case LIST_IN_RECENTS: listInRecents(true); break;
-                case ASK_NOTIFICATIONS: did("ask notifications"); break;
                 case CURTAIN_CONTINUING: did("curtain continuing"); break;
-                case TOAST_ENDED_BEHIND: did("toast background session ended"); break;
-                case LOAD_NOTICE_STYLE: did("load notice style"); break;
                 case RECREATE: did("recreate"); break;
                 case FINISH: finish(); break;
                 default: throw new IllegalStateException("Unhandled " + effect);
@@ -186,13 +174,21 @@ class LifecycleGame extends LifecycleHarness {
     @Override
     void connectionStarted() {
         if (finishing || destroyed) {
-            apply(lifecycle.connectedAfterLeaving());
+            log("Connected after leaving: stopping the stream");
+            lifecycle.connectionStarted();
+            connected = true;
+            stopConnection(false);
             return;
         }
-        apply(lifecycle.connectionStarted());
+        lifecycle.connectionStarted();
+        connected = true;
         upstreamConnected();
         did("mic start");
-        apply(lifecycle.streamStarted());
+        if (backgroundSession && !externalDisplay) {
+            did("service start");
+            listInRecents(true);
+            did("ask notifications");
+        }
     }
 
     @Override
@@ -202,7 +198,9 @@ class LifecycleGame extends LifecycleHarness {
             displayedFailureDialog = true;
             did("severe terminated");
             stopConnection(false);
-            if (!apply(lifecycle.terminated())) {
+            if (lifecycle.behind()) {
+                did("toast background session ended");
+                finish();
                 return;
             }
             upstreamTerminated(graceful);
@@ -233,7 +231,9 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void permissionResult() {
-        apply(lifecycle.notificationsAnswered(notificationsGranted));
+        if (connected && backgroundSession && notificationsGranted) {
+            did("service start");
+        }
     }
 
     @Override
@@ -243,7 +243,9 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void resume() {
-        apply(lifecycle.resumed());
+        if (apply(lifecycle.resumed())) {
+            did("load notice style");
+        }
     }
 
     @Override
@@ -256,23 +258,25 @@ class LifecycleGame extends LifecycleHarness {
         apply(lifecycle.screenOff());
     }
 
+    // pauseHost
     @Override
     void pauseTimer() {
-        apply(lifecycle.pauseDue());
-    }
-
-    private void pauseHost() {
+        if (!lifecycle.behind() || !connected) {
+            return;
+        }
         sendHostPause();
         if (pauseResult == 0) {
-            apply(lifecycle.hostPaused());
+            lifecycle.hostPaused();
+            did("audio pause now");
         }
     }
 
     @Override
     void newIntent(boolean same) {
-        if (!apply(lifecycle.launched(same))) {
+        if (same) {
             return;
         }
+        log("Another stream was launched: ending this one first");
         relaunch = true;
         finish();
     }
@@ -290,7 +294,11 @@ class LifecycleGame extends LifecycleHarness {
         if (networkWaitAlive) {
             did("cancel network wait");
         }
-        apply(lifecycle.destroyed());
+        if (finishing && !lifecycle.recreating()) {
+            did("clear record");
+            endSession();
+            did("service stop");
+        }
         did("mic stop");
         stopConnection(false);
         if (relaunch) {
@@ -303,7 +311,10 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void stopConnection(boolean suspending) {
-        if (apply(lifecycle.stopConnection(suspending))) {
+        did("mic stop");
+        did("cancel host pause");
+        if (lifecycle.stopConnection(suspending)) {
+            connected = false;
             upstreamDisconnect(suspending);
         }
     }
@@ -328,8 +339,13 @@ class LifecycleGame extends LifecycleHarness {
     @Override
     void backgroundSetting(boolean on) {
         boolean backgroundTurned = readBackgroundSettings(on);
-        if (backgroundTurned) {
-            apply(lifecycle.backgroundSettingChanged());
+        if (backgroundTurned && connected && !externalDisplay) {
+            if (backgroundSession) {
+                did("service start");
+                listInRecents(true);
+            } else {
+                did("service stop");
+            }
         }
     }
 

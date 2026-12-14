@@ -5,8 +5,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Game's stream life cycle (docs/athena-background.md, athena-screen-off.md): callbacks in as events, effects out
- *  in order; CONTINUE last = the caller's own code goes on. Plain Java; main thread, but waitingForNetwork(). */
+/** Game's stream life cycle (docs/athena-background.md, athena-screen-off.md): the callbacks that change it come in
+ *  as events, effects go out in order (CONTINUE = the caller's own code goes on); what only reads it asks the
+ *  queries. Plain Java; main thread, but waitingForNetwork(). */
 public final class StreamLifecycle {
     public enum State {
         /** Before the connection is up (or left before it came up). */
@@ -29,23 +30,19 @@ public final class StreamLifecycle {
         ENDED
     }
 
-    // STOP_CONNECTION and DISCONNECT_KEEPING_GAME call back stopConnection(), SEND_HOST_PAUSE hostPaused()
+    // DISCONNECT_KEEPING_GAME calls back stopConnection(true)
     public enum Effect {
         /** The caller's code goes on. */
         CONTINUE,
         START_CONNECTION,
-        STOP_CONNECTION,
         /** stopConnection(true): the host keeps the game, the session service stays. */
         DISCONNECT_KEEPING_GAME,
         ANNOUNCE_ACTIVE,
         ANNOUNCE_PAUSED,
         ANNOUNCE_SUSPENDED,
-        CLOSE_SESSION,
         SCHEDULE_HOST_PAUSE,
         CANCEL_HOST_PAUSE,
-        SEND_HOST_PAUSE,
         SEND_HOST_RESUME,
-        PAUSE_AUDIO,
         MUTE,
         UNMUTE,
         STOP_MIC,
@@ -55,25 +52,16 @@ public final class StreamLifecycle {
         HIDE_SYSTEM_UI,
         SUPPRESS_FAILURE_DIALOG,
         SAVE_RECORD,
-        CLEAR_RECORD,
         RELEASE_WIFI_LOCKS,
-        START_SERVICE,
-        STOP_SERVICE,
         SERVICE_SUSPENDED,
-        LIST_IN_RECENTS,
-        ASK_NOTIFICATIONS,
         CURTAIN_CONTINUING,
-        TOAST_ENDED_BEHIND,
-        LOAD_NOTICE_STYLE,
         RECREATE,
         FINISH,
         LOG_BACKGROUND("Stream continues in the background"),
         LOG_FOREGROUND("Stream back in the foreground"),
         LOG_SUSPENDING("Screen off: suspending the stream (disconnect without quitting)"),
         LOG_CONTINUING("Back to the suspended stream: continuing it"),
-        LOG_ENDING_BEHIND("Screen off: ending the stream kept in the background"),
-        LOG_ANOTHER_STREAM("Another stream was launched: ending this one first"),
-        LOG_CONNECTED_AFTER_LEAVING("Connected after leaving: stopping the stream");
+        LOG_ENDING_BEHIND("Screen off: ending the stream kept in the background");
 
         /** For the LOG_ effects: the info line. */
         public final String message;
@@ -200,42 +188,18 @@ public final class StreamLifecycle {
         return effects(Effect.CURTAIN_CONTINUING);
     }
 
-    /** connectionStarted() while finishing or destroyed: stop what has just come up. */
-    public List<Effect> connectedAfterLeaving() {
-        state = State.STREAMING;
-        return effects(Effect.LOG_CONNECTED_AFTER_LEAVING, Effect.STOP_CONNECTION);
-    }
-
     /** connectionStarted(): connected, in front. */
-    public List<Effect> connectionStarted() {
+    public void connectionStarted() {
         state = State.STREAMING;
-        return NONE;
     }
 
-    /** The end of connectionStarted(): the session service keeps a stream that may go behind another app. */
-    public List<Effect> streamStarted() {
-        if (conditions.backgroundSession() && !conditions.externalDisplay()) {
-            return effects(Effect.START_SERVICE, Effect.LIST_IN_RECENTS, Effect.ASK_NOTIFICATIONS);
-        }
-        return NONE;
-    }
-
-    /** stopConnection(): CONTINUE while there is a connection to stop (upstream's part). */
-    public List<Effect> stopConnection(boolean suspending) {
+    /** stopConnection(): true when there was a connection to stop, now suspended or ended for good. */
+    public boolean stopConnection(boolean suspending) {
         if (!connected()) {
-            return effects(Effect.STOP_MIC, Effect.CANCEL_HOST_PAUSE);
+            return false;
         }
         state = suspending ? State.SUSPENDED : State.ENDED;
-        return effects(Effect.STOP_MIC, Effect.CANCEL_HOST_PAUSE, Effect.CONTINUE);
-    }
-
-    /** connectionTerminated(), after its stopConnection(): CONTINUE shows upstream's dialog or finishes. */
-    public List<Effect> terminated() {
-        if (behind) {
-            // Nobody sees a dialog behind another app: say so and let Cocoon see the game end
-            return effects(Effect.TOAST_ENDED_BEHIND, Effect.FINISH);
-        }
-        return CONTINUE;
+        return true;
     }
 
     /** onStop(): CONTINUE ends the stream (upstream's stop, then finish). */
@@ -260,10 +224,10 @@ public final class StreamLifecycle {
         return NONE;
     }
 
-    /** onResume(), after onNewIntent, which may have ended the stream for another one. */
+    /** onResume(), after onNewIntent, which may have ended the stream for another one. CONTINUE: none suspended. */
     public List<Effect> resumed() {
         if (state != State.SUSPENDED) {
-            return effects(Effect.LOAD_NOTICE_STYLE);
+            return CONTINUE;
         }
         if (conditions.finishing()) {
             return NONE;
@@ -284,44 +248,11 @@ public final class StreamLifecycle {
         return effects(Effect.LOG_ENDING_BEHIND, Effect.FINISH);
     }
 
-    /** The background pause timer: SEND_HOST_PAUSE while still behind. */
-    public List<Effect> pauseDue() {
-        return behind && connected() ? effects(Effect.SEND_HOST_PAUSE) : NONE;
-    }
-
-    /** The host took the pause message. */
-    public List<Effect> hostPaused() {
+    /** The host took the pause message of the background pause timer. */
+    public void hostPaused() {
         if (state == State.BACKGROUND) {
             state = State.HOST_PAUSED;
         }
-        return effects(Effect.PAUSE_AUDIO);
-    }
-
-    /** onNewIntent(): another stream ends this one (CONTINUE: relaunch it after onDestroy and finish). */
-    public List<Effect> launched(boolean sameStream) {
-        return sameStream ? NONE : effects(Effect.LOG_ANOTHER_STREAM, Effect.CONTINUE);
-    }
-
-    /** onDestroy(): ended for good (Disconnect, swiped away, another stream), which a recreate() isn't. */
-    public List<Effect> destroyed() {
-        if (conditions.finishing() && state != State.RECREATING) {
-            return effects(Effect.CLEAR_RECORD, Effect.CLOSE_SESSION, Effect.STOP_SERVICE);
-        }
-        return NONE;
-    }
-
-    /** The background session setting changed during the stream: the service keeps the process behind apps. */
-    public List<Effect> backgroundSettingChanged() {
-        if (!connected() || conditions.externalDisplay()) {
-            return NONE;
-        }
-        return conditions.backgroundSession() ? effects(Effect.START_SERVICE, Effect.LIST_IN_RECENTS)
-                : effects(Effect.STOP_SERVICE);
-    }
-
-    /** The notification permission's answer: the service posted its notification before the grant, unseen. */
-    public List<Effect> notificationsAnswered(boolean granted) {
-        return connected() && conditions.backgroundSession() && granted ? effects(Effect.START_SERVICE) : NONE;
     }
 
     private List<Effect> enterBackground() {

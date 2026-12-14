@@ -50,8 +50,7 @@ public class StreamLifecycleTest {
                 l.stopped());
         assertEquals(BACKGROUND, l.state());
         assertTrue(l.keepsVideo());
-        assertEquals(effects(SEND_HOST_PAUSE), l.pauseDue());
-        assertEquals(effects(PAUSE_AUDIO), l.hostPaused());
+        l.hostPaused();
         assertEquals(HOST_PAUSED, l.state());
         assertEquals(effects(CANCEL_HOST_PAUSE, SEND_HOST_RESUME, ANNOUNCE_ACTIVE, LOG_FOREGROUND, UNMUTE,
                 SENSORS_ON, START_MIC, HIDE_SYSTEM_UI), l.started());
@@ -67,7 +66,7 @@ public class StreamLifecycleTest {
         assertEquals(effects(LOG_SUSPENDING, SUPPRESS_FAILURE_DIALOG, SAVE_RECORD, DISCONNECT_KEEPING_GAME,
                 RELEASE_WIFI_LOCKS, ANNOUNCE_SUSPENDED, SERVICE_SUSPENDED), l.stopped());
         // DISCONNECT_KEEPING_GAME: Game's stopConnection(true)
-        assertEquals(effects(STOP_MIC, CANCEL_HOST_PAUSE, CONTINUE), l.stopConnection(true));
+        assertTrue(l.stopConnection(true));
         assertEquals(SUSPENDED, l.state());
         assertTrue(l.holdsStream());
         interactive = true;
@@ -75,8 +74,7 @@ public class StreamLifecycleTest {
         assertEquals(effects(LOG_CONTINUING, RECREATE), l.resumed());
         assertEquals(RECREATING, l.state());
         assertEquals(Collections.emptyList(), l.stopped());
-        finishing = false;
-        assertEquals(Collections.emptyList(), l.destroyed());
+        assertTrue(l.recreating());
     }
 
     @Test
@@ -107,12 +105,11 @@ public class StreamLifecycleTest {
     @Test
     public void endedForGood() {
         StreamLifecycle l = streaming();
-        assertEquals(effects(STOP_MIC, CANCEL_HOST_PAUSE, CONTINUE), l.stopConnection(false));
+        assertTrue(l.stopConnection(false));
         assertEquals(ENDED, l.state());
         assertFalse(l.holdsStream());
-        assertEquals(effects(STOP_MIC, CANCEL_HOST_PAUSE), l.stopConnection(false));
-        finishing = true;
-        assertEquals(effects(CLEAR_RECORD, CLOSE_SESSION, STOP_SERVICE), l.destroyed());
+        assertFalse(l.stopConnection(false));
+        assertEquals(effects(CONTINUE), l.resumed());
     }
 
     @Test
