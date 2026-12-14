@@ -32,7 +32,7 @@ From Hestia:
   device's resolution, frame rate, bitrate and HDR before launch, with the reason shown when Ares can't. How it
   isolates (Gamescope, KWin) is the host's setting; on the wire this is still `virtualDisplay=1`.
 - Ares status in the host list, the app list and at launch (encoder, display, permissions, last session), with a
-  "Restore display" action and a diagnostic report you can share from the PC menu.
+  "Restore display" action.
 - Stream info for a few seconds after connecting: what Ares captures, the encoder, the GPU, size, rate, codec and
   latency.
 - Microphone streaming to hosts that support it, the mouse wiggle on connect as a setting.
