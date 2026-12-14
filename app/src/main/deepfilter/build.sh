@@ -27,9 +27,10 @@ export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
 
 declare -A API=([arm64-v8a]=21)
 
-# An ABI is rebuilt when this script, the crate or the DeepFilterNet checkout changed since its last build
+# An ABI is rebuilt when this script, the crate, the DeepFilterNet checkout or the NDK changed since its last build
 STAMP="$(cat "$0" "$HERE/src/lib.rs" "$HERE/Cargo.toml" "$HERE/Cargo.lock" | sha256sum | cut -d' ' -f1)"
 STAMP="$STAMP $(git -C "$HERE/DeepFilterNet" rev-parse HEAD)"
+STAMP="$STAMP $(sed -n 's/^Pkg.Revision *= *//p' "$NDK/source.properties")"
 
 for ABI in "${!API[@]}"; do
     SO="$OUT/libs/$ABI/libdeepfilter.so"

@@ -24,8 +24,9 @@ declare -A API=([arm64-v8a]=21)
 declare -A TRIPLE=([arm64-v8a]=aarch64-linux-android)
 declare -A FAMILY=([arm64-v8a]=aarch64)
 
-# An ABI is rebuilt when this script, the wrapper or the library's checkout changed since its last build
+# An ABI is rebuilt when this script, the wrapper, the library's checkout or the NDK changed since its last build
 STAMP="$(cat "$0" "$HERE/webrtc_apm.cpp" | sha256sum | cut -d' ' -f1) $(git -C "$WAP" rev-parse HEAD)"
+STAMP="$STAMP $(sed -n 's/^Pkg.Revision *= *//p' "$NDK/source.properties")"
 
 for ABI in "${!API[@]}"; do
     SO="$OUT/libs/$ABI/libwebrtcapm.so"
