@@ -48,16 +48,16 @@ public class CocoonLaunchTest {
     @Test
     public void imagoFirst() throws Exception {
         Application app = ApplicationProvider.getApplicationContext();
-        for (String cocoon : CocoonLaunch.COCOONS) {
+        for (String cocoon : Cocoon.PACKAGES) {
             ComponentName activity = new ComponentName(cocoon, "net.d3adb5.morphe.cocoon.LaunchGame");
             shadowOf(app.getPackageManager()).addActivityIfNotPresent(activity);
-            IntentFilter filter = new IntentFilter(CocoonLaunch.ACTION);
+            IntentFilter filter = new IntentFilter(Cocoon.LAUNCH_GAME);
             filter.addCategory(Intent.CATEGORY_DEFAULT);
             shadowOf(app.getPackageManager()).addIntentFilterForActivity(activity, filter);
         }
         Intent request = CocoonLaunch.request(app, FOLDER, "Portal 2.art");
         assertEquals("rip.moth.cocoonshell.imago", request.getPackage());
-        assertEquals(CocoonLaunch.ACTION, request.getAction());
+        assertEquals(Cocoon.LAUNCH_GAME, request.getAction());
         assertEquals(FOLDER.toString(), request.getStringExtra("folder"));
         assertEquals("Portal 2.art", request.getStringExtra("path"));
         assertNull(CocoonLaunch.request(app, null, "Portal 2.art"));

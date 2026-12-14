@@ -23,11 +23,6 @@ import java.util.List;
  * resume) when it can't: no such game, its player still bound to another game, a failed launch.
  */
 public final class CocoonLaunch {
-    public static final String ACTION = "net.d3adb5.cocoon.action.LAUNCH_GAME";
-    public static final String PERMISSION = "net.d3adb5.cocoon.permission.LAUNCH_GAME";
-    // Cocoon Imago first, then the older patched Cocoon
-    static final String[] COCOONS = {"rip.moth.cocoonshell.imago", "rip.moth.cocoonshell"};
-
     private CocoonLaunch() {}
 
     /**
@@ -38,7 +33,7 @@ public final class CocoonLaunch {
                                 Intent direct) {
         Uri folder = SteamLibrarySync.folder(parent);
         if (folder == null || app == null
-                || parent.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED) {
+                || parent.checkSelfPermission(Cocoon.LAUNCH_GAME_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
             return false;
         }
         String file = artFile(pcUuid, pcName, apps, app);
@@ -109,8 +104,8 @@ public final class CocoonLaunch {
             return null;
         }
         PackageManager pm = context.getPackageManager();
-        for (String cocoon : COCOONS) {
-            Intent launch = new Intent(ACTION).setPackage(cocoon);
+        for (String cocoon : Cocoon.PACKAGES) {
+            Intent launch = new Intent(Cocoon.LAUNCH_GAME).setPackage(cocoon);
             if (pm.resolveActivity(launch, 0) != null) {
                 return launch.putExtra("folder", folder.toString()).putExtra("path", file)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
