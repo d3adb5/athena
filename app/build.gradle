@@ -128,8 +128,8 @@ android {
             resValue "string", "app_label_root", "Athena Debug (Root)"
             resValue "string", "app_label_game", "Athena Debug (Game)"
 
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // No R8 in debug builds: faster local builds; release keeps it
+            minifyEnabled false
         }
         release {
             // Athena: its own application ID, installing beside Artemis (com.limelight.noir), Artemis RP and Hestia.
