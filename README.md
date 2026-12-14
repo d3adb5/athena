@@ -3,7 +3,8 @@
 Athena is an Android client for [Ares](https://github.com/d3adb5/ares) (a fork of
 [Hermes](https://github.com/MrOz59/hermes), which it also works with), Apollo and Sunshine. It is a fork of
 [Artemis](https://github.com/ClassicOldSong/moonlight-android) (Moonlight Noir) built for the Retroid Pocket 6 and
-other Android handhelds, and carries every feature of [Hestia](https://github.com/MrOz59/hestia-android).
+other Android handhelds, and carries [Hestia](https://github.com/MrOz59/hestia-android)'s features except PyroWave, the
+TV layouts and the diagnostic report.
 
 It keeps the Artemis 20.2.6-era video path. ClassicOldSong's later frame pacing rework (latest-frame rendering,
 unified decoder latency, strict vsync, MediaTek/Qualcomm low-latency flags) regresses on the Snapdragon 8 Gen 2, so
