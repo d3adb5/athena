@@ -184,7 +184,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         private CheckBoxPreference microphoneEnablePreference;
         private ListPreference microphoneDevicePreference;
         private MicrophonePreviewPreference microphonePreviewPreference;
-        private MicPreview micPreview;
+        MicPreview micPreview; // package-private for its test
         private boolean pendingMicrophoneEnableAfterPermission;
         private final SteamLibraryFolderSetting steamLibraryFolder = new SteamLibraryFolderSetting(this);
         private final LocalFallbackSetting localFallback = new LocalFallbackSetting(this);
@@ -1180,13 +1180,13 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         @Override
         public void onResume() {
             super.onResume();
-            micPreview.refresh();
+            micPreview.resume();
             localFallback.refreshHomeWifiSummary();
         }
 
         @Override
         public void onPause() {
-            micPreview.stop();
+            micPreview.pause();
             super.onPause();
         }
 
