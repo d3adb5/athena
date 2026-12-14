@@ -63,16 +63,12 @@ public final class CocoonLaunch {
      * own task, never the stream's.
      */
     static void closeStaleGameTasks(Activity parent) {
-        ActivityManager am = (ActivityManager) parent.getSystemService(Context.ACTIVITY_SERVICE);
-        if (am == null) {
-            return;
-        }
         StreamRegistry.Stream live = StreamRegistry.current();
         int liveTask = live != null && live.holdsStream() ? live.taskId() : -1;
         try {
-            for (ActivityManager.AppTask task : am.getAppTasks()) {
+            for (ActivityManager.AppTask task : Tasks.all(parent)) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
-                int id = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.persistentId;
+                int id = Tasks.id(info);
                 ComponentName base = info.baseIntent != null ? info.baseIntent.getComponent() : null;
                 if (stale(id, base != null ? base.getClassName() : null, parent.getTaskId(), liveTask)) {
                     LimeLog.info("Removing a stale stream task before Cocoon's launch: " + id);

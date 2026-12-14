@@ -61,6 +61,7 @@ import com.limelight.utils.SteamLibrarySync;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
+import com.limelight.utils.Tasks;
 import com.limelight.sessions.StreamSession;
 import com.limelight.ui.NoticeStyle;
 import com.limelight.ui.StreamNotice;
@@ -1843,16 +1844,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return;
         }
         try {
-            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-            for (ActivityManager.AppTask task : am.getAppTasks()) {
-                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
-                int id = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.persistentId;
-                if (id == getTaskId()) {
-                    task.setExcludeFromRecents(!listed);
-                    listedInRecents = listed;
-                    LimeLog.info(listed ? "Stream task listed in recents" : "Stream task excluded from recents");
-                    return;
-                }
+            ActivityManager.AppTask task = Tasks.find(this, getTaskId());
+            if (task != null) {
+                task.setExcludeFromRecents(!listed);
+                listedInRecents = listed;
+                LimeLog.info(listed ? "Stream task listed in recents" : "Stream task excluded from recents");
             }
         } catch (RuntimeException e) {
             LimeLog.warning("Recents listing: " + e);
