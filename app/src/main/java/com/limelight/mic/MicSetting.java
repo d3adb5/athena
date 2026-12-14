@@ -19,6 +19,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import local.retroid.client.ShortcutActionsService;
+import local.retroid.client.Tools;
+
 /**
  * The microphone settings as streams see them (the active profile over the settings) and changing them from outside
  * the settings. Every change reaches the listeners (a running stream) and Retroid Tools. Main thread only.
@@ -144,8 +147,7 @@ public final class MicSetting {
         for (Listener listener : listeners) {
             listener.onMicrophoneSetting(on);
         }
-        Intent intent = new Intent(MicToggle.BROADCAST).setPackage(MicToggle.TOOLS_PACKAGE)
-                .putExtra(MicToggle.KEY_ON, on);
+        Intent intent = new Intent(MicToggle.BROADCAST).setPackage(Tools.PACKAGE).putExtra(MicToggle.EXTRA_ON, on);
         context.getApplicationContext().sendBroadcast(intent);
         if (!fromTools) {
             tellTools(context);
@@ -164,8 +166,7 @@ public final class MicSetting {
 
     /** Retroid Tools' page showing Athena's actions lists them again (a stream started or ended, a setting changed). */
     public static void tellTools(Context context) {
-        context.getApplicationContext().sendBroadcast(new Intent(MicActions.CHANGED)
-                .setPackage(MicToggle.TOOLS_PACKAGE).putExtra(MicActions.EXTRA_PACKAGE, context.getPackageName()));
+        ShortcutActionsService.notifyChanged(context.getApplicationContext());
     }
 
     public static void addCaptureListener(CaptureListener listener) {

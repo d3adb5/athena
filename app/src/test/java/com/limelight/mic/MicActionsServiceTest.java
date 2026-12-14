@@ -10,11 +10,14 @@ import android.Manifest;
 import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
+import android.os.Process;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
@@ -31,6 +34,9 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+
+import local.retroid.client.Tools;
+import local.retroid.client.protocol.ActionProtocol;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -57,6 +63,13 @@ public class MicActionsServiceTest {
         prefs.edit().clear().commit();
         ProfilesManager.getInstance().setActive(null);
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        // Retroid Tools, as the sender of every message (its uid): the service answers no one else
+        PackageInfo tools = new PackageInfo();
+        tools.packageName = Tools.PACKAGE;
+        tools.applicationInfo = new ApplicationInfo();
+        tools.applicationInfo.packageName = Tools.PACKAGE;
+        tools.applicationInfo.uid = Process.myUid();
+        shadowOf(app.getPackageManager()).installPackage(tools);
         service = new Messenger(Robolectric.setupService(MicActionsService.class).onBind(new Intent()));
         MicSetting.addListener(listener);
         MicSetting.addCaptureListener(captureListener);
@@ -80,63 +93,63 @@ public class MicActionsServiceTest {
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals(1, replies.size());
         Message reply = replies.remove(0);
-        assertEquals(what == MicToggle.MSG_LIST ? MicToggle.MSG_ACTIONS : MicToggle.MSG_DONE, reply.what);
+        assertEquals(what == ActionProtocol.MSG_LIST ? ActionProtocol.MSG_ACTIONS : ActionProtocol.MSG_DONE, reply.what);
         return reply.getData();
     }
 
     private Bundle run(Boolean on) throws Exception {
         Bundle data = new Bundle();
-        data.putString(MicToggle.KEY_ID, MicToggle.ACTION_ID);
+        data.putString(ActionProtocol.KEY_ID, MicActions.MIC);
         if (on != null) {
-            data.putBoolean(MicToggle.KEY_ON, on);
+            data.putBoolean(ActionProtocol.KEY_ON, on);
         }
-        return send(MicToggle.MSG_RUN, data);
+        return send(ActionProtocol.MSG_RUN, data);
     }
 
     @Test
     public void listsTheToggleWithItsState() throws Exception {
         prefs.edit().putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true).commit();
-        ArrayList<Bundle> actions = send(MicToggle.MSG_LIST, new Bundle())
-                .getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
+        ArrayList<Bundle> actions = send(ActionProtocol.MSG_LIST, new Bundle())
+                .getParcelableArrayList(ActionProtocol.KEY_ACTIONS, Bundle.class);
         assertNotNull(actions);
         assertEquals(8, actions.size()); // a version 1 LIST: no range
-        assertEquals(MicToggle.ACTION_ID, actions.get(0).getString(MicToggle.KEY_ID));
-        assertTrue(actions.get(0).getBoolean(MicToggle.KEY_ON));
+        assertEquals(MicActions.MIC, actions.get(0).getString(ActionProtocol.KEY_ID));
+        assertTrue(actions.get(0).getBoolean(ActionProtocol.KEY_ON));
     }
 
     @Test
     public void runSetsTheSettingAndTellsTheStream() throws Exception {
         Bundle done = run(true);
-        assertTrue(done.getBoolean(MicToggle.KEY_OK));
-        assertTrue(done.getBoolean(MicToggle.KEY_ON));
+        assertTrue(done.getBoolean(ActionProtocol.KEY_OK));
+        assertTrue(done.getBoolean(ActionProtocol.KEY_ON));
         assertTrue(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false));
         Bundle again = run(true); // already on: stays on
-        assertTrue(again.getBoolean(MicToggle.KEY_ON));
+        assertTrue(again.getBoolean(ActionProtocol.KEY_ON));
         Bundle flipped = run(null);
-        assertFalse(flipped.getBoolean(MicToggle.KEY_ON));
+        assertFalse(flipped.getBoolean(ActionProtocol.KEY_ON));
         assertFalse(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true));
         assertEquals(List.of(true, false), heard);
         Intent last = shadowOf(app).getBroadcastIntents().get(shadowOf(app).getBroadcastIntents().size() - 1);
         assertEquals(MicToggle.BROADCAST, last.getAction());
-        assertEquals(MicToggle.TOOLS_PACKAGE, last.getPackage());
-        assertFalse(last.getBooleanExtra(MicToggle.KEY_ON, true));
+        assertEquals(Tools.PACKAGE, last.getPackage());
+        assertFalse(last.getBooleanExtra(MicToggle.EXTRA_ON, true));
     }
 
     @Test
     public void onIsRefusedWithoutThePermission() throws Exception {
         shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO);
         Bundle done = run(true);
-        assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
-        assertFalse(done.getBoolean(MicToggle.KEY_ON, true));
-        assertNotNull(done.getString(MicToggle.KEY_MESSAGE));
+        assertFalse(done.getBoolean(ActionProtocol.KEY_OK, true));
+        assertFalse(done.getBoolean(ActionProtocol.KEY_ON, true));
+        assertNotNull(done.getString(ActionProtocol.KEY_MESSAGE));
         assertFalse(prefs.getBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false));
     }
 
     @Test
     public void unknownActionFails() throws Exception {
         Bundle data = new Bundle();
-        data.putString(MicToggle.KEY_ID, "gone");
-        assertFalse(send(MicToggle.MSG_RUN, data).getBoolean(MicToggle.KEY_OK, true));
+        data.putString(ActionProtocol.KEY_ID, "gone");
+        assertFalse(send(ActionProtocol.MSG_RUN, data).getBoolean(ActionProtocol.KEY_OK, true));
     }
 
     @Test
@@ -150,7 +163,7 @@ public class MicActionsServiceTest {
         assertFalse(MicSetting.isOn(app));
         heard.clear();
         Bundle done = run(true);
-        assertTrue(done.getBoolean(MicToggle.KEY_ON));
+        assertTrue(done.getBoolean(ActionProtocol.KEY_ON));
         assertTrue(MicSetting.isOn(app));
         assertEquals(List.of(true), heard); // the settings didn't change, so told directly
         ProfilesManager.getInstance().delete(profile.getUuid());
@@ -158,13 +171,13 @@ public class MicActionsServiceTest {
 
     private ArrayList<Bundle> list(int version) throws Exception {
         Bundle data = new Bundle();
-        data.putInt(MicActions.KEY_VERSION, version);
-        return send(MicToggle.MSG_LIST, data).getParcelableArrayList(MicToggle.KEY_ACTIONS, Bundle.class);
+        data.putInt(ActionProtocol.KEY_VERSION, version);
+        return send(ActionProtocol.MSG_LIST, data).getParcelableArrayList(ActionProtocol.KEY_ACTIONS, Bundle.class);
     }
 
     private static Bundle find(List<Bundle> actions, String id) {
         for (Bundle action : actions) {
-            if (id.equals(action.getString(MicToggle.KEY_ID))) {
+            if (id.equals(action.getString(ActionProtocol.KEY_ID))) {
                 return action;
             }
         }
@@ -173,19 +186,19 @@ public class MicActionsServiceTest {
 
     private Bundle runValue(String id, Object value) throws Exception {
         Bundle data = new Bundle();
-        data.putString(MicToggle.KEY_ID, id);
-        data.putInt(MicActions.KEY_VERSION, 3);
+        data.putString(ActionProtocol.KEY_ID, id);
+        data.putInt(ActionProtocol.KEY_VERSION, 3);
         if (value instanceof Integer) {
-            data.putInt(MicActions.KEY_VALUE, (Integer) value);
+            data.putInt(ActionProtocol.KEY_VALUE, (Integer) value);
         } else if (value != null) {
-            data.putString(MicActions.KEY_VALUE, (String) value);
+            data.putString(ActionProtocol.KEY_VALUE, (String) value);
         }
-        return send(MicToggle.MSG_RUN, data);
+        return send(ActionProtocol.MSG_RUN, data);
     }
 
     private long changedBroadcasts() {
         return shadowOf(app).getBroadcastIntents().stream()
-                .filter(i -> MicActions.CHANGED.equals(i.getAction())).count();
+                .filter(i -> ActionProtocol.CHANGED.equals(i.getAction())).count();
     }
 
     @Test
@@ -194,16 +207,16 @@ public class MicActionsServiceTest {
         ArrayList<Bundle> actions = list(3);
         assertEquals(9, actions.size());
         Bundle noise = find(actions, MicActions.NOISE);
-        assertEquals(MicActions.KIND_CHOICE, noise.getString(MicActions.KEY_KIND));
-        assertEquals("deepfilter", noise.getString(MicActions.KEY_VALUE));
-        assertEquals(3, noise.getParcelableArrayList(MicActions.KEY_OPTIONS, Bundle.class).size());
+        assertEquals(ActionProtocol.KIND_CHOICE, noise.getString(ActionProtocol.KEY_KIND));
+        assertEquals("deepfilter", noise.getString(ActionProtocol.KEY_VALUE));
+        assertEquals(3, noise.getParcelableArrayList(ActionProtocol.KEY_OPTIONS, Bundle.class).size());
         Bundle boost = find(actions, MicActions.BOOST);
-        assertEquals(MicActions.KIND_RANGE, boost.getString(MicActions.KEY_KIND));
-        assertEquals(12, boost.getInt(MicActions.KEY_VALUE));
-        assertEquals(36, boost.getInt(MicActions.KEY_MAX));
+        assertEquals(ActionProtocol.KIND_RANGE, boost.getString(ActionProtocol.KEY_KIND));
+        assertEquals(12, boost.getInt(ActionProtocol.KEY_VALUE));
+        assertEquals(36, boost.getInt(ActionProtocol.KEY_MAX));
         Bundle device = find(actions, MicActions.DEVICE);
-        assertEquals("0", device.getString(MicActions.KEY_VALUE));
-        assertFalse(find(actions, MicActions.DISCONNECT).getBoolean(MicActions.KEY_ENABLED, true)); // no stream
+        assertEquals("0", device.getString(ActionProtocol.KEY_VALUE));
+        assertFalse(find(actions, MicActions.DISCONNECT).getBoolean(ActionProtocol.KEY_ENABLED, true)); // no stream
     }
 
     @Test
@@ -217,21 +230,21 @@ public class MicActionsServiceTest {
     public void aChoiceSetsTheSettingLive() throws Exception {
         long before = changedBroadcasts();
         Bundle done = runValue(MicActions.ECHO, "webrtc");
-        assertTrue(done.getBoolean(MicToggle.KEY_OK, true));
-        assertEquals("webrtc", done.getString(MicActions.KEY_VALUE));
+        assertTrue(done.getBoolean(ActionProtocol.KEY_OK, true));
+        assertEquals("webrtc", done.getString(ActionProtocol.KEY_VALUE));
         assertEquals("webrtc", prefs.getString("list_mic_echo_cancel", null));
         assertEquals(1, captureChanges);
         assertEquals(before, changedBroadcasts()); // its own change: DONE says it
         Bundle next = runValue(MicActions.ECHO, null); // a shortcut: the next one, wrapping
-        assertEquals("off", next.getString(MicActions.KEY_VALUE));
+        assertEquals("off", next.getString(ActionProtocol.KEY_VALUE));
         assertEquals("off", prefs.getString("list_mic_echo_cancel", null));
     }
 
     @Test
     public void anUnknownOptionFails() throws Exception {
         Bundle done = runValue(MicActions.NOISE, "loud");
-        assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
-        assertEquals("off", done.getString(MicActions.KEY_VALUE));
+        assertFalse(done.getBoolean(ActionProtocol.KEY_OK, true));
+        assertEquals("off", done.getString(ActionProtocol.KEY_VALUE));
         assertFalse(prefs.contains("list_mic_noise_suppress"));
         assertEquals(0, captureChanges);
     }
@@ -239,17 +252,17 @@ public class MicActionsServiceTest {
     @Test
     public void theBoostIsClampedAndNeedsAValue() throws Exception {
         Bundle done = runValue(MicActions.BOOST, 50);
-        assertEquals(36, done.getInt(MicActions.KEY_VALUE));
+        assertEquals(36, done.getInt(ActionProtocol.KEY_VALUE));
         assertEquals(36, prefs.getInt("seekbar_mic_usb_boost", 0));
-        assertFalse(runValue(MicActions.BOOST, null).getBoolean(MicToggle.KEY_OK, true));
-        assertFalse(runValue(MicActions.BOOST, "12").getBoolean(MicToggle.KEY_OK, true));
+        assertFalse(runValue(MicActions.BOOST, null).getBoolean(ActionProtocol.KEY_OK, true));
+        assertFalse(runValue(MicActions.BOOST, "12").getBoolean(ActionProtocol.KEY_OK, true));
     }
 
     @Test
     public void disconnectWithoutAStreamFails() throws Exception {
         Bundle done = runValue(MicActions.DISCONNECT, null);
-        assertFalse(done.getBoolean(MicToggle.KEY_OK, true));
-        assertNotNull(done.getString(MicToggle.KEY_MESSAGE));
+        assertFalse(done.getBoolean(ActionProtocol.KEY_OK, true));
+        assertNotNull(done.getString(ActionProtocol.KEY_MESSAGE));
     }
 
     @Test
@@ -259,8 +272,8 @@ public class MicActionsServiceTest {
         assertEquals(1, captureChanges);
         assertEquals(before + 1, changedBroadcasts());
         Intent last = shadowOf(app).getBroadcastIntents().get(shadowOf(app).getBroadcastIntents().size() - 1);
-        assertEquals(MicToggle.TOOLS_PACKAGE, last.getPackage());
-        assertEquals(app.getPackageName(), last.getStringExtra(MicActions.EXTRA_PACKAGE));
+        assertEquals(Tools.PACKAGE, last.getPackage());
+        assertEquals(app.getPackageName(), last.getStringExtra(ActionProtocol.EXTRA_PACKAGE));
     }
 
     @Test
@@ -273,7 +286,7 @@ public class MicActionsServiceTest {
         prefs.edit().putString("list_mic_echo_cancel", "webrtc").commit();
         captureChanges = 0;
         Bundle done = runValue(MicActions.ECHO, "webrtc"); // the settings already say so; the profile doesn't
-        assertEquals("webrtc", done.getString(MicActions.KEY_VALUE));
+        assertEquals("webrtc", done.getString(ActionProtocol.KEY_VALUE));
         assertEquals("webrtc", MicSetting.string(app, "list_mic_echo_cancel", "off"));
         assertEquals(1, captureChanges);
         ProfilesManager.getInstance().delete(profile.getUuid());
@@ -284,29 +297,29 @@ public class MicActionsServiceTest {
         ArrayList<Bundle> actions = list(3);
         List<String> ids = new ArrayList<>();
         for (Bundle action : actions) {
-            ids.add(action.getString(MicToggle.KEY_ID));
+            ids.add(action.getString(ActionProtocol.KEY_ID));
         }
         assertEquals(List.of(MicActions.PAUSE_AFTER, MicActions.SUSPEND, MicActions.KEEP_BACKGROUND,
                 MicActions.DISCONNECT), ids.subList(ids.size() - 4, ids.size()));
-        assertEquals("30", find(actions, MicActions.PAUSE_AFTER).getString(MicActions.KEY_VALUE));
-        assertTrue(find(actions, MicActions.SUSPEND).getBoolean(MicActions.KEY_ON));
-        assertTrue(find(actions, MicActions.KEEP_BACKGROUND).getBoolean(MicActions.KEY_ON));
+        assertEquals("30", find(actions, MicActions.PAUSE_AFTER).getString(ActionProtocol.KEY_VALUE));
+        assertTrue(find(actions, MicActions.SUSPEND).getBoolean(ActionProtocol.KEY_ON));
+        assertTrue(find(actions, MicActions.KEEP_BACKGROUND).getBoolean(ActionProtocol.KEY_ON));
 
-        assertEquals("60", runValue(MicActions.PAUSE_AFTER, "60").getString(MicActions.KEY_VALUE));
+        assertEquals("60", runValue(MicActions.PAUSE_AFTER, "60").getString(ActionProtocol.KEY_VALUE));
         assertEquals("60", prefs.getString("list_background_pause", null));
         Bundle data = new Bundle();
-        data.putString(MicToggle.KEY_ID, MicActions.SUSPEND);
-        assertFalse(send(MicToggle.MSG_RUN, data).getBoolean(MicActions.KEY_ON, true)); // flipped
+        data.putString(ActionProtocol.KEY_ID, MicActions.SUSPEND);
+        assertFalse(send(ActionProtocol.MSG_RUN, data).getBoolean(ActionProtocol.KEY_ON, true)); // flipped
         assertFalse(prefs.getBoolean("checkbox_suspend_at_screen_off", true));
 
         long before = changedBroadcasts();
         data = new Bundle();
-        data.putString(MicToggle.KEY_ID, MicActions.KEEP_BACKGROUND);
-        data.putBoolean(MicActions.KEY_ON, false);
-        assertFalse(send(MicToggle.MSG_RUN, data).getBoolean(MicActions.KEY_ON, true));
+        data.putString(ActionProtocol.KEY_ID, MicActions.KEEP_BACKGROUND);
+        data.putBoolean(ActionProtocol.KEY_ON, false);
+        assertFalse(send(ActionProtocol.MSG_RUN, data).getBoolean(ActionProtocol.KEY_ON, true));
         assertEquals(before + 1, changedBroadcasts()); // the rows that follow it re-list
         ArrayList<Bundle> after = list(3);
-        assertFalse(find(after, MicActions.PAUSE_AFTER).getBoolean(MicActions.KEY_ENABLED, true));
-        assertFalse(find(after, MicActions.SUSPEND).getBoolean(MicActions.KEY_ENABLED, true));
+        assertFalse(find(after, MicActions.PAUSE_AFTER).getBoolean(ActionProtocol.KEY_ENABLED, true));
+        assertFalse(find(after, MicActions.SUSPEND).getBoolean(ActionProtocol.KEY_ENABLED, true));
     }
 }

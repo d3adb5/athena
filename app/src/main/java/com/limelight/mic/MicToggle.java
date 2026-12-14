@@ -2,29 +2,14 @@ package com.limelight.mic;
 
 /**
  * Turning the microphone stream on and off (the setting checkbox_enable_microphone) from outside the settings: the
- * stream's menu and Retroid Tools (its shortcut action API, SHORTCUT_ACTIONS.md there, version 2: toggle states).
- * Plain logic; {@link MicSetting} applies it.
+ * stream's menu and Retroid Tools (its shortcut action {@link MicActions#MIC}). Plain logic; {@link MicSetting}
+ * applies it.
  */
 public final class MicToggle {
-    // Retroid Tools' shortcut action protocol.
-    public static final String SERVICE_ACTION = "local.retroid.tools.action.SHORTCUT_ACTIONS";
-    public static final int MSG_LIST = 1;
-    public static final int MSG_RUN = 2;
-    public static final int MSG_ACTIONS = 100;
-    public static final int MSG_DONE = 101;
-    public static final String KEY_ACTIONS = "actions";
-    public static final String KEY_ID = "id";
-    public static final String KEY_LABEL = "label";
-    public static final String KEY_SUMMARY = "summary";
-    public static final String KEY_OK = "ok";
-    public static final String KEY_MESSAGE = "message";
-    public static final String KEY_ON = "on";
-    public static final String ACTION_ID = "mic";
-
     // Told to Retroid Tools on every change, so its switch shows the state without waking Athena.
-    public static final String TOOLS_PACKAGE = "local.retroid.tools";
     public static final String BROADCAST = "local.retroid.tools.action.ATHENA_MIC";
     public static final String PERMISSION = "local.retroid.tools.permission.ATHENA_MIC";
+    public static final String EXTRA_ON = "on";
 
     private MicToggle() {}
 
