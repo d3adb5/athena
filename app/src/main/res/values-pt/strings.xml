@@ -92,15 +92,7 @@
     <string name="summary_checkbox_flip_face_buttons">Inverte os botões A/B e X/Y dos gamepads e controles de ecrã</string>
     <string name="title_checkbox_absolute_mouse_mode">Modo de rato para área de trabalho remota</string>
     <string name="summary_checkbox_absolute_mouse_mode">Isso pode alterar a aceleração do rato para se comportar mais naturalmente para uso em desktop remoto, mas é incompatível com muitos jogos.</string>
-    <string name="category_on_screen_controls_settings">Configurações de Controles de Ecrã</string>
-    <string name="title_checkbox_show_onscreen_controls">Mostrar controles no ecrã</string>
-    <string name="summary_checkbox_show_onscreen_controls">Ativa o controle virtual no ecrã de toque</string>
-    <string name="summary_only_l3r3">Esconde todos os botões virtuais exceto o L3 e R3</string>
-    <string name="dialog_title_reset_osc">Resetar Layout</string>
-    <string name="toast_reset_osc_success">Controles de ecrã redefinidos para o padrão</string>
     <string name="title_osc_opacity">Mudar a opacidade dos controles de ecrã</string>
-    <string name="dialog_title_osc_opacity">Mudar opacidade</string>
-    <string name="suffix_osc_opacity">%</string>
     <string name="category_ui_settings">Configurações de Interface</string>
     <string name="title_checkbox_enable_pip">Ativar modo Picture-in-Picture</string>
     <string name="summary_checkbox_enable_pip">Permite que a transmissão seja visualizada (mas não controlada) enquanto usa outros apps</string>
@@ -132,7 +124,6 @@
     <string name="title_frame_pacing">Ritmo de quadros</string>
     <string name="pacing_smoothness">Preferir vídeo mais suave (pode aumentar significativamente a latência)</string>
     <string name="summary_seekbar_deadzone">Nota: Alguns jogos podem impor uma zona morta maior do que o Moonlight está configurado para usar.</string>
-    <string name="dialog_text_reset_osc">Tem certeza de que deseja apagar o layout salvo dos controles de ecrã\?</string>
     <string name="category_host_settings">Configurações de Host</string>
     <string name="pacing_balanced_alt">Equilibrado com limite de FPS</string>
     <string name="audioconf_71surround">7.1 Surround</string>
@@ -193,12 +184,6 @@
     <string name="summary_checkbox_touchscreen_trackpad">Se ativado, o ecrã sensível ao toque funciona como um trackpad. Se desativado, o ecrã controla diretamente o cursor do rato.</string>
     <string name="summary_checkbox_multi_controller">Desmarque esta opção para forçar o gamepad a estar sempre presente</string>
     <string name="title_checkbox_vibrate_fallback">Emular suporte rumble com vibração</string>
-    <string name="title_checkbox_vibrate_osc">Ativar vibração</string>
-    <string name="summary_checkbox_vibrate_osc">Vibra o seu aparelho para emular rumble nos controles de ecrã</string>
-    <string name="title_only_l3r3">Mostrar somente L3 e R3</string>
-    <string name="title_reset_osc">Limpar o layout salvo dos controles de ecrã</string>
-    <string name="summary_reset_osc">Redefine todos os controles no ecrã para tamanho e posição padrão dele</string>
-    <string name="summary_osc_opacity">Deixe os controles de ecrã mais/menos transparentes</string>
     <string name="title_language_list">Idioma</string>
     <string name="summary_language_list">Idioma para ser usado no Moonlight</string>
     <string name="title_checkbox_small_icon_mode">Mostrar ícones menores</string>

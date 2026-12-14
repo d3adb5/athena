@@ -291,19 +291,7 @@ public class EditProfileActivity extends AppCompatActivity implements SearchPref
             // We can't separate keyboard files and special button files in profiles
             // Shitty code written by previous implementations, too much to fix
             // Hide the import options for now
-            Preference _pref = findPreference("option_reset_osc_preference");
-            if (_pref != null) {
-                _pref.setVisible(false);
-            }
-            _pref = findPreference("import_keyboard_file");
-            if (_pref != null) {
-                _pref.setVisible(false);
-            }
-            _pref = findPreference("export_keyboard_file");
-            if (_pref != null) {
-                _pref.setVisible(false);
-            }
-            _pref = findPreference("import_special_button_file");
+            Preference _pref = findPreference("import_special_button_file");
             if (_pref != null) {
                 _pref.setVisible(false);
             }

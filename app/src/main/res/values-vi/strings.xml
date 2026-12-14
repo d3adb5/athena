@@ -12,9 +12,6 @@
     <string name="help_loading_msg">Đang tải trang trợ giúp…</string>
 
     <!-- Alignments -->
-    <string name="align_left">Căn trái</string>
-    <string name="align_center">Căn giữa</string>
-    <string name="align_right">Căn phải</string>
 
     <!-- PC view menu entries -->
     <string name="pcview_menu_header_online">Trực tuyến</string>
@@ -231,26 +228,7 @@
     <string name="title_checkbox_mouse_nav_buttons">Bật nút chuột quay lại và tiến</string>
     <string name="summary_checkbox_mouse_nav_buttons">Bật tùy chọn này có thể làm hỏng việc nhấp chuột phải trên một số thiết bị bị lỗi</string>
 
-    <string name="category_on_screen_controls_settings">Cài đặt điều khiển trên màn hình</string>
-    <string name="title_checkbox_show_onscreen_controls">Hiển thị điều khiển trên màn hình</string>
-    <string name="summary_checkbox_show_onscreen_controls">Hiển thị lớp phủ bộ điều khiển ảo trên màn hình cảm ứng</string>
-    <string name="title_hide_osc_when_has_gamepad">Ẩn OSC khi sử dụng Bộ điều khiển</string>
-    <string name="summary_hide_osc_when_has_gamepad">Ẩn gamepad ảo khi gamepad vật lý được kết nối</string>
-    <string name="title_checkbox_vibrate_osc">Bật rung</string>
-    <string name="summary_checkbox_vibrate_osc">Rung thiết bị của bạn để mô phỏng rung cho các điều khiển trên màn hình</string>
-    <string name="title_only_l3r3">Chỉ hiển thị L3 và R3</string>
-    <string name="summary_only_l3r3">Ẩn tất cả các nút ảo ngoại trừ L3 và R3</string>
-    <string name="title_show_guide_button">Hiển thị nút hướng dẫn</string>
-    <string name="summary_show_guide_button">Hiển thị nút hướng dẫn trên màn hình</string>
-    <string name="title_reset_osc">Xóa bố cục điều khiển trên màn hình đã lưu</string>
-    <string name="summary_reset_osc">Đặt lại tất cả các điều khiển trên màn hình về kích thước và vị trí mặc định của chúng</string>
-    <string name="dialog_title_reset_osc">Đặt lại bố cục</string>
-    <string name="dialog_text_reset_osc">Bạn có chắc chắn muốn xóa bố cục điều khiển trên màn hình đã lưu của mình không?</string>
-    <string name="toast_reset_osc_success">Điều khiển trên màn hình đã được đặt lại về mặc định</string>
     <string name="title_osc_opacity">Thay đổi độ mờ của điều khiển trên màn hình</string>
-    <string name="summary_osc_opacity">Làm cho các điều khiển trên màn hình trong suốt hơn/ít hơn</string>
-    <string name="dialog_title_osc_opacity">Thay đổi độ mờ</string>
-    <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">Cài đặt giao diện người dùng</string>
     <string name="title_checkbox_enable_pip">Bật chế độ Picture-in-Picture</string>
@@ -340,9 +318,6 @@
     <string name="game_menu_enable_zoom_mode">Bật Pan/Zoom</string>
     <string name="game_menu_disable_zoom_mode">Tắt Pan/Zoom</string>
     <string name="game_menu_rotate_screen">Xoay màn hình</string>
-    <string name="game_menu_toggle_keyboard_model">Hiển thị phím đặc biệt</string>s
-    <string name="game_menu_toggle_virtual_model">Hiển thị gamepad</string>
-    <string name="game_menu_toggle_virtual_keyboard_model">Hiển thị bàn phím đầy đủ</string>
     <string name="game_menu_switch_touch_sensitivity_model">Thay đổi độ nhạy cảm ứng</string>
 
 
@@ -381,10 +356,6 @@
     <string name="perf_overlay_lite_streamdetails">%1$s</string>
     <string name="perf_overlay_lite_fps">%1$.2f</string>
     <string name="perf_overlay_lite_decoder">Bộ giải mã: %1$s</string>
-    <string name="title_import_keyboard_layout">Nhập bố cục bàn phím</string>
-    <string name="title_export_keyboard_layout">Xuất bố cục bàn phím</string>
-    <string name="summary_import_keyboard_layout">Thao tác này sẽ ghi đè bố cục hiện tại.</string>
-    <string name="summary_export_keyboard_layout">Xuất bố cục bàn phím hiện tại</string>
 
     <string name="title_manual_enter_bitrate">Tùy chỉnh bitrate</string>
     <string name="summary_manual_enter_bitrate">Tự nhập tốc độ truyền tải.\nCó thể vượt quá giới hạn tối đa của thanh trượt.</string>
@@ -402,8 +373,6 @@
     <string name="title_checkbox_mouse_local_cursor">Sử dụng con trỏ chuột nội bộ</string>
     <string name="summary_checkbox_mouse_local_cursor">Con trỏ chuột vật lý ngoài sẽ bị bắt, tùy chọn này sẽ hiển thị con trỏ chuột của hệ thống Android</string>
 
-    <string name="title_checkbox_onscreen_style_official">Giao diện tay cầm ảo chính thức</string>
-    <string name="summary_checkbox_onscreen_style_official">Nếu bạn vẫn thích kiểu giao diện tay cầm ảo cũ, bạn có thể chọn tùy chọn này.\nNút có thể là hình vuông nếu bạn chọn nút ảo phía dưới [Nút bình thường là nút vuông]</string>
 
     <string name="title_checkbox_enable_perf_overlay_lite">Bật chế độ đơn giản</string>
     <string name="summary_checkbox_enable_perf_overlay_lite">Hiển thị thông tin hiệu suất đơn giản: Tốc độ mạng / Độ trễ / Giải mã / Tỷ lệ mất gói / FPS</string>
@@ -430,35 +399,15 @@
 
     <string name="title_special_key_layout">Bố cục phím đặc biệt</string>
 
-    <string name="title_show_virtual_key">Hiển thị phím ảo trên màn hình</string>
-    <string name="summary_show_virtual_key">Hiển thị một lớp phím đặc biệt ảo trên màn hình cảm ứng.\nĐộ mờ của phím chia sẻ với tay cầm ảo phía trên.</string>
 
-    <string name="title_default_layout_scheme">Cấu hình bố cục mặc định</string>
-    <string name="summary_default_layout_scheme">Mỗi bố cục ban đầu giống nhau (được tạo từ file keyboards.json), bạn có thể xóa và chỉnh sửa theo ý</string>
 
-    <string name="summary_vibrate_keyboard">Khi bạn nhấn nút trên màn hình, thiết bị sẽ rung. Áp dụng cả với nút tay cầm ảo.</string>
 
-    <string name="title_square_buttons">Nút hình vuông bình thường</string>
-    <string name="summary_square_buttons">Hình dạng nút ảo là nút vuông, mặc định là tròn.</string>
 
-    <string name="title_reset_keyboard_layout">Đặt lại bố cục bàn phím ảo</string>
-    <string name="summary_reset_keyboard_layout">Khởi tạo lại bố cục phím đặc biệt (đặt lại bố cục được chọn mặc định)</string>
 
     <string name="title_joyconfix">Tương thích JoyCon của Switch</string>
     <string name="summary_joyconfix">Nếu JoyCon của bạn không hoạt động hoặc nhận phím sai, bạn có thể bật tính năng này. Hỗ trợ Android 10 trở lên</string>
 
-    <string name="title_keyboard_opacity">Độ mờ bàn phím đầy đủ ảo</string>
-    <string name="title_onscreen_keyboard_height">Chiều cao bàn phím đầy đủ ảo</string>
-    <string name="title_onscreen_keyboard_width">Chiều rộng bàn phím đầy đủ ảo</string>
-    <string name="title_onscreen_keyboard_align_mode">Căn chỉnh bàn phím đầy đủ ảo</string>
-    <string name="summary_onscreen_keyboard_height">Điều chỉnh chiều cao bàn phím đầy đủ ảo</string>
-    <string name="summary_onscreen_keyboard_width">Điều chỉnh chiều rộng bàn phím đầy đủ ảo</string>
-    <string name="summary_onscreen_keyboard_align_mode">Cách căn bàn phím đầy đủ ảo với màn hình</string>
 
-    <string name="title_free_analog_stick">Joystick tự do</string>
-    <string name="summary_free_analog_stick">Vị trí tâm của joystick trái và phải không cố định, có thể điều chỉnh tự do trong phạm vi nhất định.</string>
-    <string name="summary_free_analog_stick_opacity">Mặc định chỉ hiển thị nền khi di chuyển cần gạt. Nếu bạn không thích, có thể điều chỉnh độ mờ.</string>
-    <string name="title_free_analog_stick_opacity">Độ mờ nền của joystick tự do</string>
 
     <string name="title_exdisplay_mode">Chế độ màn hình ngoài (Beta)</string>
     <string name="summary_exdisplay_mode">Hiển thị hình ảnh stream trên màn hình ngoài, nút ảo và các điều khiển khác trên điện thoại.</string>
@@ -529,16 +478,12 @@
     <string name="title_checkbox_resume_without_confirm">Tiếp tục nhanh</string>
 
         <string name="summary_checkbox_resume_without_confirm">Bỏ qua menu tiếp tục, mở lại ứng dụng ngay khi bấm nút.</string>
-    <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">Giữ phím chức năng</string>
-    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Tự động giữ phím Shift, Ctrl... trên bàn phím ảo và bàn phím tùy chỉnh.</string>
-    <string name="virtual_keyboard_hide">Ẩn\nBàn phím</string>
     <string name="mouse_mode_multi_touch">Chạm đa điểm</string>
     <string name="mouse_mode_absolute_touch">Chạm theo vị trí</string>
     <string name="mouse_mode_track_pad_natural">Bàn di chuột (Tự nhiên - Nhấn đúp để kéo)</string>
     <string name="mouse_mode_track_pad_gaming">Bàn di chuột (Game - Nhấn giữ để kéo)</string>
     <string name="mouse_mode_disabled">Tắt chuột</string>
     <string name="mouse_mode_absolute_touch_swapped">Chạm theo vị trí (Đổi trái/phải chuột)</string>
-    <string name="keyboard_layout_set_1">Cấu hình 1</string>
     <string name="keyboard_layout_set_2">Cấu hình 2</string>
     <string name="keyboard_layout_set_3">Cấu hình 3</string>
     <string name="keyboard_layout_set_4">Cấu hình 4</string>
@@ -579,7 +524,6 @@
     <string name="pref_empty_file">Tệp rỗng!</string>
     <string name="pref_import_success">Nhập thành công!</string>
     <string name="pref_error_occurred">Đã xảy ra lỗi: </string>
-    <string name="pref_save_keyboard_profile">Lưu cấu hình bàn phím</string>
     <string name="game_menu_advanced">Tùy chọn nâng cao</string>
     <string name="game_dialog_title_quit_confirm">Bạn có chắc muốn thoát không?</string>
     <string name="game_dialog_message_quit_confirm">Hãy chắc rằng bạn đã lưu tiến trình. Thoát khỏi phiên sẽ đóng ứng dụng đang chạy.</string>
@@ -601,10 +545,6 @@
 
     <string name="proceed">Tiếp tục</string>
     <string name="cancel">Hủy</string>
-    <string name="configuration_mode_disable_enable_buttons">Chế độ cấu hình (Tắt/Bật nút)</string>
-    <string name="configuration_mode_move_buttons">Chế độ cấu hình (Di chuyển nút)</string>
-    <string name="configuration_mode_resize_buttons">Chế độ cấu hình (Thay đổi kích thước nút)</string>
-    <string name="configuration_mode_exiting">Thoát chế độ cấu hình</string>
     <string name="unlocking_or_starting">Máy chủ đang khởi động hoặc máy tính đang mở khóa, vui lòng đợi…</string>
     <string name="error_msg_permission_denied">Quyền bị từ chối</string>
     <string name="error_msg_timeout">Hết thời gian kết nối</string>

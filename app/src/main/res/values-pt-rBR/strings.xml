@@ -6,7 +6,6 @@
     <string name="summary_enable_hdr">Transmita HDR quando o jogo e a GPU do PC suportarem. O HDR requer uma GPU da série GTX 1000 ou posterior.</string>
     <string name="summary_enable_post_stream_toast">Exibe uma mensagem com informações de latência após o término da transmissão</string>
     <string name="summary_unlock_fps">Transmitir a 90 ou 120 FPS pode reduzir a latência em dispositivos de última geração, mas pode causar atraso ou instabilidade em dispositivos que não suportam</string>
-    <string name="summary_checkbox_vibrate_osc">Vibra seu dispositivo para emular rumble nos controles de tela</string>
     <string name="pcview_menu_header_offline">Indisponível</string>
     <string name="pcview_menu_header_unknown">Atualizando</string>
     <string name="pacing_smoothness">Preferir vídeo mais suave (pode aumentar significativamente a latência)</string>
@@ -14,7 +13,6 @@
     <string name="title_checkbox_disable_warnings">Desabilitar mensagens de alerta</string>
     <string name="title_checkbox_enable_pip">Habilitar modo Picture-in-Picture</string>
     <string name="summary_checkbox_small_icon_mode">Diminui o tamanho dos ícones permitindo que mais aplicativos sejam visíveis na tela</string>
-    <string name="dialog_text_reset_osc">Tem certeza de que deseja excluir o layout salvo dos controles de tela\?</string>
     <string name="summary_checkbox_touchscreen_trackpad">Se habilitado, a tela sensível ao toque funciona como um trackpad. Se desativado, a tela controla diretamente o cursor do mouse.</string>
     <string name="summary_checkbox_xb1_driver">Habilita um driver USB integrado para dispositivos sem suporte nativo aos controles Xbox</string>
     <string name="title_checkbox_mouse_nav_buttons">Habilitar os botões de voltar e avançar do mouse</string>
@@ -171,11 +169,6 @@
     <string name="summary_audio_config_list">Habilita o som Surround 5.1 ou 7.1 para sistemas de home theater</string>
     <string name="addpc_wrong_sitelocal">Esse endereço não parece certo. Você deve usar o endereço de IP público do seu roteador para transmitir pela Internet.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
-    <string name="title_checkbox_show_onscreen_controls">Mostrar controles na tela</string>
-    <string name="summary_checkbox_show_onscreen_controls">Habilita o controle virtual na tela de toque</string>
-    <string name="title_checkbox_vibrate_osc">Habilitar vibração</string>
-    <string name="title_only_l3r3">Mostrar somente L3 e R3</string>
-    <string name="summary_only_l3r3">Esconde todos os botões virtuais exceto o L3 e R3</string>
     <string name="title_checkbox_touchscreen_trackpad">Usar a tela como um trackpad</string>
     <string name="title_checkbox_multi_controller">Detecção automática de gamepad</string>
     <string name="summary_checkbox_multi_controller">Desmarque esta opção para forçar o gamepad a estar sempre presente</string>
@@ -190,7 +183,6 @@
     <string name="summary_checkbox_mouse_emulation">Segure o botão Start para mudar o gamepad para o modo de mouse</string>
     <string name="summary_checkbox_mouse_nav_buttons">Ativar esta opção pode bugar o clique com o botão direito em alguns dispositivos com bugs</string>
     <string name="summary_checkbox_flip_face_buttons">Inverte os botões A/B e X/Y dos gamepads e controles de tela</string>
-    <string name="category_on_screen_controls_settings">Configurações de Controles de Tela</string>
     <string name="title_checkbox_flip_face_buttons">Inverter botões</string>
     <string name="title_unlock_fps">Liberar todas as taxas de quadros possíveis</string>
     <string name="category_advanced_settings">Configurações Avançadas</string>
@@ -202,16 +194,9 @@
     <string name="summary_language_list">Idioma para ser usado no Moonlight</string>
     <string name="summary_checkbox_enable_pip">Permite que a transmissão seja visualizada (mas não controlada) enquanto usa outros apps</string>
     <string name="category_ui_settings">Configurações de Interface</string>
-    <string name="suffix_osc_opacity">%</string>
     <string name="category_host_settings">Configurações de Host</string>
-    <string name="dialog_title_osc_opacity">Mudar opacidade</string>
     <string name="title_checkbox_small_icon_mode">Mostrar ícones menores</string>
-    <string name="summary_reset_osc">Redefine todos os controles na tela para seu tamanho e posição padrão</string>
-    <string name="dialog_title_reset_osc">Resetar Layout</string>
-    <string name="toast_reset_osc_success">Controles de tela redefinidos para o padrão</string>
     <string name="title_osc_opacity">Mudar a opacidade dos controles de tela</string>
-    <string name="summary_osc_opacity">Deixe os controles de tela mais/menos transparentes</string>
-    <string name="title_reset_osc">Limpar o layout salvo dos controles de tela</string>
     <string name="title_video_format">Mudar configurações do HEVC</string>
     <string name="summary_video_format">HEVC reduz os requisitos de largura de banda de vídeo, mas requer um dispositivo mais atual</string>
     <string name="summary_checkbox_disable_warnings">Desativa as mensagens de aviso de conexão na tela durante a transmissão</string>

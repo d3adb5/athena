@@ -46,7 +46,6 @@ import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.StartExternalDisplayControlReceiver;
-import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardLayoutController;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.ExternalControllerView;
 
@@ -65,7 +64,6 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
 
     private ExternalControllerView rootLayout;
     private ImageButton zoomButton;
-    private KeyBoardLayoutController keyBoardLayoutController;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int failCount = 0;
@@ -91,12 +89,6 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
     public static void toggleKeyboard() {
         if (instance != null) {
             instance._toggleKeyboard();
-        }
-    }
-
-    public static void toggleFullKeyboard() {
-        if (instance != null) {
-            instance._toggleFullKeyboard();
         }
     }
 
@@ -251,9 +243,7 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
 
     @Override
     public void onBackPressed() {
-        if (Game.instance != null && Game.instance.isKeyboardLayoutVisible()) {
-            toggleFullKeyboard();
-        } else if (gameMenu != null && !gameMenu.isMenuOpen() && Game.instance != null)
+        if (gameMenu != null && !gameMenu.isMenuOpen() && Game.instance != null)
             Game.instance.onBackPressed();
         else {
             super.onBackPressed();
@@ -398,12 +388,6 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
 //        LinearLayout bottomCenterButtons = createButtonContainer(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
 //        bottomCenterButtons.setFocusable(false);
 //        rootLayout.addView(bottomCenterButtons);
-
-        // Bottom-right button: Custom keyboard toggle
-        LinearLayout bottomRightButton = createButtonContainer(Gravity.BOTTOM | Gravity.END);
-        bottomRightButton.setFocusable(false);
-        bottomRightButton.addView(createImageButton(R.drawable.ic_fullscreen_keyboard, v -> _toggleFullKeyboard()));
-        rootLayout.addView(bottomRightButton);
     }
 
     /**
@@ -413,23 +397,6 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         LimeLog.info("Toggling keyboard overlay on ExternalDisplayControlActivity");
         InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         inputManager.toggleSoftInput(0, 0);
-    }
-
-    private void initFullKeyboard(PreferenceConfiguration prefConfig) {
-        keyBoardLayoutController = new KeyBoardLayoutController(rootLayout, this, prefConfig);
-        keyBoardLayoutController.refreshLayout();
-        keyBoardLayoutController.show();
-    }
-
-    /**
-     * Toggles the visibility of the full screen keyboard
-     */
-    private void _toggleFullKeyboard() {
-        if (keyBoardLayoutController == null) {
-            initFullKeyboard(prefConfig);
-            return;
-        }
-        keyBoardLayoutController.toggleVisibility();
     }
 
     public void toggleZoomMode(boolean callGame) {
