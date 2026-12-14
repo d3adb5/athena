@@ -118,7 +118,7 @@ change takes effect on the next connection.
 |---|---|---|---|---|
 | HTTP | TCP | 47989 | Host info, pairing (plain HTTP) | 47989, for an address typed without a port |
 | HTTPS | TCP | 47984 | App list, launch, quit (TLS, pinned host certificate) | The port in the host's `serverinfo` |
-| Ares API | TCP | 47990 | Hestia v1 API: capabilities, permissions, session prepare, status, display restore, stream info, diagnostic report (HTTPS, same pinned identity) | HTTPS + 6 |
+| Ares API | TCP | 47990 | Hestia v1 API: capabilities, permissions, session prepare, status, display restore, stream info (HTTPS, same pinned identity) | HTTPS + 6 |
 | RTSP | TCP | 48010 | Stream setup | The port in the host's launch reply |
 | Video | UDP | 47998 | Video packets | The port in the host's RTSP SETUP reply |
 | Control | UDP | 47999 | ENet control stream, which also carries input | The host's RTSP SETUP reply |
