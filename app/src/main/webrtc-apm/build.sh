@@ -1,7 +1,7 @@
 #!/bin/bash
 # Cross-compiles webrtc-audio-processing (Meson, with its abseil subproject) for each ABI and
 # links it with webrtc_apm.cpp into <out>/libs/<abi>/libwebrtcapm.so. Kept out of ndk-build
-# because the library is a Meson project; up-to-date ABIs are skipped.
+# because the library is a Meson project; up-to-date ABIs (<out>/stamps) are skipped.
 #
 # Usage: build.sh <ndk-dir> <out-dir>
 set -euo pipefail
@@ -26,9 +26,12 @@ declare -A TRIPLE=([arm64-v8a]=aarch64-linux-android [armeabi-v7a]=armv7a-linux-
                    [x86]=i686-linux-android [x86_64]=x86_64-linux-android)
 declare -A FAMILY=([arm64-v8a]=aarch64 [armeabi-v7a]=arm [x86]=x86 [x86_64]=x86_64)
 
+# An ABI is rebuilt when this script, the wrapper or the library's checkout changed since its last build
+STAMP="$(cat "$0" "$HERE/webrtc_apm.cpp" | sha256sum | cut -d' ' -f1) $(git -C "$WAP" rev-parse HEAD)"
+
 for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
     SO="$OUT/libs/$ABI/libwebrtcapm.so"
-    if [ -f "$SO" ] && [ "$SO" -nt "$HERE/webrtc_apm.cpp" ] && [ "$SO" -nt "$0" ]; then
+    if [ -f "$SO" ] && [ "$(cat "$OUT/stamps/$ABI" 2>/dev/null)" = "$STAMP" ]; then
         continue
     fi
     CC="$TC/${TRIPLE[$ABI]}${API[$ABI]}-clang"
@@ -62,4 +65,6 @@ EOF
         -static-libstdc++ -llog -lm \
         -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,-z,max-page-size=16384
     "$TC/llvm-strip" "$SO"
+    mkdir -p "$OUT/stamps"
+    echo "$STAMP" > "$OUT/stamps/$ABI"
 done

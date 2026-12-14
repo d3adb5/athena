@@ -112,16 +112,21 @@ jobs:
           echo "deepfilter=$(git rev-parse HEAD:app/src/main/deepfilter)" >> "$GITHUB_OUTPUT"
           echo "webrtc=$(git rev-parse HEAD:app/src/main/webrtc-apm)" >> "$GITHUB_OUTPUT"
 
+      # The builds skip a restored library whose stamp (app/build/<lib>/stamps) matches its sources.
       - name: Cache DeepFilterNet
         uses: actions/cache@v4
         with:
-          path: app/build/deepfilter/libs
+          path: |
+            app/build/deepfilter/libs
+            app/build/deepfilter/stamps
           key: deepfilter-${{ steps.native.outputs.deepfilter }}-${{ env.RUST_VERSION }}-${{ env.NDK_VERSION }}
 
       - name: Cache WebRTC APM
         uses: actions/cache@v4
         with:
-          path: app/build/webrtc-apm/libs
+          path: |
+            app/build/webrtc-apm/libs
+            app/build/webrtc-apm/stamps
           key: webrtc-apm-${{ steps.native.outputs.webrtc }}-${{ env.MESON_VERSION }}-${{ env.NDK_VERSION }}
 
       - name: Cache PyroWave
@@ -132,10 +137,6 @@ jobs:
             app/src/main/jni/pyrowave/arm64-v8a
             app/src/main/assets/third_party
           key: pyrowave-${{ hashFiles('scripts/build-pyrowave-android.sh') }}-${{ env.NDK_VERSION }}
-
-      # The builds skip a library newer than its sources. A checkout makes the sources newer than a restored cache.
-      - name: Mark restored libraries as current
-        run: find app/build -name '*.so' -exec touch {} + 2>/dev/null || true
 
       - name: Build PyroWave
         if: steps.pyrowave.outputs.cache-hit != 'true'

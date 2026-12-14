@@ -1,6 +1,6 @@
 #!/bin/bash
 # Cross-compiles the DeepFilterNet3 JNI bridge (src/lib.rs, a Rust crate) for each ABI via cargo-ndk
-# into <out>/libs/<abi>/libdeepfilter.so. Up-to-date ABIs are skipped. Needs the Android Rust targets
+# into <out>/libs/<abi>/libdeepfilter.so. Up-to-date ABIs (<out>/stamps) are skipped. Needs the Android Rust targets
 # (rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android)
 # and cargo-ndk (cargo install cargo-ndk).
 #
@@ -29,11 +29,16 @@ export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
 # 32-bit ABIs need API 24 (64-bit file APIs in Rust's std and tract)
 declare -A API=([arm64-v8a]=21 [armeabi-v7a]=24 [x86]=24 [x86_64]=21)
 
+# An ABI is rebuilt when this script, the crate or the DeepFilterNet checkout changed since its last build
+STAMP="$(cat "$0" "$HERE/src/lib.rs" "$HERE/Cargo.toml" "$HERE/Cargo.lock" | sha256sum | cut -d' ' -f1)"
+STAMP="$STAMP $(git -C "$HERE/DeepFilterNet" rev-parse HEAD)"
+
 for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
     SO="$OUT/libs/$ABI/libdeepfilter.so"
-    if [ -f "$SO" ] && [ "$SO" -nt "$HERE/src/lib.rs" ] && [ "$SO" -nt "$HERE/Cargo.toml" ] && [ "$SO" -nt "$0" ]; then
+    if [ -f "$SO" ] && [ "$(cat "$OUT/stamps/$ABI" 2>/dev/null)" = "$STAMP" ]; then
         continue
     fi
     (cd "$HERE" && cargo ndk -t "$ABI" -P "${API[$ABI]}" -o "$OUT/libs" build --release --locked)
-    touch "$SO"
+    mkdir -p "$OUT/stamps"
+    echo "$STAMP" > "$OUT/stamps/$ABI"
 done

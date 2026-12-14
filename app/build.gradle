@@ -168,11 +168,25 @@ androidComponents {
     }
 }
 
+// The native builds run only when their sources or their submodule's checkout changed (the scripts' stamps also
+// skip current ABIs, e.g. libraries restored from CI's cache).
+def submoduleHead = { String path ->
+    providers.exec { commandLine 'git', '-C', file(path).absolutePath, 'rev-parse', 'HEAD' }.standardOutput.asText
+}
 def buildWebrtcApm = tasks.register('buildWebrtcApm', Exec) {
+    inputs.files('src/main/webrtc-apm/build.sh', 'src/main/webrtc-apm/webrtc_apm.cpp')
+    inputs.property('submodule', submoduleHead('src/main/webrtc-apm/webrtc-audio-processing'))
+    inputs.property('ndk', android.ndkVersion)
+    outputs.dir(layout.buildDirectory.dir('webrtc-apm/libs'))
     commandLine 'bash', file('src/main/webrtc-apm/build.sh').absolutePath,
             android.ndkDirectory.absolutePath, layout.buildDirectory.dir('webrtc-apm').get().asFile.absolutePath
 }
 def buildDeepFilter = tasks.register('buildDeepFilter', Exec) {
+    inputs.files('src/main/deepfilter/build.sh', 'src/main/deepfilter/Cargo.toml', 'src/main/deepfilter/Cargo.lock')
+    inputs.dir('src/main/deepfilter/src')
+    inputs.property('submodule', submoduleHead('src/main/deepfilter/DeepFilterNet'))
+    inputs.property('ndk', android.ndkVersion)
+    outputs.dir(layout.buildDirectory.dir('deepfilter/libs'))
     commandLine 'bash', file('src/main/deepfilter/build.sh').absolutePath,
             android.ndkDirectory.absolutePath, layout.buildDirectory.dir('deepfilter').get().asFile.absolutePath
 }
