@@ -18,18 +18,15 @@ import android.os.Vibrator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
-import androidx.preference.MultiSelectListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
-import com.limelight.utils.NotificationAsk;
 import androidx.preference.PreferenceScreen;
 
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
@@ -63,9 +60,6 @@ import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
-import com.limelight.utils.SteamLibrarySync;
-import com.limelight.fallback.LocalEmulator;
-import com.limelight.fallback.LocalFallbackHelper;
 import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.UiHelper;
 import java.io.File;
@@ -74,15 +68,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
-import com.limelight.binding.input.InternalControllers;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeMap;
-import android.view.InputDevice;
-import android.view.KeyEvent;
 
 public class StreamSettings extends AppCompatActivity implements SearchPreferenceResultListener {
     /** Opens the settings at the microphone (alias .MicrophoneSettings, exported for Retroid Tools). */
@@ -191,19 +176,18 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
     public static class SettingsFragment extends PreferenceFragmentCompat {
         private static final int READ_REQUEST_SPECIAL_CODE = 1002;
         private static final int RECORD_AUDIO_PERMISSION_REQUEST_CODE = 1003;
-        private static final int LOCATION_PERMISSION_REQUEST_CODE = 1005;
-        private static final int STEAM_LIBRARY_FOLDER_REQUEST_CODE = 1004;
 
         private int nativeResolutionStartIndex = Integer.MAX_VALUE;
         private boolean nativeFramerateShown = false;
 
         private PreferenceConfiguration prevPrefConfig;
-        private MicrophoneCaptureManager microphoneCaptureManager;
         private CheckBoxPreference microphoneEnablePreference;
         private ListPreference microphoneDevicePreference;
         private MicrophonePreviewPreference microphonePreviewPreference;
+        private MicPreview micPreview;
         private boolean pendingMicrophoneEnableAfterPermission;
-        private EditTextPreference homeWifiPref;
+        private final SteamLibraryFolderSetting steamLibraryFolder = new SteamLibraryFolderSetting(this);
+        private final LocalFallbackSetting localFallback = new LocalFallbackSetting(this);
 
         public SettingsFragment(PreferenceConfiguration prefCfg) {
             prevPrefConfig = prefCfg;
@@ -376,166 +360,6 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             config.index(R.xml.preferences);
         }
 
-        private void setupInternalControllers() {
-            Preference preference = findPreference("internal_controllers");
-            if (preference != null) {
-                preference.setOnPreferenceClickListener(p -> {
-                    showInternalControllers();
-                    return true;
-                });
-            }
-        }
-
-        private void showInternalControllers() {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
-            List<String> entries = InternalControllers.entries(
-                    prefs.getStringSet(InternalControllers.ADDED_PREF, Collections.emptySet()),
-                    prefs.getStringSet(InternalControllers.REMOVED_PREF, Collections.emptySet()));
-
-            List<String> connected = new ArrayList<>();
-            for (int id : InputDevice.getDeviceIds()) {
-                InputDevice device = InputDevice.getDevice(id);
-                if (isController(device)) {
-                    connected.add(device.getName());
-                }
-            }
-
-            List<String> choices = InternalControllers.choices(entries, connected);
-            String[] labels = new String[choices.size()];
-            boolean[] checked = new boolean[choices.size()];
-            for (int i = 0; i < labels.length; i++) {
-                String choice = choices.get(i);
-                boolean present = false;
-                for (String name : connected) {
-                    present |= InternalControllers.isListed(name, Collections.singletonList(choice));
-                }
-                labels[i] = present ? getString(R.string.internal_controllers_connected, choice) : choice;
-                checked[i] = entries.contains(choice);
-            }
-
-            new AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.title_internal_controllers)
-                    .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                    .setPositiveButton(android.R.string.ok, (dialog, which) -> saveInternalControllers(choices, checked))
-                    .setNeutralButton(R.string.internal_controllers_identify, (dialog, which) -> {
-                        saveInternalControllers(choices, checked);
-                        identifyController();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-        }
-
-        private void saveInternalControllers(List<String> choices, boolean[] checked) {
-            List<String> chosen = new ArrayList<>();
-            for (int i = 0; i < checked.length; i++) {
-                if (checked[i]) {
-                    chosen.add(choices.get(i));
-                }
-            }
-            saveInternalControllers(chosen);
-        }
-
-        private void saveInternalControllers(List<String> chosen) {
-            PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
-                    .putStringSet(InternalControllers.ADDED_PREF, InternalControllers.added(chosen))
-                    .putStringSet(InternalControllers.REMOVED_PREF, InternalControllers.removed(chosen))
-                    .apply();
-        }
-
-        private static boolean isController(InputDevice device) {
-            // These sources share a class bit with keyboards: the whole value has to match.
-            return device != null && !device.isVirtual() &&
-                    (device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK));
-        }
-
-        // Any button on a controller answers, so this can only be cancelled by touch or by a key on something else.
-        private void identifyController() {
-            AlertDialog waiting = new AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.internal_controllers_identify)
-                    .setMessage(R.string.internal_controllers_press)
-                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> showInternalControllers())
-                    .create();
-            waiting.setOnKeyListener((dialog, keyCode, event) -> {
-                InputDevice device = event.getDevice();
-                if (!isController(device)) {
-                    return false;
-                }
-                // On the release, so it does not reach the dialog that comes next.
-                if (event.getAction() == KeyEvent.ACTION_UP) {
-                    dialog.dismiss();
-                    confirmController(device.getName());
-                }
-                return true;
-            });
-            waiting.show();
-        }
-
-        private void confirmController(String name) {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
-            List<String> entries = InternalControllers.entries(
-                    prefs.getStringSet(InternalControllers.ADDED_PREF, Collections.emptySet()),
-                    prefs.getStringSet(InternalControllers.REMOVED_PREF, Collections.emptySet()));
-            AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
-                    .setTitle(name)
-                    .setOnCancelListener(dialog -> showInternalControllers());
-            if (InternalControllers.isListed(name, entries)) {
-                builder.setMessage(R.string.internal_controllers_already)
-                        .setPositiveButton(android.R.string.ok, (dialog, which) -> showInternalControllers());
-            }
-            else {
-                builder.setMessage(R.string.internal_controllers_add)
-                        .setPositiveButton(R.string.internal_controllers_add_button, (dialog, which) -> {
-                            List<String> chosen = new ArrayList<>(entries);
-                            chosen.add(name);
-                            saveInternalControllers(chosen);
-                            showInternalControllers();
-                        })
-                        .setNegativeButton(android.R.string.cancel, (dialog, which) -> showInternalControllers());
-            }
-            builder.show();
-        }
-
-        private void setupHostPorts() {
-            String[] keys = {HostPorts.HTTP, HostPorts.HTTPS, HostPorts.HESTIA_API, HostPorts.RTSP, HostPorts.VIDEO,
-                    HostPorts.CONTROL, HostPorts.AUDIO, HostPorts.MIC};
-            int[] defaults = {47989, 47984, 0, 48010, 47998, 47999, 48000, 47996};
-            for (int i = 0; i < keys.length; i++) {
-                EditTextPreference pref = findPreference(keys[i]);
-                if (pref == null) {
-                    continue;
-                }
-                final int fallback = defaults[i];
-                final boolean hestia = keys[i].equals(HostPorts.HESTIA_API);
-                pref.setOnBindEditTextListener(edit -> edit.setInputType(InputType.TYPE_CLASS_NUMBER));
-                pref.setSummaryProvider(p -> {
-                    String text = ((EditTextPreference) p).getText();
-                    if (text == null || text.trim().isEmpty()) {
-                        return hestia ? getString(R.string.host_port_auto_hestia)
-                                : getString(R.string.host_port_auto, fallback);
-                    }
-                    return text.trim();
-                });
-                pref.setOnPreferenceChangeListener((p, value) -> {
-                    if (HostPorts.parse((String) value) < 0) {
-                        Toast.makeText(getContext(), R.string.host_port_invalid, Toast.LENGTH_LONG).show();
-                        return false;
-                    }
-                    return true;
-                });
-            }
-            EditTextPreference wol = findPreference(HostPorts.WOL);
-            if (wol != null) {
-                wol.setSummaryProvider(p -> ((EditTextPreference) p).getText());
-                wol.setOnPreferenceChangeListener((p, value) -> {
-                    if (HostPorts.parseList((String) value) == null) {
-                        Toast.makeText(getContext(), R.string.host_ports_invalid, Toast.LENGTH_LONG).show();
-                        return false;
-                    }
-                    return true;
-                });
-            }
-        }
-
         // A luminance override: its summary names what Android reports when it is left empty.
         private void setUpHdrNits(String key, float detected) {
             EditTextPreference pref = findPreference(key);
@@ -578,17 +402,9 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         public void initializePreferences() {
             addPreferencesFromResource(R.xml.preferences);
             PreferenceScreen screen = getPreferenceScreen();
-            setupHostPorts();
-            setupInternalControllers();
-            Preference background = findPreference("checkbox_background_session");
-            if (background != null) {
-                background.setOnPreferenceChangeListener((p, value) -> {
-                    if (Boolean.TRUE.equals(value)) {
-                        NotificationAsk.ask(requireActivity());
-                    }
-                    return true;
-                });
-            }
+            HostPortsSetting.setUp(this);
+            InternalControllersSetting.setUp(this);
+            BackgroundSessionSetting.setUp(this);
 
             AppCompatActivity activity = (AppCompatActivity) requireActivity();
             PackageManager pm = activity.getPackageManager();
@@ -996,28 +812,9 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             });
 
             Preference _pref;
-            _pref = findPreference(SteamLibrarySync.FOLDER_PREF);
-            if (_pref != null) {
-                updateSteamLibraryFolderSummary(_pref);
-                _pref.setOnPreferenceClickListener(preference -> {
-                    if (SteamLibrarySync.folder(requireContext()) == null) {
-                        pickSteamLibraryFolder();
-                        return true;
-                    }
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle(R.string.title_steam_library_folder)
-                            .setPositiveButton(R.string.steam_library_folder_change, (d, w) -> pickSteamLibraryFolder())
-                            .setNegativeButton(R.string.steam_library_folder_stop, (d, w) -> {
-                                getPrefs().edit().remove(SteamLibrarySync.FOLDER_PREF).apply();
-                                updateSteamLibraryFolderSummary(preference);
-                                Toast.makeText(getActivity(), R.string.steam_library_folder_stopped, Toast.LENGTH_SHORT).show();
-                            })
-                            .show();
-                    return true;
-                });
-            }
+            steamLibraryFolder.setUp();
 
-            setUpLocalFallback();
+            localFallback.setUp();
 
             _pref = findPreference("import_special_button_file");
             if (_pref != null) {
@@ -1207,6 +1004,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             microphoneEnablePreference = findPreference(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING);
             microphoneDevicePreference = findPreference(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING);
             microphonePreviewPreference = findPreference("microphone_preview");
+            micPreview = new MicPreview(this, microphonePreviewPreference);
 
             if (microphoneEnablePreference != null) {
                 microphoneEnablePreference.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -1228,7 +1026,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                     microphoneEnablePreference.setChecked(enableMicrophone);
 
                     if (isResumed()) {
-                        refreshMicrophonePreview();
+                        micPreview.refresh();
                     }
                     return false;
                 });
@@ -1253,7 +1051,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                         microphoneDevicePreference.setValue(selectedDeviceId);
 
                         if (isResumed()) {
-                            refreshMicrophonePreview();
+                            micPreview.refresh();
                         }
                         return false;
                     });
@@ -1264,7 +1062,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             if (usbBoostPreference != null) {
                 usbBoostPreference.setOnPreferenceChangeListener((preference, newValue) -> {
                     if (isResumed()) {
-                        refreshMicrophonePreview(); // the test hears what the stream will send
+                        micPreview.refresh(); // the test hears what the stream will send
                     }
                     return true;
                 });
@@ -1345,58 +1143,6 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             microphoneDevicePreference.setValue(selectedValue);
         }
 
-        private int getSelectedMicrophoneDeviceId() {
-            String selectedValue = getPrefs().getString(
-                    PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "0");
-            try {
-                return Integer.parseInt(selectedValue);
-            }
-            catch (NumberFormatException e) {
-                return 0;
-            }
-        }
-
-        private MicrophoneCaptureManager getMicrophoneCaptureManager() {
-            if (microphoneCaptureManager == null) {
-                microphoneCaptureManager = new MicrophoneCaptureManager(requireContext());
-            }
-            return microphoneCaptureManager;
-        }
-
-        private void refreshMicrophonePreview() {
-            if (!isAdded() || microphonePreviewPreference == null) {
-                return;
-            }
-
-            stopMicrophonePreview();
-
-            if (!MicrophoneCaptureManager.hasRecordAudioPermission(requireContext())) {
-                microphonePreviewPreference.updatePreviewState(
-                        getString(R.string.microphone_preview_permission_required), 0.0, false);
-                return;
-            }
-
-            getMicrophoneCaptureManager().setUsbBoost(
-                    getPrefs().getInt(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING, 0));
-            if (!getMicrophoneCaptureManager().startPreview(
-                    getSelectedMicrophoneDeviceId(),
-                    (level, signalDetected, status) -> {
-                        if (microphonePreviewPreference != null) {
-                            microphonePreviewPreference.updatePreviewState(
-                                    status, level, signalDetected);
-                        }
-                    })) {
-                microphonePreviewPreference.updatePreviewState(
-                        getString(R.string.microphone_preview_open_failed), 0.0, false);
-            }
-        }
-
-        private void stopMicrophonePreview() {
-            if (microphoneCaptureManager != null) {
-                microphoneCaptureManager.stop();
-            }
-        }
-
         private void removeEntryFromListAndSetValue(String resolutionPrefString, String entryToRemove, String nextDefault) {
             removeValue(resolutionPrefString, entryToRemove, new Runnable() {
                 @Override
@@ -1434,190 +1180,28 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         @Override
         public void onResume() {
             super.onResume();
-            refreshMicrophonePreview();
-            refreshHomeWifiSummary();
+            micPreview.refresh();
+            localFallback.refreshHomeWifiSummary();
         }
 
         @Override
         public void onPause() {
-            stopMicrophonePreview();
+            micPreview.stop();
             super.onPause();
         }
 
         @Override
         public void onDestroy() {
-            stopMicrophonePreview();
-            microphoneCaptureManager = null;
+            if (micPreview != null) {
+                micPreview.destroy();
+            }
             super.onDestroy();
-        }
-
-        private void pickSteamLibraryFolder() {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(intent, STEAM_LIBRARY_FOLDER_REQUEST_CODE);
-        }
-
-        // Only installed emulators are offered; with none the setting says how to set it up and does nothing.
-        private void setUpLocalFallback() {
-            ListPreference emulator = findPreference(LocalFallbackHelper.PREF_EMULATOR);
-            MultiSelectListPreference games = findPreference(LocalFallbackHelper.PREF_GAMES);
-            if (emulator == null || games == null) {
-                return;
-            }
-            List<LocalEmulator> installed = LocalFallbackHelper.installed(requireContext());
-            List<String> labels = new ArrayList<>(), keys = new ArrayList<>();
-            labels.add(getString(R.string.local_fallback_off));
-            keys.add(LocalEmulator.OFF);
-            for (LocalEmulator e : installed) {
-                labels.add(e.label);
-                keys.add(e.key);
-            }
-            emulator.setEntries(labels.toArray(new CharSequence[0]));
-            emulator.setEntryValues(keys.toArray(new CharSequence[0]));
-            if (!keys.contains(emulator.getValue())) {
-                emulator.setValue(LocalEmulator.OFF);
-            }
-            emulator.setEnabled(!installed.isEmpty());
-            emulator.setSummaryProvider(p -> {
-                if (installed.isEmpty()) {
-                    return getString(R.string.summary_local_fallback_none);
-                }
-                LocalEmulator e = LocalEmulator.fromKey(((ListPreference) p).getValue());
-                return e == null ? getString(R.string.summary_local_fallback_off)
-                        : getString(R.string.summary_local_fallback_on, e.label);
-            });
-
-            TreeMap<String, String> steam = LocalFallbackHelper.steamGames(requireContext());
-            Set<String> chosen = new HashSet<>(games.getValues());
-            List<String> names = new ArrayList<>(), ids = new ArrayList<>();
-            for (Map.Entry<String, String> g : steam.entrySet()) {
-                names.add(g.getKey().substring(0, g.getKey().indexOf('\u0000')));
-                ids.add(g.getValue());
-            }
-            for (String id : chosen) {
-                if (!ids.contains(id)) {
-                    names.add(id);
-                    ids.add(id);
-                }
-            }
-            games.setEntries(names.toArray(new CharSequence[0]));
-            games.setEntryValues(ids.toArray(new CharSequence[0]));
-            games.setEnabled(!installed.isEmpty() && !ids.isEmpty());
-            games.setVisible(!installed.isEmpty());
-
-            homeWifiPref = findPreference(LocalFallbackHelper.PREF_HOME_WIFI);
-            if (homeWifiPref != null) {
-                homeWifiPref.setVisible(!installed.isEmpty());
-                homeWifiPref.setOnBindEditTextListener(edit -> {
-                    edit.setSingleLine(true);
-                    // Typing on a handheld is slow: offer the Wi-Fi this device is on.
-                    if (edit.getText().length() == 0) {
-                        String current = currentSsid();
-                        if (current != null) {
-                            edit.setText(current);
-                            edit.setSelection(current.length());
-                        }
-                    }
-                });
-                homeWifiPref.setOnPreferenceChangeListener((p, value) -> {
-                    if (!((String) value).trim().isEmpty()) {
-                        requestLocationForWifiName();
-                    }
-                    return true;
-                });
-                refreshHomeWifiSummary();
-            }
-            emulator.setOnPreferenceChangeListener((p, value) -> {
-                if (!LocalEmulator.OFF.equals(value) && !LocalFallbackHelper.homeWifi(requireContext()).isEmpty()) {
-                    requestLocationForWifiName();
-                }
-                return true;
-            });
-            games.setSummaryProvider(p -> {
-                if (ids.isEmpty()) {
-                    return getString(R.string.summary_local_fallback_games_empty);
-                }
-                List<String> picked = new ArrayList<>();
-                Set<String> values = ((MultiSelectListPreference) p).getValues();
-                for (int i = 0; i < ids.size(); i++) {
-                    if (values.contains(ids.get(i))) {
-                        picked.add(names.get(i));
-                    }
-                }
-                return picked.isEmpty() ? getString(R.string.summary_local_fallback_games_none)
-                        : android.text.TextUtils.join(", ", picked);
-            });
-        }
-
-        // The setting is one step from where it's asked; nothing is granted behind the user's back.
-        private void requestLocationForWifiName() {
-            if (!LocalFallbackHelper.hasLocationPermission(requireContext())) {
-                requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION_REQUEST_CODE);
-            }
-        }
-
-        @SuppressWarnings("deprecation")
-        private String currentSsid() {
-            if (!LocalFallbackHelper.hasLocationPermission(requireContext())) {
-                return null;
-            }
-            try {
-                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
-                        requireContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                String ssid = wm == null || wm.getConnectionInfo() == null ? null : wm.getConnectionInfo().getSSID();
-                if (ssid == null || ssid.equals("<unknown ssid>")) {
-                    return null;
-                }
-                return ssid.length() >= 2 && ssid.startsWith("\"") && ssid.endsWith("\"")
-                        ? ssid.substring(1, ssid.length() - 1) : ssid;
-            } catch (RuntimeException e) {
-                return null;
-            }
-        }
-
-        private void refreshHomeWifiSummary() {
-            if (homeWifiPref == null) {
-                return;
-            }
-            homeWifiPref.setSummaryProvider(p -> {
-                String name = ((EditTextPreference) p).getText();
-                name = name == null ? "" : name.trim();
-                if (name.isEmpty()) {
-                    return getString(R.string.summary_local_fallback_home_wifi_empty);
-                }
-                if (!LocalFallbackHelper.hasLocationPermission(requireContext())) {
-                    return getString(R.string.summary_local_fallback_home_wifi_no_permission, name);
-                }
-                if (!LocalFallbackHelper.locationOn(requireContext())) {
-                    return getString(R.string.summary_local_fallback_home_wifi_location_off, name);
-                }
-                return getString(R.string.summary_local_fallback_home_wifi_set, name);
-            });
-        }
-
-        private void updateSteamLibraryFolderSummary(Preference preference) {
-            Uri folder = SteamLibrarySync.folder(requireContext());
-            preference.setSummary(folder == null ? getString(R.string.summary_steam_library_folder) :
-                    getString(R.string.summary_steam_library_folder_set, Uri.decode(folder.getLastPathSegment())));
         }
 
         @Override
         public void onActivityResult(int requestCode, int resultCode, Intent data) {
             super.onActivityResult(requestCode, resultCode, data);
-            if (requestCode == STEAM_LIBRARY_FOLDER_REQUEST_CODE) {
-                if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                    Uri tree = data.getData();
-                    requireContext().getContentResolver().takePersistableUriPermission(tree,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    getPrefs().edit().putString(SteamLibrarySync.FOLDER_PREF, tree.toString()).apply();
-                    SteamLibrarySync.syncAllAsync(requireContext());
-                    Preference preference = findPreference(SteamLibrarySync.FOLDER_PREF);
-                    if (preference != null) {
-                        updateSteamLibraryFolderSummary(preference);
-                    }
-                }
+            if (steamLibraryFolder.onActivityResult(requestCode, resultCode, data)) {
                 return;
             }
             if (requestCode == READ_REQUEST_SPECIAL_CODE && resultCode == Activity.RESULT_OK && data.getData() != null) {
@@ -1643,8 +1227,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
             super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 
-            if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
-                refreshHomeWifiSummary();
+            if (localFallback.onRequestPermissionsResult(requestCode)) {
                 return;
             }
 
@@ -1664,7 +1247,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                 }
                 pendingMicrophoneEnableAfterPermission = false;
                 if (isResumed()) {
-                    refreshMicrophonePreview();
+                    micPreview.refresh();
                 }
                 return;
             }
@@ -1677,10 +1260,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                     .putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false)
                     .apply();
             Toast.makeText(requireContext(), R.string.microphone_permission_denied, Toast.LENGTH_SHORT).show();
-            if (microphonePreviewPreference != null) {
-                microphonePreviewPreference.updatePreviewState(
-                        getString(R.string.microphone_preview_permission_required), 0.0, false);
-            }
+            micPreview.showPermissionRequired();
         }
 
         //获取所有设置项配置文件
