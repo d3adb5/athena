@@ -398,9 +398,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Before `instance`: whoever finds this Game through it may ask holdsStream() (CocoonLaunch)
+        lifecycle = new StreamLifecycle(lifecycleConditions, continuesSuspended(savedInstanceState != null));
         instance = this;
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
-        lifecycle = new StreamLifecycle(lifecycleConditions, continuesSuspended(savedInstanceState != null));
 
         UiHelper.setLocale(this);
 
@@ -1977,7 +1978,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
-    /** Whether this Game holds a stream: connecting, connected or suspended (its task must stay). */
+    /** Whether this Game holds a stream (its task must stay): connected, suspended, or continuing a suspended one.
+     *  A plain launch holds none until it is connected. */
     public boolean holdsStream() {
         return lifecycle.holdsStream();
     }
