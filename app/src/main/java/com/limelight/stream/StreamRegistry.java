@@ -4,7 +4,8 @@ import com.limelight.Game;
 
 /**
  * The running stream as Athena's own code outside Game sees it (shortcut actions, the session notification, Cocoon's
- * launch): only what they ask of it. Backed by Game.instance, which upstream's code still reads.
+ * launch): only what they ask of it. Backed by Game.instance, which upstream's code still reads. Main thread only,
+ * as Game sets and clears it there; a Stream is for the call at hand, never kept.
  */
 public final class StreamRegistry {
     public interface Stream {

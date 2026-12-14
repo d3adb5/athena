@@ -50,10 +50,13 @@ Its own:
 - The game menu turns the microphone on or off ("Turn microphone on/off"): the setting itself, so it lasts, and at
   once in the stream. Retroid Tools does the same from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and
   controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService` on retroid-client's
-  `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
+  `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md; only Retroid Tools can bind it, and only messages from its
+  uid are answered); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
   signature permission). With the microphone permission granted, a stream sets up the mic channel even while the
   mic is off (nothing is sent), so turning it on mid-stream works; a host that didn't set it up says so.
   `scripts/render-athena-mic-icon.sh` draws that switch's icon.
+- The settings' microphone level preview (`preferences/MicPreview`) holds the mic only while its row is on screen and
+  the settings are in front (it stops half a second after the row leaves): no privacy dot elsewhere in the settings.
 - Echo cancellation, noise suppression, USB microphone boost and the input device change a running stream's
   microphone at once (the capture restarts; the boost doesn't need to), from the settings or Retroid Tools' Quick
   Panel (shortcut actions v3: `mic.echo`, `mic.noise`, `mic.device` choices, `mic.boost` range; the Stream tab's
@@ -97,8 +100,8 @@ Its own:
   game title, fps, mic), closed when the stream ends; nothing happens without Retroid Tools.
 - In-stream notices (connection warnings, microphone, clipboard, pan/zoom) as Retroid Tools' pills when its
   style says `enabled = true` (retroid-client's `NoticeStyleClient`: the docs/NOTICE_STYLE.md text from Retroid
-  Tools' provider `local.retroid.tools.notice`, asked at stream start and on resume, no polling): drawn in the stream's view tree at the top edge,
-  2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
+  Tools' provider `local.retroid.tools.notice`, asked at stream start and on resume, no polling): drawn in the
+  stream's view tree at the top edge, 2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
