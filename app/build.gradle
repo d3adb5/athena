@@ -83,7 +83,6 @@ android {
         debug {
             applicationIdSuffix ".debug"
             resValue "string", "app_label", "Athena Debug"
-            resValue "string", "app_label_game", "Athena Debug (Game)"
 
             // No R8 in debug builds: faster local builds; release keeps it
             minifyEnabled false
@@ -91,7 +90,6 @@ android {
         release {
             // Athena: its own application ID, installing beside Artemis (com.limelight.noir), Artemis RP and Hestia.
             resValue "string", "app_label", "Athena"
-            resValue "string", "app_label_game", "Athena (Game)"
             if (signingConfigs.findByName('local')) {
                 signingConfig signingConfigs.local
             }
