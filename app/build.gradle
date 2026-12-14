@@ -23,12 +23,7 @@ android {
         }
         targetSdk 34
 
-        // CI passes the release's version (VERSION_NAME, from scripts/next-version.sh), which Obtainium compares with
-        // the release's tag; any other build is named after the last release, e.g. 0.1.0-3-gabc1234.
-        versionName System.getenv("VERSION_NAME") ?: providers.exec {
-            commandLine "bash", rootProject.file("scripts/next-version.sh").path, "--describe"
-            ignoreExitValue = true
-        }.standardOutput.asText.get().trim()
+        // versionName: set per variant below (androidComponents), only when a task needs it
         versionCode = 57
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
@@ -158,6 +153,18 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+    }
+}
+
+// CI passes the release's version (VERSION_NAME, from scripts/next-version.sh), which Obtainium compares with the
+// release's tag; any other build is named after the last release, e.g. 0.1.0-3-gabc1234. Lazy: no git at configuration.
+def versionNameProvider = providers.environmentVariable("VERSION_NAME").orElse(providers.exec {
+    commandLine "bash", rootProject.file("scripts/next-version.sh").path, "--describe"
+    ignoreExitValue = true
+}.standardOutput.asText.map { it.trim() })
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { it.versionName.set(versionNameProvider) }
     }
 }
 
