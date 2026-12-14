@@ -10,11 +10,11 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
 
-import com.limelight.Game;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.audio.UsbMicBoost;
+import com.limelight.stream.StreamRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +122,7 @@ public class MicActionsService extends Service {
         actions.add(keep);
         Bundle disconnect = action(MicActions.DISCONNECT, R.string.game_menu_disconnect,
                 R.string.stream_action_disconnect_summary);
-        disconnect.putBoolean(MicActions.KEY_ENABLED, streaming() != null);
+        disconnect.putBoolean(MicActions.KEY_ENABLED, StreamRegistry.live() != null);
         actions.add(disconnect);
         return actions;
     }
@@ -159,13 +159,13 @@ public class MicActionsService extends Service {
             toggle(BACKGROUND_PREF, R.string.stream_action_keep_background, data, reply);
             MicSetting.tellTools(this); // the other Stream rows follow it (enabled)
         } else if (MicActions.DISCONNECT.equals(id)) {
-            Game game = streaming();
-            reply.putBoolean(MicToggle.KEY_OK, game != null);
-            reply.putString(MicToggle.KEY_MESSAGE, getString(game != null ? R.string.stream_action_disconnected
+            StreamRegistry.Stream stream = StreamRegistry.live();
+            reply.putBoolean(MicToggle.KEY_OK, stream != null);
+            reply.putString(MicToggle.KEY_MESSAGE, getString(stream != null ? R.string.stream_action_disconnected
                     : R.string.stream_action_no_stream));
-            if (game != null) {
+            if (stream != null) {
                 LimeLog.info("Disconnect asked by Retroid Tools");
-                game.disconnect();
+                stream.disconnect();
             }
         } else {
             reply.putBoolean(MicToggle.KEY_OK, false);
@@ -227,11 +227,6 @@ public class MicActionsService extends Service {
             choice.add(Integer.toString(device.id), device.label);
         }
         return choice;
-    }
-
-    private static Game streaming() {
-        Game game = Game.instance;
-        return game != null && game.connected && !game.isFinishing() ? game : null;
     }
 
     private Bundle action(String id, int label, int summary) {

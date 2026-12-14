@@ -238,7 +238,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Retroid Tools' notice style (its notice provider), asked at stream start and on resume; null: Toasts as before
     private volatile NoticeStyle noticeStyle;
     private StreamNotice streamNotice;
-    // StreamLifecycle.connected(), set beside its two changes: for upstream's code and MicActionsService
+    // StreamLifecycle.connected(), set beside its two changes: for upstream's code and StreamRegistry
     public boolean connected = false;
     private boolean autoEnterPip = false;
     private boolean surfaceCreated = false;

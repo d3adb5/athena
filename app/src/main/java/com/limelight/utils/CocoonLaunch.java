@@ -14,6 +14,7 @@ import android.os.Build;
 import com.limelight.Game;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.http.NvApp;
+import com.limelight.stream.StreamRegistry;
 
 import java.util.List;
 
@@ -66,8 +67,8 @@ public final class CocoonLaunch {
         if (am == null) {
             return;
         }
-        Game live = Game.instance;
-        int liveTask = live != null && live.holdsStream() ? live.getTaskId() : -1;
+        StreamRegistry.Stream live = StreamRegistry.current();
+        int liveTask = live != null && live.holdsStream() ? live.taskId() : -1;
         try {
             for (ActivityManager.AppTask task : am.getAppTasks()) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();

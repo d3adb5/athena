@@ -14,6 +14,7 @@ import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
 
 import com.limelight.R;
+import com.limelight.stream.StreamRegistry;
 
 /**
  * Keeps the process up while a stream runs, so another app in front doesn't get it cached and frozen:
@@ -79,9 +80,9 @@ public class StreamSessionService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_DISCONNECT.equals(intent.getAction())) {
-            Game game = Game.instance;
-            if (game != null) {
-                game.runOnUiThread(game::disconnect);
+            StreamRegistry.Stream stream = StreamRegistry.current();
+            if (stream != null) {
+                stream.disconnect(); // onStartCommand runs on the main thread
             }
             else {
                 stopSelf();
