@@ -120,7 +120,6 @@
     <string name="applist_menu_details"> 查看详情 </string>
     <string name="applist_menu_scut"> 创建快捷方式 </string>
     <string name="applist_menu_export_launcher"> 导出启动文件 </string>
-    <string name="applist_menu_tv_channel"> 添加到频道 </string>
     <string name="applist_refresh_title"> 游戏列表 </string>
     <string name="applist_refresh_msg"> 刷新中…… </string>
     <string name="applist_refresh_error_title"> 错误 </string>
@@ -178,7 +177,7 @@
     <string name="title_checkbox_mouse_nav_buttons"> 启用前进后退鼠标键 </string>
     <string name="summary_checkbox_mouse_nav_buttons"> 在一些支持不佳的设备上启用此项可能会使其右键失效 </string>
     <string name="title_checkbox_flip_face_buttons"> 反转技能键 </string>
-    <string name="summary_checkbox_flip_face_buttons"> 为手柄和虚拟手柄调转A/B和X/Y技能键 </string>
+    <string name="summary_checkbox_flip_face_buttons"> 为手柄调转A/B和X/Y技能键 </string>
     <string name="category_ui_settings"> 界面设置 </string>
     <string name="title_language_list"> 语言 </string>
     <string name="summary_language_list"> 选择 Athena 显示的语言 </string>
@@ -200,7 +199,6 @@
     <string name="summary_enable_perf_overlay"> 在串流中显示实时性能信息 </string>
     <string name="title_enable_post_stream_toast">串流完毕显示延迟信息</string>
     <string name="summary_enable_post_stream_toast">串流结束后显示延迟信息</string>
-    <string name="title_osc_opacity">更改屏幕按钮透明度</string>
     <string name="nettest_text_failure">您设备的当前网络似乎正在阻止 Athena 。连接到该网络时，可能无法通过互联网串流。
 \n
 \n以下网络端口被阻止：
@@ -363,7 +361,7 @@
     <string name="title_checkbox_mouse_local_cursor">使用本地鼠标光标</string>
     <string name="summary_checkbox_mouse_local_cursor">默认外接物理鼠标的光标会被捕获，此选项可显示安卓系统光标</string>
     <string name="title_checkbox_multi_touch_gestures">多点触控手势</string>
-    <string name="summary_checkbox_multi_touch_gestures">开启后，可在多点触控时使用三指唤出键盘、四指唤出全键盘、五指唤出快捷菜单。</string>
+    <string name="summary_checkbox_multi_touch_gestures">开启后，可在多点触控时使用三指唤出键盘、五指唤出快捷菜单。</string>
     <string name="title_checkbox_enable_perf_overlay_lite">开启Lite精简模式</string>
     <string name="summary_checkbox_enable_perf_overlay_lite">展示简化版性能信息：网速/延迟/解码/丢包率/FPS</string>
     <string name="title_checkbox_enable_perf_logging">启用性能数据统计</string>
@@ -466,10 +464,6 @@
     <string name="mouse_mode_track_pad_gaming">触摸板(游戏/长按拖拽)</string>
     <string name="mouse_mode_disabled">禁用触摸</string>
     <string name="mouse_mode_absolute_touch_swapped">单点触控(左右键互换)</string>
-    <string name="keyboard_layout_set_2">预设 2</string>
-    <string name="keyboard_layout_set_3">预设 3</string>
-    <string name="keyboard_layout_set_4">预设 4</string>
-    <string name="keyboard_layout_set_5">预设 5</string>
     <string name="toggle_local_mouse_cursor">切换本地光标(需外接物理鼠标)</string>
     <string name="debug_info_android_version">安卓版本：</string>
     <string name="debug_info_api_version">api版本：</string>

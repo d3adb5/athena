@@ -64,7 +64,6 @@
     <string name="applist_menu_quit">Выйти из сессии</string>
     <string name="applist_menu_quit_and_start">Выйти из текущей игры и запустить</string>
     <string name="applist_menu_cancel">Отмена</string>
-    <string name="applist_menu_tv_channel">Добавить в канал</string>
     <string name="applist_refresh_title">Список приложений</string>
     <string name="applist_refresh_msg">Обновление приложений…</string>
     <string name="applist_refresh_error_title">Ошибка</string>
@@ -99,7 +98,7 @@
     <string name="title_checkbox_xb1_driver">Драйвер контроллеров Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Включить встроенный USB драйвер для устройств без собственной поддержки контроллеров Xbox</string>
     <string name="title_checkbox_flip_face_buttons">Перевернуть кнопки A/B и X/Y</string>
-    <string name="summary_checkbox_flip_face_buttons">Меняет местами кнопки A/B и X/Y на геймпадах и экранных кнопках</string>
+    <string name="summary_checkbox_flip_face_buttons">Меняет местами кнопки A/B и X/Y на геймпадах</string>
     <string name="category_ui_settings">Настройки интерфейса</string>
     <string name="title_language_list">Язык</string>
     <string name="summary_language_list">Язык, который будет использоваться в Moonlight</string>
@@ -175,7 +174,6 @@
     <string name="pcview_menu_header_unknown">Обновление</string>
     <string name="pcview_menu_header_offline">Не в сети</string>
     <string name="pcview_menu_header_online">В сети</string>
-    <string name="title_osc_opacity">Изменить прозрачность экранных элементов управления</string>
     <string name="check_ports_msg">Проверьте свой брандмауэр и правила переадресации портов для порта(ов):</string>
     <string name="early_termination_error">При запуске потока на вашем хост-компьютере что-то пошло не так.
 \n

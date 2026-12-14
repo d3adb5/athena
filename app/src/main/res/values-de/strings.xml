@@ -105,7 +105,6 @@
     <string name="applist_menu_cancel">Abbrechen</string>
     <string name="applist_menu_details">Details anzeigen</string>
     <string name="applist_menu_scut">Shortcut erstellen</string>
-    <string name="applist_menu_tv_channel">Zu Kanal hinzufügen</string>
     <string name="applist_menu_hide_app">App ausblenden</string>
     <string name="applist_refresh_title">App Liste</string>
     <string name="applist_refresh_msg">Apps aktualisieren…</string>
@@ -155,8 +154,7 @@
     <string name="title_checkbox_mouse_nav_buttons">Vor- und Zurück-Tasten aktivieren</string>
     <string name="summary_checkbox_mouse_nav_buttons">Aktivierung dieser Option kann auf fehleranfälligen Geräten Rechts-Clicks verunmöglichen</string>
     <string name="title_checkbox_flip_face_buttons">Tasten umkehren</string>
-    <string name="summary_checkbox_flip_face_buttons">Kehrt die Tasten A/B und X/Y für Controller und Bildschirmsteuerung um</string>
-    <string name="title_osc_opacity">Transparenz der On-Screen-Controllertasten ändern</string>
+    <string name="summary_checkbox_flip_face_buttons">Kehrt die Tasten A/B und X/Y für Controller um</string>
     <string name="category_ui_settings">UI Einstellungen</string>
     <string name="title_checkbox_enable_pip">Aktivieren des Bild-in-Bild Modus</string>
     <string name="summary_checkbox_enable_pip">Ermöglicht die Anzeige (aber nicht die Steuerung) des Streams während des Multitasking</string>

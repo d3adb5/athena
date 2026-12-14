@@ -77,7 +77,6 @@
     <string name="applist_refresh_error_title">Feil</string>
     <string name="applist_refresh_title">Programliste</string>
     <string name="applist_menu_hide_app">Skjul prgram</string>
-    <string name="applist_menu_tv_channel">Legg til i kanal</string>
     <string name="applist_menu_scut">Opprett snarvei</string>
     <string name="applist_menu_details">Vis detaljer</string>
     <string name="applist_menu_cancel">Avbryt</string>
@@ -164,7 +163,6 @@
     <string name="summary_checkbox_enable_sops">Tillat GFE å endre spill-innstillinger for optimal strømming</string>
     <string name="summary_checkbox_small_icon_mode">Mindre bilder for omslagskunst i programrutenettet lar deg se flere programmer på skjermen</string>
     <string name="title_checkbox_small_icon_mode">Bruk liten omslagskunst</string>
-    <string name="title_osc_opacity">Endre dekkevne for innstillingskontroller som vises på skjermen</string>
     <string name="summary_checkbox_mouse_nav_buttons">Å skru på dette ødelegger for høyreklikking på noen enheter</string>
     <string name="title_checkbox_mouse_nav_buttons">Skru på museknapper for forover og tilbake</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
@@ -177,7 +175,7 @@
     <string name="pcview_menu_unpair_pc">Opphev parring</string>
     <string name="pcview_menu_pair_pc">Parr med PC</string>
     <string name="scut_not_paired">PC ikke parret</string>
-    <string name="summary_checkbox_flip_face_buttons">Veksler A/B og X/Y-knapper for spillkontrollere, og innstillingskontroller som vises på skjermen</string>
+    <string name="summary_checkbox_flip_face_buttons">Veksler A/B og X/Y-knapper for spillkontrollere</string>
     <string name="text_native_res_dialog">Innebygd oppløsningsmodus støttes ikke offisielt av GeForce Experience, så det vil ikke sette skjermoppløsning for verten på egenhånd. Du vil måtte sette det manuelt inne i spillet.
 \n
 \nHvis du velger å opprette en egendefinert oppløsning i NVIDIA-kontrollpanelet for å samsvare med enhetsoppløsningen må du forsikre deg om at du har lest og forstått NVIDIA sin advarsel om mulig skjermskade, PC-instabilitet, og andre potensielle problemer.

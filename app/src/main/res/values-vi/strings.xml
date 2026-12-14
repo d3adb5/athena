@@ -134,7 +134,6 @@
     <string name="applist_menu_cancel">Hủy</string>
     <string name="applist_menu_details">Xem chi tiết</string>
     <string name="applist_menu_scut">Tạo phím tắt</string>
-    <string name="applist_menu_tv_channel">Thêm vào Kênh</string>
     <string name="applist_menu_hide_app">Ẩn ứng dụng</string>
     <string name="applist_refresh_title">Danh sách ứng dụng</string>
     <string name="applist_refresh_msg">Đang làm mới ứng dụng…</string>
@@ -210,7 +209,7 @@
     <string name="title_checkbox_mouse_emulation">Mô phỏng chuột qua gamepad</string>
     <string name="summary_checkbox_mouse_emulation">Nhấn giữ nút Start sẽ chuyển gamepad sang chế độ chuột</string>
     <string name="title_checkbox_flip_face_buttons">Đảo nút mặt</string>
-    <string name="summary_checkbox_flip_face_buttons">Chuyển đổi các nút mặt A/B và X/Y cho gamepad và các điều khiển trên màn hình</string>
+    <string name="summary_checkbox_flip_face_buttons">Chuyển đổi các nút mặt A/B và X/Y cho gamepad</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Luôn điều khiển chuột bằng bàn di chuột</string>
     <string name="summary_checkbox_gamepad_touchpad_as_mouse">Buộc đầu vào bàn di chuột của gamepad để điều khiển chuột máy chủ, ngay cả khi mô phỏng gamepad với bàn di chuột.</string>
     <string name="title_checkbox_gamepad_motion_sensors">Cho phép sử dụng cảm biến chuyển động của gamepad</string>
@@ -228,7 +227,6 @@
     <string name="title_checkbox_mouse_nav_buttons">Bật nút chuột quay lại và tiến</string>
     <string name="summary_checkbox_mouse_nav_buttons">Bật tùy chọn này có thể làm hỏng việc nhấp chuột phải trên một số thiết bị bị lỗi</string>
 
-    <string name="title_osc_opacity">Thay đổi độ mờ của điều khiển trên màn hình</string>
 
     <string name="category_ui_settings">Cài đặt giao diện người dùng</string>
     <string name="title_checkbox_enable_pip">Bật chế độ Picture-in-Picture</string>
@@ -484,10 +482,6 @@
     <string name="mouse_mode_track_pad_gaming">Bàn di chuột (Game - Nhấn giữ để kéo)</string>
     <string name="mouse_mode_disabled">Tắt chuột</string>
     <string name="mouse_mode_absolute_touch_swapped">Chạm theo vị trí (Đổi trái/phải chuột)</string>
-    <string name="keyboard_layout_set_2">Cấu hình 2</string>
-    <string name="keyboard_layout_set_3">Cấu hình 3</string>
-    <string name="keyboard_layout_set_4">Cấu hình 4</string>
-    <string name="keyboard_layout_set_5">Cấu hình 5</string>
     <string name="toggle_local_mouse_cursor">Bật/tắt con trỏ chuột trên thiết bị (cần chuột thật)</string>
     <string name="debug_info_android_version">Phiên bản Android:</string>
     <string name="debug_info_api_version">Phiên bản API:</string>

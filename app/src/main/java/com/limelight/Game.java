@@ -170,7 +170,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private final TouchContext[] trackpadContextMap = new TouchContext[2];
     private PanZoomHandler panZoomHandler;
     private long threeFingerDownTime = 0;
-    private long fourFingerDownTime = 0;
     private long fiveFingerDownTime = 0;
 
     private static final int REFERENCE_HORIZ_RES = 1280;
@@ -183,7 +182,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private static final int STYLUS_UP_DEAD_ZONE_RADIUS = 50;
 
     private static final int THREE_FINGER_TAP_THRESHOLD = 300;
-    private static final int FOUR_FINGER_TAP_THRESHOLD = 300;
     private static final int FIVE_FINGER_TAP_THRESHOLD = 300;
 
     private ControllerHandler controllerHandler;
@@ -3632,10 +3630,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 threeFingerDownTime = event.getEventTime();
             } else if (pointerCount == 4) {
                 threeFingerDownTime = 0;
-                fourFingerDownTime = event.getEventTime();
             } else if (pointerCount == 5) {
                 threeFingerDownTime = 0;
-                fourFingerDownTime = 0;
                 fiveFingerDownTime = event.getEventTime();
             }
         }
@@ -3656,7 +3652,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     break;
                 }
                 threeFingerDownTime = 0;
-                fourFingerDownTime = 0;
                 fiveFingerDownTime = 0;
 
                 cancelStaleTouchState(event, view);

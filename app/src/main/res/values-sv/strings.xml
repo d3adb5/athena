@@ -82,7 +82,6 @@
     <string name="applist_menu_cancel">Avbryt</string>
     <string name="applist_menu_details">Visa detaljer</string>
     <string name="applist_menu_scut">Skapa genväg</string>
-    <string name="applist_menu_tv_channel">Lägg till i kanal</string>
     <string name="applist_menu_hide_app">Dölj appen</string>
     <string name="applist_refresh_title">Applista</string>
     <string name="applist_refresh_msg">Friskar upp appar…</string>
@@ -128,11 +127,10 @@
     <string name="title_checkbox_mouse_emulation">Erterliknande av mus genom spelplatta</string>
     <string name="summary_checkbox_mouse_emulation">Om du trycker länge på startknappen skiftar du spelplatta till musläge</string>
     <string name="title_checkbox_mouse_nav_buttons">Sätt på musknapparna bakåt och framåt</string>
-    <string name="summary_checkbox_flip_face_buttons">Skiftar ansiktsknapparna A/B och X/Y för spelplattor och kontroller på skärmen</string>
+    <string name="summary_checkbox_flip_face_buttons">Skiftar ansiktsknapparna A/B och X/Y för spelplattor</string>
     <string name="title_checkbox_flip_face_buttons">Skifta ansiktsknappar</string>
     <string name="title_checkbox_absolute_mouse_mode">Musläget för fjärrskrivbord</string>
     <string name="summary_checkbox_absolute_mouse_mode">Detta kan göra musacceleration mer naturligt för fjärrskrivbordsanvändning, men det är oförenligt med många spel.</string>
-    <string name="title_osc_opacity">Jämka genomskinligheten av skärmkontrollerna</string>
     <string name="title_checkbox_enable_pip">Sätt på bild-i-bild-observatörsläge</string>
     <string name="title_language_list">Språk</string>
     <string name="summary_language_list">Språk att använda för Moonlight</string>

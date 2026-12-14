@@ -128,7 +128,6 @@
     <string name="applist_menu_cancel">Cancelar</string>
     <string name="applist_menu_details">Ver Detalhes</string>
     <string name="applist_menu_scut">Criar Atalho</string>
-    <string name="applist_menu_tv_channel">Adicionar ao Canal</string>
     <string name="applist_menu_hide_app">Esconder Jogo</string>
     <string name="applist_refresh_title">Lista de Aplicativos</string>
     <string name="perf_overlay_netdrops">Quadros dropados pela rede: %1$.2f%%</string>
@@ -182,7 +181,7 @@
     <string name="title_checkbox_mouse_emulation">Emulação de mouse via gamepad</string>
     <string name="summary_checkbox_mouse_emulation">Segure o botão Start para mudar o gamepad para o modo de mouse</string>
     <string name="summary_checkbox_mouse_nav_buttons">Ativar esta opção pode bugar o clique com o botão direito em alguns dispositivos com bugs</string>
-    <string name="summary_checkbox_flip_face_buttons">Inverte os botões A/B e X/Y dos gamepads e controles de tela</string>
+    <string name="summary_checkbox_flip_face_buttons">Inverte os botões A/B e X/Y dos gamepads</string>
     <string name="title_checkbox_flip_face_buttons">Inverter botões</string>
     <string name="title_unlock_fps">Liberar todas as taxas de quadros possíveis</string>
     <string name="category_advanced_settings">Configurações Avançadas</string>
@@ -196,7 +195,6 @@
     <string name="category_ui_settings">Configurações de Interface</string>
     <string name="category_host_settings">Configurações de Host</string>
     <string name="title_checkbox_small_icon_mode">Mostrar ícones menores</string>
-    <string name="title_osc_opacity">Mudar a opacidade dos controles de tela</string>
     <string name="title_video_format">Mudar configurações do HEVC</string>
     <string name="summary_video_format">HEVC reduz os requisitos de largura de banda de vídeo, mas requer um dispositivo mais atual</string>
     <string name="summary_checkbox_disable_warnings">Desativa as mensagens de aviso de conexão na tela durante a transmissão</string>

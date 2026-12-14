@@ -104,7 +104,7 @@
     <string name="title_seekbar_bitrate">Kecepatan bit video</string>
     <string name="summary_seekbar_bitrate">Tingkatkan untuk kualitas gambar yang lebih baik. Kurangi untuk meningkatkan kinerja pada koneksi yang lebih lambat.</string>
     <string name="title_checkbox_flip_face_buttons">Balikkan tombol wajah</string>
-    <string name="summary_checkbox_flip_face_buttons">Mengalihkan tombol wajah A/B dan X/Y untuk gamepad dan kontrol di layar</string>
+    <string name="summary_checkbox_flip_face_buttons">Mengalihkan tombol wajah A/B dan X/Y untuk gamepad</string>
     <string name="resolution_prefix_native_landscape">(Lanskap)</string>
     <string name="resolution_prefix_native_portrait">(Potret)</string>
     <string name="summary_checkbox_enable_audiofx">Mengizinkan efek audio berfungsi saat streaming, tetapi dapat meningkatkan latensi audio</string>
@@ -156,7 +156,6 @@
     <string name="summary_checkbox_usb_bind_all">Gunakan driver USB Moonlight untuk semua gamepad yang didukung, meskipun ada dukungan pengontrol Xbox asli</string>
     <string name="title_checkbox_mouse_nav_buttons">Aktifkan tombol mouse mundur dan maju</string>
     <string name="title_checkbox_absolute_mouse_mode">Mode mouse desktop jarak jauh</string>
-    <string name="title_osc_opacity">Ubah opasitas kontrol di layar</string>
     <string name="category_ui_settings">Pengaturan UI</string>
     <string name="summary_checkbox_enable_pip">Mengizinkan streaming untuk dilihat (tetapi tidak dikontrol) saat melakukan banyak tugas</string>
     <string name="title_language_list">Bahasa</string>
@@ -174,7 +173,6 @@
     <string name="perf_overlay_netlatency">Rata-rata latensi jaringan: %1$d ms (variasi: %2$d ms)</string>
     <string name="perf_overlay_netdrops">Bingkai hilang oleh koneksi jaringan Anda: %1$.2f%%</string>
     <string name="applist_connect_msg">Menghubungkan ke PC…</string>
-    <string name="applist_menu_tv_channel">Tambahkan ke Saluran</string>
     <string name="applist_refresh_error_msg">Gagal mendapatkan daftar aplikasi</string>
     <string name="applist_quit_success">Berhasil keluar</string>
     <string name="addpc_unknown_host">Tidak dapat menyelesaikan alamat PC. Pastikan Anda tidak salah ketik di alamat.</string>

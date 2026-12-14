@@ -128,7 +128,6 @@
     <string name="applist_menu_cancel">Annuler</string>
     <string name="applist_menu_details">Voir les détails</string>
     <string name="applist_menu_scut">Créer un raccourci</string>
-    <string name="applist_menu_tv_channel">Ajouter à la liste de chaînes</string>
     <string name="applist_menu_hide_app">Cacher l\'application</string>
     <string name="applist_refresh_title">Liste des applications</string>
     <string name="applist_refresh_msg">Actualisation des applications…</string>
@@ -204,7 +203,7 @@
     <string name="title_checkbox_mouse_emulation">Émulation de la souris via la manette</string>
     <string name="summary_checkbox_mouse_emulation">Appuyez longuement sur le bouton Start pour basculer la manette en mode souris</string>
     <string name="title_checkbox_flip_face_buttons">Inverser les boutons de façade</string>
-    <string name="summary_checkbox_flip_face_buttons">Échange les boutons A/B et X/Y pour les manettes et les commandes à l\'écran</string>
+    <string name="summary_checkbox_flip_face_buttons">Échange les boutons A/B et X/Y pour les manettes</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Toujours contrôler la souris avec le pavé tactile</string>
     <string name="summary_checkbox_gamepad_touchpad_as_mouse">Force le pavé tactile de la manette à contrôler la souris de l\'hôte, même lors de l\'émulation d\'une manette avec un pavé tactile.</string>
     <string name="title_checkbox_gamepad_motion_sensors">Autoriser l\'utilisation des capteurs de mouvement de la manette</string>
@@ -222,7 +221,6 @@
     <string name="title_checkbox_mouse_nav_buttons">Activer les boutons de navigation arrière et avant de la souris</string>
     <string name="summary_checkbox_mouse_nav_buttons">L\'activation de cette option peut casser le clic droit sur certains appareils bogués</string>
 
-    <string name="title_osc_opacity">Modifier l\'opacité des commandes à l\'écran</string>
 
     <string name="category_ui_settings">Paramètres de l\'interface utilisateur</string>
     <string name="title_checkbox_enable_pip">Activer le mode observateur Picture-in-Picture</string>
@@ -445,10 +443,6 @@
     <string name="mouse_mode_track_pad_gaming">Trackpad (Gaming/Appui long pour faire glisser)</string>
     <string name="mouse_mode_disabled">Désactivé</string>
     <string name="mouse_mode_absolute_touch_swapped">Toucher absolu (clic gauche/droit inversé)</string>
-    <string name="keyboard_layout_set_2">Profil 2</string>
-    <string name="keyboard_layout_set_3">Profil 3</string>
-    <string name="keyboard_layout_set_4">Profil 4</string>
-    <string name="keyboard_layout_set_5">Profil 5</string>
     <string name="toggle_local_mouse_cursor">Basculer le curseur local de la souris (souris physique requise)</string>
     <string name="debug_info_android_version">Version Android :</string>
     <string name="debug_info_api_version">Version API :</string>
