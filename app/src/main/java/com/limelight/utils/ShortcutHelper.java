@@ -100,7 +100,7 @@ public class ShortcutHelper {
         }
     }
 
-    public void createAppViewShortcut(ComputerDetails computer, boolean forceAdd, boolean newlyPaired) {
+    public void createAppViewShortcut(ComputerDetails computer, boolean forceAdd) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             ShortcutInfo sinfo = new ShortcutInfo.Builder(context, computer.uuid)
                     .setIntent(ServerHelper.createPcShortcutIntent(context, computer))
@@ -140,7 +140,7 @@ public class ShortcutHelper {
     }
 
     public void createAppViewShortcutForOnlineHost(ComputerDetails details) {
-        createAppViewShortcut(details, false, false);
+        createAppViewShortcut(details, false);
     }
 
     private String getShortcutIdForGame(ComputerDetails computer, NvApp app) {

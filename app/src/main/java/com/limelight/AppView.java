@@ -93,7 +93,6 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
 
     public final static String NAME_EXTRA = "Name";
     public final static String UUID_EXTRA = "UUID";
-    public final static String NEW_PAIR_EXTRA = "NewPair";
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -117,7 +116,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                     }
 
                     // Add a launcher shortcut for this PC (forced, since this is user interaction)
-                    shortcutHelper.createAppViewShortcut(computer, true, getIntent().getBooleanExtra(NEW_PAIR_EXTRA, false));
+                    shortcutHelper.createAppViewShortcut(computer, true);
                     shortcutHelper.reportComputerShortcutUsed(computer);
 
                     try {
