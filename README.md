@@ -184,8 +184,8 @@ launch.
 
 - Android SDK with NDK 27.0.12077973, JDK 21.
 - `git submodule update --init --recursive`
-- Microphone noise suppression (DeepFilterNet3) needs Rust with the Android targets and cargo-ndk:
-  `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`,
+- Microphone noise suppression (DeepFilterNet3) needs Rust with the Android arm64 target and cargo-ndk:
+  `rustup target add aarch64-linux-android`,
   `cargo install cargo-ndk`.
 - `local.properties`: `sdk.dir=`, and optionally `signing.storeFile`, `signing.storePassword`, `signing.keyAlias`
   for a signed release.

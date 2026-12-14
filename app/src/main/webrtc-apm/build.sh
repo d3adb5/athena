@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cross-compiles webrtc-audio-processing (Meson, with its abseil subproject) for each ABI and
+# Cross-compiles webrtc-audio-processing (Meson, with its abseil subproject) for arm64-v8a (the app's only ABI) and
 # links it with webrtc_apm.cpp into <out>/libs/<abi>/libwebrtcapm.so. Kept out of ndk-build
 # because the library is a Meson project; up-to-date ABIs (<out>/stamps) are skipped.
 #
@@ -20,16 +20,14 @@ fi
 # Host flags (e.g. -march=native) must not reach the cross build
 unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
 
-# 32-bit ABIs need API 24: Meson forces _FILE_OFFSET_BITS=64, and libc++ then needs fseeko
-declare -A API=([arm64-v8a]=21 [armeabi-v7a]=24 [x86]=24 [x86_64]=21)
-declare -A TRIPLE=([arm64-v8a]=aarch64-linux-android [armeabi-v7a]=armv7a-linux-androideabi
-                   [x86]=i686-linux-android [x86_64]=x86_64-linux-android)
-declare -A FAMILY=([arm64-v8a]=aarch64 [armeabi-v7a]=arm [x86]=x86 [x86_64]=x86_64)
+declare -A API=([arm64-v8a]=21)
+declare -A TRIPLE=([arm64-v8a]=aarch64-linux-android)
+declare -A FAMILY=([arm64-v8a]=aarch64)
 
 # An ABI is rebuilt when this script, the wrapper or the library's checkout changed since its last build
 STAMP="$(cat "$0" "$HERE/webrtc_apm.cpp" | sha256sum | cut -d' ' -f1) $(git -C "$WAP" rev-parse HEAD)"
 
-for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+for ABI in "${!API[@]}"; do
     SO="$OUT/libs/$ABI/libwebrtcapm.so"
     if [ -f "$SO" ] && [ "$(cat "$OUT/stamps/$ABI" 2>/dev/null)" = "$STAMP" ]; then
         continue

@@ -40,7 +40,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Cold, the native builds (DeepFilterNet for four ABIs, above all) take a while. They are cached.
+    # Cold, the native builds (DeepFilterNet, above all) take a while. They are cached.
     timeout-minutes: 120
 
     steps:
@@ -90,7 +90,7 @@ jobs:
           pipx install --force "meson==${MESON_VERSION}"
           rustup toolchain install "${RUST_VERSION}" --profile minimal
           rustup default "${RUST_VERSION}"
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          rustup target add aarch64-linux-android
 
       - name: Cache cargo-ndk and Cargo's downloads
         uses: actions/cache@v4
