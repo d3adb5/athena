@@ -384,7 +384,8 @@ public class EditProfileActivity extends AppCompatActivity implements SearchPref
         @Override
         public java.util.Set<String> getStringSet(String key, java.util.Set<String> defValues) {
             Object value = values.get(key);
-            return value instanceof java.util.Set ? (java.util.Set<String>) value : defValues;
+            if (value instanceof java.util.Set) return (java.util.Set<String>) value;
+            return defValues != null ? defValues : new java.util.HashSet<>(); // null crashed MultiSelectListPreference
         }
 
         @Override
