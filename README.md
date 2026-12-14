@@ -38,8 +38,8 @@ From Hestia:
 - Microphone streaming to hosts that support it, the mouse wiggle on connect as a setting.
 - More reliable pairing (no replayed challenges, recovery after a wrong PIN, bounded PIN waits), manual IPv6
   addresses with ports, a direct mDNS fallback when Android's discovery stalls, a fix for late discovery callbacks.
-- S Pen and stylus input, an Android TV layout in the same APK, settings categories that fold and unfold with the
-  D-pad, no global keyboard accessibility service, no phone or storage permissions.
+- S Pen and stylus input, settings categories that fold and unfold with the D-pad, no global keyboard accessibility
+  service, no phone or storage permissions.
 
 Its own:
 
