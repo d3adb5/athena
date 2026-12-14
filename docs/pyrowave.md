@@ -11,7 +11,7 @@ frame recovery. Automatic mode continues to use H.264/HEVC/AV1.
 git submodule update --init --recursive
 export ANDROID_HOME=/path/to/android-sdk
 bash scripts/build-pyrowave-android.sh
-./gradlew :app:assembleNonRoot_gameDebug :app:testNonRoot_gameDebugUnitTest -PhestiaPyrowave=true
+./gradlew :app:assembleDebug :app:testDebugUnitTest -PhestiaPyrowave=true
 ```
 
 The opt-in SDK is pinned to PyroWave d2997ac172bdc00e29c58e3f2938acb7e94580bf

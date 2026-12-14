@@ -3,10 +3,7 @@ Quick-start guide: writing JVM/Robolectric unit tests for this repo
 
 0.  Where tests live  
     • Path: `app/src/test/java/com/limelight/...` (plain JVM tests, *not* instrumented).  
-    • Build task:  
-      – Default flavour: `./gradlew :app:testNonRoot_gameDebugUnitTest`  
-      – Root flavour:   `./gradlew :app:testRootDebugUnitTest`  
-      – All:           `./gradlew :app:testDebugUnitTest`
+    • Build task: `./gradlew :app:testDebugUnitTest`
 
 1.  Dependencies & Gradle switches  
     `app/build.gradle` already contains everything you need:  

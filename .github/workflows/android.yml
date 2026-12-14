@@ -143,7 +143,7 @@ jobs:
         run: bash scripts/build-pyrowave-android.sh
 
       - name: Run the unit tests
-        run: ./gradlew testNonRoot_gameDebugUnitTest -PhestiaPyrowave=true --no-daemon --stacktrace
+        run: ./gradlew testDebugUnitTest -PhestiaPyrowave=true --no-daemon --stacktrace
 
       - name: Prepare the signing key
         env:
@@ -162,13 +162,13 @@ jobs:
       - name: Build the APK
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
-        run: ./gradlew assembleNonRoot_gameRelease -PhestiaPyrowave=true --no-daemon --stacktrace
+        run: ./gradlew assembleRelease -PhestiaPyrowave=true --no-daemon --stacktrace
 
       - name: Name the APK after the version
         id: apk
         run: |
           set -euo pipefail
-          src=app/build/outputs/apk/nonRoot_game/release/app-nonRoot_game-release.apk
+          src=app/build/outputs/apk/release/app-release.apk
           out="athena-${{ steps.version.outputs.name }}.apk"
           cp "$src" "$out"
           sha256sum "$out" | tee "$out.sha256"

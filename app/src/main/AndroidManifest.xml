@@ -91,6 +91,10 @@
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="false"
         android:theme="@style/AppTheme"
+        android:label="@string/app_label"
+        android:isGame="true"
+        android:appCategory="game"
+        tools:targetApi="o"
         >
         <!-- The kinds Athena announces to Retroid Tools (SESSIONS.md) -->
         <meta-data android:name="local.retroid.tools.sessions" android:value="stream" />

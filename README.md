@@ -9,7 +9,7 @@ It keeps the Artemis 20.2.6-era video path. ClassicOldSong's later frame pacing 
 unified decoder latency, strict vsync, MediaTek/Qualcomm low-latency flags) regresses on the Snapdragon 8 Gen 2, so
 none of it is here.
 
-Athena's package is `local.retroid.athena` (`.root` for the root build, `.debug` for debug builds). It installs
+Athena's package is `local.retroid.athena` (`.debug` for debug builds). It installs
 beside Artemis (`com.limelight.noir`), Artemis RP (`local.retroid.artemis`) and Hestia (`com.mroz59.hestia`). Each is
 a separate client to the host, so pair Athena on its own.
 
@@ -189,10 +189,10 @@ launch.
   `cargo install cargo-ndk`.
 - `local.properties`: `sdk.dir=`, and optionally `signing.storeFile`, `signing.storePassword`, `signing.keyAlias`
   for a signed release.
-- `./gradlew assembleNonRoot_gameRelease` → `app/build/outputs/apk/nonRoot_game/release/`
+- `./gradlew assembleRelease` → `app/build/outputs/apk/release/`
 - With PyroWave (arm64 only): `ANDROID_HOME=<sdk> bash scripts/build-pyrowave-android.sh`, then
-  `./gradlew assembleNonRoot_gameRelease -PhestiaPyrowave=true`. Details: [docs/pyrowave.md](docs/pyrowave.md).
-- Unit tests: `./gradlew testNonRoot_gameReleaseUnitTest`
+  `./gradlew assembleRelease -PhestiaPyrowave=true`. Details: [docs/pyrowave.md](docs/pyrowave.md).
+- Unit tests: `./gradlew testDebugUnitTest`
 - Releases: a push to `master` whose Conventional Commits since the last release include a `fix` (patch), `feat`
   (minor) or a breaking change (`feat!`, `BREAKING CHANGE`: major) publishes a signed APK as `vX.Y.Z` at
   [releases/latest](https://github.com/d3adb5/athena/releases/latest) (`scripts/next-version.sh`; the first is 0.1.0).
