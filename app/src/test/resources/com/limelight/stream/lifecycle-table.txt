@@ -387,3 +387,193 @@ surface changed => notify connecting; render target; conn start; pan zoom | -
 permission result =>  | -
 connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
 permission result => service start | connected holds
+
+# Review additions: edges of the same code. The first is a quirk kept as it is (untested on Android 13: an onStart
+# without onResume, e.g. the screen coming on behind the lock screen and going off again).
+## Suspended in front, started and stopped again without a resume: the stream ends
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set interactive false
+surface destroyed => park | connected holds
+stop => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds
+set interactive true
+start =>  | holds
+set interactive false
+stop => close dialogs; mic stop; cancel host pause; latency toast; log "Stream task excluded from recents"; finish | holds
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | holds
+
+## The connection ends after the suspend: no dialog, nothing ends
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set interactive false
+surface destroyed => park | connected holds
+stop => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds
+terminated => controller stop, ungrab | holds
+stage failed =>  | holds
+set interactive true
+start =>  | holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+
+## A late pause timer after a suspend behind another app does nothing
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+set interactive false
+screen off => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
+pause timer =>  | behind holds
+
+## A late pause timer after the host ended the stream behind another app does nothing
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; toast background session ended; log "Stream task excluded from recents"; finish | behind
+pause timer =>  | behind
+
+## Screen off in front in picture-in-picture ends the stream
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set pip true
+set interactive false
+surface destroyed => prepare for stop; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop | -
+stop => close dialogs; mic stop; cancel host pause; latency toast; log "Stream task excluded from recents"; finish | -
+destroy => clear record; service stop; mic stop; mic stop; cancel host pause; release wifi locks | -
+
+## Screen off behind another app on Android 15 ends the stream
+set sdk35 true
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+set interactive false
+screen off => log "Screen off: ending the stream kept in the background"; log "Stream task excluded from recents"; finish | connected behind holds
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; update pip; controller stop; service stop; tell tools; notify stream ended; conn stop; release wifi locks | behind
+
+# Not reachable: PreferenceConfiguration.readPreferences turns suspend and the pause off with the background session
+## Background session off, suspend on: screen off suspends
+set backgroundSession false
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start | connected holds
+set interactive false
+surface destroyed => park | connected holds
+stop => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds
+set interactive true
+start =>  | holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+
+## Background session off, suspend on: Home suspends too (only the background check asks whether the screen is on)
+set backgroundSession false
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start | connected holds
+stop => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds
+surface destroyed => prepare for stop | holds
+start =>  | holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+
+## A connection stage fails on a plain launch
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+stage failed => dialog connection error | -
+terminated => controller stop, ungrab | -
+stop => close dialogs; mic stop; cancel host pause; latency toast; finish | -
+surface destroyed => prepare for stop | -
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | -
+
+## Background setting changed in external display mode
+set externalDisplay true
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start | connected holds
+background setting off =>  | connected holds
+background setting on =>  | connected holds
+
+## Background setting changed before the connection is up
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+background setting off =>  | -
+background setting on =>  | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+
+## Notifications refused at the ask
+set notificationsGranted false
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+permission result =>  | connected holds
+
+## Notifications allowed with the background session off
+set backgroundSession false
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start | connected holds
+permission result =>  | connected holds
+
+## The continued stream is suspended again, then continued again: the old instance
+set networkReadyAtOnce true
+create continuing => curtain continuing; probe host; resume only true; announce starting; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+set interactive false
+surface destroyed => park | connected holds resumeOnly
+stop => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds resumeOnly
+set interactive true
+start =>  | holds resumeOnly
+resume => log "Back to the suspended stream: continuing it"; recreate | holds recreating resumeOnly
+stop =>  | holds recreating resumeOnly
+surface destroyed =>  | holds recreating resumeOnly
+destroy => mic stop; mic stop; cancel host pause; release wifi locks | holds recreating resumeOnly
+
+## Home: the surface goes before the stop
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+surface destroyed => park | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+start => cancel host pause; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+resume => load notice style | connected holds
+surface changed => unpark; pan zoom | connected holds
+
+## Behind twice: the host paused the first time only
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause; log "Background pause: host paused"; audio pause now | connected behind holds
+start => cancel host pause; send host resume; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+resume => load notice style | connected holds
+surface changed => unpark; pan zoom | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+start => cancel host pause; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+resume => load notice style | connected holds
+surface changed => unpark; pan zoom | connected holds
+
+## Another game launched in front
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+other stream launched => log "Another stream was launched: ending this one first"; log "Stream task excluded from recents"; finish | connected holds
+stop => close dialogs; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; latency toast; finish | -
+surface destroyed => prepare for stop | -
+destroy => clear record; service stop; mic stop; mic stop; cancel host pause; relaunch; release wifi locks | -
+
+## Continuing, the network up at once: left before the host answered
+set networkReadyAtOnce true
+create continuing => curtain continuing; probe host; resume only true; announce starting; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+back key => log "Resume: left while waiting for Wi-Fi"; finish | holds waiting resumeOnly
+stop => close dialogs; mic stop; cancel host pause; latency toast; finish | holds waiting resumeOnly
+surface destroyed => prepare for stop | holds waiting resumeOnly
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | holds waiting resumeOnly
+network ready =>  | holds waiting resumeOnly
