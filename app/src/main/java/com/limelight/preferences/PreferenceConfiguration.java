@@ -24,7 +24,6 @@ public class PreferenceConfiguration {
     public enum FormatOption {
         AUTO,
         FORCE_AV1,
-        FORCE_PYROWAVE,
         FORCE_HEVC,
         FORCE_H264,
     };
@@ -612,9 +611,6 @@ public class PreferenceConfiguration {
         String str = prefs.getString(VIDEO_FORMAT_PREF_STRING, DEFAULT_VIDEO_FORMAT);
         if (str.equals("auto")) {
             return FormatOption.AUTO;
-        }
-        else if (str.equals("pyrowave")) {
-            return FormatOption.FORCE_PYROWAVE;
         }
         else if (str.equals("forceav1")) {
             return FormatOption.FORCE_AV1;

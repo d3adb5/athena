@@ -16,11 +16,6 @@ android {
 
     defaultConfig {
         minSdk 21
-        externalNativeBuild {
-            ndkBuild {
-                arguments "HESTIA_PYROWAVE=" + (project.findProperty("hestiaPyrowave") == "true" ? "1" : "0")
-            }
-        }
         targetSdk 34
 
         applicationId "local.retroid.athena"

@@ -129,21 +129,8 @@ jobs:
             app/build/webrtc-apm/stamps
           key: webrtc-apm-${{ steps.native.outputs.webrtc }}-${{ env.MESON_VERSION }}-${{ env.NDK_VERSION }}
 
-      - name: Cache PyroWave
-        id: pyrowave
-        uses: actions/cache@v4
-        with:
-          path: |
-            app/src/main/jni/pyrowave/arm64-v8a
-            app/src/main/assets/third_party
-          key: pyrowave-${{ hashFiles('scripts/build-pyrowave-android.sh') }}-${{ env.NDK_VERSION }}
-
-      - name: Build PyroWave
-        if: steps.pyrowave.outputs.cache-hit != 'true'
-        run: bash scripts/build-pyrowave-android.sh
-
       - name: Run the unit tests
-        run: ./gradlew testDebugUnitTest -PhestiaPyrowave=true --no-daemon --stacktrace
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
       - name: Prepare the signing key
         env:
@@ -162,7 +149,7 @@ jobs:
       - name: Build the APK
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
-        run: ./gradlew assembleRelease -PhestiaPyrowave=true --no-daemon --stacktrace
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK after the version
         id: apk

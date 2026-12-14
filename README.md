@@ -36,7 +36,6 @@ From Hestia:
 - Stream info for a few seconds after connecting: what Ares captures, the encoder, the GPU, size, rate, codec and
   latency.
 - Microphone streaming to hosts that support it, the mouse wiggle on connect as a setting.
-- PyroWave, an optional Vulkan wavelet codec (see below).
 - More reliable pairing (no replayed challenges, recovery after a wrong PIN, bounded PIN waits), manual IPv6
   addresses with ports, a direct mDNS fallback when Android's discovery stalls, a fix for late discovery callbacks.
 - S Pen and stylus input, an Android TV layout in the same APK, settings categories that fold and unfold with the
@@ -137,49 +136,6 @@ Not configurable:
 The stream ports reach moonlight-common-c through `LiSetPortOverrides` (our fork,
 [d3adb5/athena-core](https://github.com/d3adb5/athena-core), branch `athena`).
 
-## PyroWave
-
-PyroWave sends every frame on its own (no motion prediction), with a wavelet transform that encodes and decodes in
-a fraction of a millisecond. The price is size: for the same picture its frames are 4-5 times bigger than HEVC's.
-Whether it lowers latency depends on whether the time saved encoding and decoding beats the extra time the bigger
-frame spends on Wi-Fi.
-
-In short, on the Retroid Pocket 6 over Wi-Fi, PyroWave makes the stream slower, by about 1.5-3 ms per frame. With
-the Wi-Fi receive interrupts moved to the big cores it comes out about even. It does handle packet loss better: a
-lost packet blurs one small block instead of stalling the picture until the stream recovers. It is a clear win only
-on a wired or very fast link.
-
-How we got there (1080p at 120 fps, host RX 7900 GRE, client Snapdragon 8 Gen 2):
-
-Δ = (PyroWave frame − HEVC frame) / Wi-Fi rate − encode saving − decode saving (positive: PyroWave is slower)
-
-| Input | Value | Source |
-|---|---|---|
-| HEVC frame | 0.42 Mbit (50 Mbit/s) | |
-| PyroWave frame | 2.07 Mbit per bit per pixel | 0.8 bpp ≈ its usable floor, 1.5 bpp ≈ artefacts hard to see |
-| RP6 Wi-Fi receive | ~350 Mbit/s; ~700 with RX interrupts on the big cores | measured, single stream, 6 GHz |
-| Encode saving | ~1.05 ms (HEVC ~1.2 ms, PyroWave ~0.15 ms) | measured HEVC; PyroWave's published 0.08-0.13 ms |
-| Decode saving | −1 to +3.5 ms, ~1 ms likely | HEVC measured 2-5 ms; PyroWave on Adreno 740 estimated 1.5-3 ms |
-
-| PyroWave quality | Stream rate | Stock Wi-Fi | RX interrupts on big cores |
-|---|---|---|---|
-| 0.8 bpp | 199 Mbit/s | +1.5 ms (−1.0 to +3.5) | −0.3 ms (−2.8 to +1.7) |
-| 1.0 bpp | 249 Mbit/s | +2.7 ms (+0.2 to +4.7) | +0.3 ms (−2.2 to +2.3) |
-| 1.5 bpp | 373 Mbit/s | doesn't fit | +1.8 ms (−0.7 to +3.8) |
-
-Break-even is 0.55 bpp (137 Mbit/s) on stock Wi-Fi and 0.89 bpp (222 Mbit/s) with the interrupt fix. At 1 bpp the
-stream keeps the stock link 71% busy, so Wi-Fi retries spill into the next frame as jitter. At a handheld's
-viewing distance (the RP6's 6.9 cm tall panel at ~30 cm), ~0.8 bpp should already look clean.
-
-What is not measured yet: PyroWave's decode time on the Adreno 740. Athena's PyroWave decoder copies each frame from
-Vulkan to the CPU and uploads it to OpenGL ES (no zero-copy yet), and that cost decides the result. To measure it,
-stream the same game at 1080p120 with HEVC and with PyroWave and compare the decode time in the performance overlay,
-then put it in the formula.
-
-To use PyroWave: build Athena with it (below), run an Ares built with PyroWave and `pyrowave = enabled`, turn HDR
-off, and pick "PyroWave (Experimental, SDR LAN)" as the video codec. A host that doesn't offer it is refused before
-launch.
-
 ## Building
 
 - Android SDK with NDK 27.0.12077973, JDK 21.
@@ -190,8 +146,6 @@ launch.
 - `local.properties`: `sdk.dir=`, and optionally `signing.storeFile`, `signing.storePassword`, `signing.keyAlias`
   for a signed release.
 - `./gradlew assembleRelease` → `app/build/outputs/apk/release/`
-- With PyroWave (arm64 only): `ANDROID_HOME=<sdk> bash scripts/build-pyrowave-android.sh`, then
-  `./gradlew assembleRelease -PhestiaPyrowave=true`. Details: [docs/pyrowave.md](docs/pyrowave.md).
 - Unit tests: `./gradlew testDebugUnitTest`
 - Releases: a push to `master` whose Conventional Commits since the last release include a `fix` (patch), `feat`
   (minor) or a breaking change (`feat!`, `BREAKING CHANGE`: major) publishes a signed APK as `vX.Y.Z` at
@@ -203,6 +157,5 @@ launch.
 
 Athena builds on [Moonlight](https://github.com/moonlight-stream/moonlight-android) (Cameron Gutman, Diego
 Waxemberg, Aaron Neyer, Andrew Hennessy, started at Case Western and MHacks),
-[Artemis](https://github.com/ClassicOldSong/moonlight-android) by ClassicOldSong,
-[Hestia](https://github.com/MrOz59/hestia-android) by MrOz59 and [PyroWave](https://github.com/Themaister/pyrowave) by
-Hans-Kristian Arntzen.
+[Artemis](https://github.com/ClassicOldSong/moonlight-android) by ClassicOldSong and
+[Hestia](https://github.com/MrOz59/hestia-android) by MrOz59.
