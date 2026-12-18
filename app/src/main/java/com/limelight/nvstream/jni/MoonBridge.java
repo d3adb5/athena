@@ -432,6 +432,9 @@ public class MoonBridge {
     // Ares' stream pause: the host's version (0: none), valid once connected
     public static native int getHostStreamPauseVersion();
 
+    // Ares' stream curtain as the host last told it: see stream/LaunchCurtain
+    public static native int getHostStreamCurtain();
+
     // Pause (true) or resume the host's video and audio; 0 sent, -1 not sent, -2 the host lacks it
     public static native int setStreamPaused(boolean paused, int keepaliveSec);
 

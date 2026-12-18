@@ -66,6 +66,7 @@ import com.limelight.sessions.StreamSession;
 import com.limelight.ui.StreamNotice;
 import local.retroid.client.SessionAnnouncer;
 import local.retroid.client.protocol.NoticeStyle;
+import com.limelight.stream.LaunchCurtain;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.suspend.HostProbe;
 import com.limelight.suspend.NetworkWait;
@@ -200,12 +201,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_QUIET_LAUNCH = "QuietLaunch";
     // Brings a running stream to the front (StreamSessionService's notification); carries no stream
     public static final String EXTRA_RETURN_TO_STREAM = "ReturnToStream";
-    // A host that hides Steam sends a blank picture (a few hundred bytes a frame) until the game's window is up.
-    private static final int LAUNCH_PICTURE_BYTES = 6000;
-    private static final long LAUNCH_CURTAIN_MAX_MS = 45000;
     private boolean quietLaunch;
 
-    // Runs on any thread; the launch screen goes once a real picture came, the stream failed, or after a while.
+    // Runs on any thread; the launch screen goes once the picture is the game's (stream/LaunchCurtain), the stream
+    // failed, or after a while.
     private void liftLaunchCurtain() {
         runOnUiThread(() -> {
             View curtain = findViewById(R.id.launchCurtain);
@@ -4192,8 +4191,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     return;
                 }
                 if (quietLaunch) {
-                    decoderRenderer.whenPictureArrives(LAUNCH_PICTURE_BYTES, Game.this::liftLaunchCurtain);
-                    new Handler(Looper.getMainLooper()).postDelayed(Game.this::liftLaunchCurtain, LAUNCH_CURTAIN_MAX_MS);
+                    LaunchCurtain launchCurtain = new LaunchCurtain();
+                    decoderRenderer.whenPictureArrives(
+                            bytes -> launchCurtain.frame(MoonBridge.getHostStreamCurtain(), bytes, SystemClock.uptimeMillis()),
+                            Game.this::liftLaunchCurtain);
+                    // No frame at all for that long: not left behind the screen
+                    new Handler(Looper.getMainLooper()).postDelayed(Game.this::liftLaunchCurtain, LaunchCurtain.MAX_MS);
                 }
 
                 lifecycle.connectionStarted();

@@ -217,6 +217,12 @@ Java_com_limelight_nvstream_jni_MoonBridge_getHostStreamPauseVersion(JNIEnv *env
     return (jint) LiGetHostStreamPauseVersion();
 }
 
+// Ares' stream curtain (athena-core): state in the low byte (0 none, 1 held back, 2 shown), time limit in s above
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getHostStreamCurtain(JNIEnv *env, jclass clazz) {
+    return (jint) LiGetHostStreamCurtain();
+}
+
 // 0 sent, -1 not sent, -2 the host lacks it
 JNIEXPORT jint JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_setStreamPaused(JNIEnv *env, jclass clazz, jboolean paused,

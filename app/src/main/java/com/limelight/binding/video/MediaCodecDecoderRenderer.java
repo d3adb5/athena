@@ -124,12 +124,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private volatile long keepFramesPeriodNs;
     private long keepFramesLeadNs = -1;
     private final KeepPacer keepPacer = new KeepPacer();
+    /** Asked for each frame as it arrives, with its size. */
+    public interface PictureTest {
+        boolean passes(int bytes);
+    }
     private volatile Runnable pictureListener;
-    private volatile int pictureListenerBytes;
+    private volatile PictureTest pictureTest;
 
-    /** Runs {@code listener} once, on the decoder's thread, when a frame of at least {@code bytes} arrives. */
-    public void whenPictureArrives(int bytes, Runnable listener) {
-        pictureListenerBytes = bytes;
+    /** Runs {@code listener} once, on the decoder's thread, when a frame arrives that passes {@code test}. */
+    public void whenPictureArrives(PictureTest test, Runnable listener) {
+        pictureTest = test;
         pictureListener = listener;
     }
     // The low-latency keys of the format the decoder accepted, for the log and the detailed overlay.
@@ -1539,7 +1543,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
 
         Runnable arrived = pictureListener;
-        if (arrived != null && decodeUnitType == MoonBridge.BUFFER_TYPE_PICDATA && decodeUnitLength >= pictureListenerBytes) {
+        if (arrived != null && decodeUnitType == MoonBridge.BUFFER_TYPE_PICDATA && pictureTest.passes(decodeUnitLength)) {
             pictureListener = null;
             arrived.run();
         }
