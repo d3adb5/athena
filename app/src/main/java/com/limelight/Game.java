@@ -17,6 +17,7 @@ import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.hestia.PenInputRouting;
+import com.limelight.hestia.AresHost;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.touch.AbsoluteTouchContext;
@@ -334,6 +335,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private NvHTTP httpConn;
     private StreamHost streamHost;
+    private AresHost aresHost;
 
     public interface GameMenuCallbacks {
         void showMenu(GameInputDevice devic);
@@ -438,7 +440,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
-        microphone = new StreamMicrophone(this, prefConfig, microphoneStream);
+        aresHost = new AresHost(getIntent().getBooleanExtra(EXTRA_HESTIA_KNOWN, false));
+        microphone = new StreamMicrophone(this, prefConfig, microphoneStream, aresHost);
         microphone.listen();
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
@@ -870,7 +873,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
 
-        streamHost = new StreamHost(this, httpConn, config, prefConfig, decoderRenderer, rootView, appId);
+        streamHost = new StreamHost(this, httpConn, aresHost, config, prefConfig, decoderRenderer, rootView, appId);
         streamHost.setSession(displayWidth, displayHeight, Math.round(prefConfig.fps), Math.round(displayRefreshRate),
                 isMetered ? prefConfig.meteredBitrate : prefConfig.bitrate, willStreamHdr);
 

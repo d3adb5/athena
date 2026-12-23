@@ -74,8 +74,8 @@ Its own:
   running games (Cocoon) see the game as still running and resume it. Meanwhile the stream is listed in recents
   (a game launched from a shortcut is otherwise hidden there, and Android drops hidden tasks behind Home as soon as
   another app opens, which ended the stream); closing it there ends the stream. Launching the same game again comes back to
-  the session; launching another one ends it first. The host keeps sending video meanwhile (the protocol has no
-  pause), so the full bitrate keeps flowing over Wi-Fi.
+  the session; launching another one ends it first. The host keeps sending video meanwhile, so the full bitrate
+  keeps flowing over Wi-Fi, until the stream pause below (Ares only).
 - Suspend at screen off (Settings, "Continue the stream after the screen was off", on by default with the background
   session): the screen turning off disconnects without quitting, so the game keeps running on the host and the device
   sleeps fully (Wi-Fi locks released, no wake lock). Game and its task stay, the notification says "Suspended"

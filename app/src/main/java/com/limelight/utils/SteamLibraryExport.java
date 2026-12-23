@@ -15,8 +15,22 @@ import java.util.Set;
  */
 public final class SteamLibraryExport {
     public static final String EXTENSION = ".art";
+    private static final String HEADER = "# Athena: a Steam game through Ares\n";
+
+    /** Ares' "terminate" entry: listed only while it hides every app but the running one (its input-only mode). */
+    private static final String TERMINATE_UUID = "E16CBE1B-295D-4632-9A76-EC4180C857D3";
 
     private SteamLibraryExport() {}
+
+    /** Whether the host held apps back from this list: the games it lacks may still be installed. */
+    static boolean isPartial(List<NvApp> apps) {
+        for (NvApp app : apps) {
+            if (TERMINATE_UUID.equalsIgnoreCase(app.getAppUUID())) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** File name -> contents, one per Steam library game, in the app list's order. */
     public static Map<String, String> files(String hostUuid, String hostName, List<NvApp> apps) {
@@ -35,6 +49,11 @@ public final class SteamLibraryExport {
             files.put(name, contents(hostUuid, hostName, app));
         }
         return files;
+    }
+
+    /** Whether this export made a file of these contents (empty: its write was cut short). */
+    static boolean isExported(String contents) {
+        return contents != null && (contents.isEmpty() || contents.startsWith(HEADER));
     }
 
     /** The file the folder holds for the app {@code appUuid}, or null (not a Steam library game). */
@@ -56,7 +75,7 @@ public final class SteamLibraryExport {
      * game: its shortcut id would fetch some other app's artwork, so launchers scrape it by name.
      */
     static String contents(String hostUuid, String hostName, NvApp app) {
-        return "# Athena: a Steam game through Ares\n" +
+        return HEADER +
                 (app.isSteamShortcut() ? "" : "[steamappid] " + app.getSteamAppId() + "\n") +
                 "[host_uuid] " + hostUuid + "\n" +
                 "[host_name] " + oneLine(hostName) + "\n" +

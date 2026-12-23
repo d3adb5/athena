@@ -5,6 +5,7 @@ import android.content.Context;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
+import com.limelight.hestia.AresHost;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -31,16 +32,18 @@ public final class StreamMicrophone {
     private final Context context;
     private final PreferenceConfiguration prefConfig;
     private final Stream stream;
+    private final AresHost aresHost;
     private MicrophoneCaptureManager microphoneCaptureManager;
     // The microphone setting changed outside the settings (the menu, Retroid Tools): applied at once.
     private final MicSetting.Listener micListener = this::applyMicrophoneSetting;
     // Device, echo, noise, boost changed (Retroid Tools' panel, the settings): a running capture restarts.
     private final MicSetting.CaptureListener captureListener = this::applyCaptureSettings;
 
-    public StreamMicrophone(Context context, PreferenceConfiguration prefConfig, Stream stream) {
+    public StreamMicrophone(Context context, PreferenceConfiguration prefConfig, Stream stream, AresHost aresHost) {
         this.context = context;
         this.prefConfig = prefConfig;
         this.stream = stream;
+        this.aresHost = aresHost;
     }
 
     public void listen() {
@@ -89,6 +92,7 @@ public final class StreamMicrophone {
             return; // connecting or leaving the background starts it
         }
         if (on) {
+            aresHost.micTurnedOn();
             startMicrophoneCapture();
         } else {
             stopMicrophoneCapture();
@@ -144,7 +148,9 @@ public final class StreamMicrophone {
 
         if (!MoonBridge.isMicrophoneStreamActive()) {
             LimeLog.info("Host did not negotiate microphone streaming");
-            stream.displayTransientMessage(context.getString(R.string.microphone_host_not_negotiated));
+            if (aresHost.sayMicMissing()) {
+                stream.displayTransientMessage(context.getString(R.string.microphone_host_not_negotiated));
+            }
             return;
         }
 

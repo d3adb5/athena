@@ -1,6 +1,7 @@
 package com.limelight.hestia;
 
 import static com.limelight.Game.EXTRA_HESTIA_KNOWN;
+import static com.limelight.Game.EXTRA_PC_UUID;
 
 import android.view.Gravity;
 import android.view.ViewParent;
@@ -27,6 +28,7 @@ public final class StreamHost {
 
     private final Game game;
     private final NvHTTP httpConn;
+    private final AresHost aresHost;
     private final StreamConfiguration streamConfig;
     private final PreferenceConfiguration prefConfig;
     private final MediaCodecDecoderRenderer decoderRenderer;
@@ -38,10 +40,12 @@ public final class StreamHost {
     private boolean hestiaPrepareHdr;
 
     /** @param httpConn null when the launch carried no certificate: nothing is asked then */
-    public StreamHost(Game game, NvHTTP httpConn, StreamConfiguration streamConfig, PreferenceConfiguration prefConfig,
-            MediaCodecDecoderRenderer decoderRenderer, ViewParent rootView, int appId) {
+    public StreamHost(Game game, NvHTTP httpConn, AresHost aresHost, StreamConfiguration streamConfig,
+            PreferenceConfiguration prefConfig, MediaCodecDecoderRenderer decoderRenderer, ViewParent rootView,
+            int appId) {
         this.game = game;
         this.httpConn = httpConn;
+        this.aresHost = aresHost;
         this.streamConfig = streamConfig;
         this.prefConfig = prefConfig;
         this.decoderRenderer = decoderRenderer;
@@ -85,7 +89,8 @@ public final class StreamHost {
      */
     private String prepareHestiaSession(int width, int height, int fps, int bitrateKbps,
             boolean hdr, int refreshRate) throws java.io.IOException {
-        HestiaCapabilities caps = httpConn.getHestiaCapabilities();
+        HestiaCapabilities caps = aresHost.capabilities(httpConn);
+        AresHost.remember(game, game.getIntent().getStringExtra(EXTRA_PC_UUID), caps.isHermes());
         if (caps.isIncompatibleHermes()) {
             LimeLog.warning("Hermes protocol is incompatible; using GameStream launch");
             return game.getString(R.string.hestia_prepare_incompatible);
@@ -151,7 +156,7 @@ public final class StreamHost {
         new Thread(() -> {
             HestiaStreamInfo info;
             try {
-                info = http.getHestiaStreamInfo();
+                info = aresHost.streamInfo(http);
             } catch (Exception e) {
                 LimeLog.info("Hermes stream info unavailable: " + e.getMessage());
                 return;

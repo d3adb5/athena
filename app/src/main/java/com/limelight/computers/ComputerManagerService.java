@@ -16,6 +16,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import com.limelight.LimeLog;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.discovery.DiscoveryService;
+import com.limelight.hestia.AresHost;
 import com.limelight.hestia.HestiaHostStatus;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.http.ComputerDetails;
@@ -255,6 +256,9 @@ public class ComputerManagerService extends Service {
             return;
         }
         computer.hestiaStatus = status;
+        if (status.isHermes()) {
+            AresHost.remember(this, computer.uuid, true);
+        }
         if (!status.equals(previous)) {
             LimeLog.info("Hestia status for " + computer.name + ": " + status);
             if (listener != null) {
