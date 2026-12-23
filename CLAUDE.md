@@ -21,13 +21,13 @@ commit messages.
 ## Unit tests
 
 - JUnit and Robolectric in `app/src/test/java/com/limelight`; there are no instrumented tests.
-- Robolectric tests use `@Config(sdk = {33})`. Shadows in `app/src/test/java/com/limelight/shadows`:
+- Robolectric tests use `@Config(sdk = {33})` (the mDNS one 34 and 36). Shadows in `app/src/test/java/com/limelight/shadows`:
   `ShadowMoonBridge` (needed by anything that would load the native library, e.g. `PreferenceConfiguration` or
   `ShortcutTrampoline`), `ShadowGameManager`, `ShadowBackdropFrameRenderer`.
 - Goldens (what Athena sends to Retroid Tools): `app/src/test/resources/golden`; `GOLDEN_UPDATE=1` rewrites them.
   Review the diff: it is the wire changing.
 - `app/src/test/resources/com/limelight/stream/lifecycle-table.txt` pins every stream life cycle transition for both
-  adapters (`LifecycleGame`, `LegacyGame`); a failing run writes what it got to `app/build/lifecycle-table.*.txt`.
+  adapters (`LifecycleGame`, `LegacyGame`); each run writes what it got to `app/build/lifecycle-table.*.txt`.
 
 ## Upstream
 
