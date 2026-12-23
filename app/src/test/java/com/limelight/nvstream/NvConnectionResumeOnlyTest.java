@@ -100,8 +100,12 @@ public class NvConnectionResumeOnlyTest {
                 asked.add(path);
                 switch (path) {
                     case "/serverinfo": return ok(serverInfo);
-                    case "/resume": return resumeCode == 200 ? ok(root("<resume>1</resume>"))
-                            : new MockResponse().setResponseCode(resumeCode);
+                    case "/resume":
+                        if (resumeCode == 503) {
+                            serverInfo = info(0, ""); // the code alone no longer says gone: the host is asked again
+                        }
+                        return resumeCode == 200 ? ok(root("<resume>1</resume>"))
+                                : new MockResponse().setResponseCode(resumeCode);
                     case "/launch": return ok(root("<gamesession>1</gamesession>"));
                     case "/cancel":
                         serverInfo = info(0, "");
@@ -140,7 +144,7 @@ public class NvConnectionResumeOnlyTest {
     public void aGameGoneAtTheResumeIsNotLaunched() throws Exception {
         resumeCode = 503;
         connectRefused(info(APP, APP_UUID), R.string.suspend_game_gone);
-        assertEquals(Arrays.asList("/serverinfo", "/resume"), asked);
+        assertEquals(Arrays.asList("/serverinfo", "/resume", "/serverinfo"), asked);
     }
 
     @Test

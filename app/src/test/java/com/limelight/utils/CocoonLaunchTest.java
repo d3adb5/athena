@@ -91,6 +91,11 @@ public class CocoonLaunchTest {
             }
 
             @Override
+            public boolean shows(String pcUuid, String appUuid, int appId) {
+                return false;
+            }
+
+            @Override
             public void disconnect() {}
         };
         String game = "com.limelight.Game";
