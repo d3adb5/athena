@@ -86,9 +86,9 @@ Its own:
   the resume is up leaves the stream suspended as it was, and the next return continues it. Not in PiP, on an
   external display or on Android 15+ (untested there): the stream ends as before. Retroid Tools' session is
   announced as `suspended` from the suspend until the resume is connected.
-- Reconnect after a lost connection (Settings, on by default): an unexpected end (not the host's own, protected
-  content or a frame conversion error) shows the launch curtain while Athena tries the host's port, then resumes only,
-  as above. "Stop trying to reconnect after" (10 s default, 15 s, 30 s) counts from the loss until the host answers;
+- Reconnect after a lost connection (Settings, on by default): an unexpected end of a stream that showed a
+  picture (not the host's own, nor a frame conversion error) shows the launch curtain while Athena tries the host's
+  port, then resumes only, as above. "Stop trying to reconnect after" (10 s default, 15 s, 30 s) counts from the loss until the host answers;
   the resume then takes the time it needs. No answer, or a third loss within a minute (`suspend/Reconnect`): the
   connection error dialog as before. Behind another app, or as the screen goes off with suspend on, the stream is
   suspended and continues at the return. Not in PiP or on an external display.

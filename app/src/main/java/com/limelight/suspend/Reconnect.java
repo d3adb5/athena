@@ -31,9 +31,13 @@ public final class Reconnect {
     private final ArrayDeque<Long> attempts = new ArrayDeque<>();
     private Attempt pending;
 
-    /** Not when the host ended the stream, nor for an error that a new connection only repeats. */
+    /** Not when the host ended the stream, for a stream that never showed a frame (blocked ports, a host that can't
+     *  encode: the dialog says which), nor for an error that a new connection only repeats. */
     public static boolean worthIt(int errorCode) {
         return errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION
+                && errorCode != MoonBridge.ML_ERROR_NO_VIDEO_TRAFFIC
+                && errorCode != MoonBridge.ML_ERROR_NO_VIDEO_FRAME
+                && errorCode != MoonBridge.ML_ERROR_UNEXPECTED_EARLY_TERMINATION
                 && errorCode != MoonBridge.ML_ERROR_PROTECTED_CONTENT
                 && errorCode != MoonBridge.ML_ERROR_FRAME_CONVERSION;
     }

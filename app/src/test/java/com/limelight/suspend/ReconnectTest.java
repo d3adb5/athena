@@ -12,7 +12,9 @@ public class ReconnectTest {
     public void onlyALostConnectionIsWorthIt() {
         assertTrue(Reconnect.worthIt(-1));
         assertTrue(Reconnect.worthIt(110)); // ETIMEDOUT
-        assertTrue(Reconnect.worthIt(-100)); // no video traffic
+        assertFalse(Reconnect.worthIt(-100)); // no video traffic: never showed a frame
+        assertFalse(Reconnect.worthIt(-101)); // no video frame
+        assertFalse(Reconnect.worthIt(-102)); // ended by the host before a frame
         assertFalse(Reconnect.worthIt(0)); // graceful
         assertFalse(Reconnect.worthIt(-103)); // protected content
         assertFalse(Reconnect.worthIt(-104)); // frame conversion

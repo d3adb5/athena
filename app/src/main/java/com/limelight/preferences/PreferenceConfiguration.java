@@ -713,7 +713,7 @@ public class PreferenceConfiguration {
                 Build.FINGERPRINT.contains("PPR1.180610.011/4079208_2235.1395");
     }
 
-    /** The setting's seconds (0 off); anything unreadable is the default, 30 s. */
+    /** The setting's seconds; anything unreadable or not positive is the default, 10 s. */
     static int reconnectLimit(String value) {
         try {
             int sec = Integer.parseInt(value);
@@ -723,6 +723,7 @@ public class PreferenceConfiguration {
         }
     }
 
+    /** The setting's seconds (0 off); anything unreadable is the default, 30 s. */
     static int backgroundPause(String value) {
         try {
             return Math.max(0, Integer.parseInt(value));
