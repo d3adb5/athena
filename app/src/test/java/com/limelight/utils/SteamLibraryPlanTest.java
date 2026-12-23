@@ -137,6 +137,16 @@ public class SteamLibraryPlanTest {
     }
 
     @Test
+    public void aCachedListLeavesItsLostGamesToTheNextFetch() throws Exception {
+        sync(files(PORTAL, HADES));
+        sync(files(PORTAL), NONE, true);
+        assertNull("the same list, fetched, must still be looked at", state.signature);
+        sync(files(PORTAL));
+        assertEquals(1, sync(files(PORTAL)).deletes.size());
+        assertNotNull(state.signature);
+    }
+
+    @Test
     public void aFailedCreateIsRetried() throws Exception {
         sync(files(PORTAL, HADES), names("Hades.art"), false);
         assertNull(state.signature);

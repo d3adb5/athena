@@ -41,6 +41,8 @@ final class SteamLibraryPlan {
     private final boolean noGames;
     private final Set<String> kept = new LinkedHashSet<>();
     private final Set<String> missing = new LinkedHashSet<>();
+    /** A file the list lacks was kept unjudged: the same list, fetched anew, has to be looked at. */
+    private boolean unjudged;
 
     /**
      * @param files    the new list's files (SteamLibraryExport.files)
@@ -78,6 +80,7 @@ final class SteamLibraryPlan {
                 continue;
             }
             if (cached) {
+                unjudged = true;
                 kept.add(old);
                 if (previous.missing.contains(old)) {
                     missing.add(old);
@@ -114,7 +117,7 @@ final class SteamLibraryPlan {
                 gone.add(name);
             }
         }
-        return new State(failed.isEmpty() && gone.isEmpty() ? signature : null, made, gone);
+        return new State(failed.isEmpty() && gone.isEmpty() && !unjudged ? signature : null, made, gone);
     }
 
     /** The folder's name for {@code name}: Android's shared storage ignores case, so a retitled game keeps its file. */
