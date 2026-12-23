@@ -53,6 +53,8 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+          # A pull request's build must not find the workflow's token in .git/config; the release steps pass their own.
+          persist-credentials: false
 
       - name: Work out the version
         if: env.ON_MASTER == 'true'
