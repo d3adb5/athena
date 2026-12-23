@@ -1,5 +1,7 @@
 package com.limelight.stream;
 
+import com.limelight.suspend.OldCard;
+
 import java.util.List;
 
 /**
@@ -104,7 +106,16 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void create(boolean restoredRecord) {
-        lifecycle = new StreamLifecycle(conditions, restoredRecord);
+        create(restoredRecord ? StreamLifecycle.Start.SUSPENDED : StreamLifecycle.Start.FRESH);
+    }
+
+    @Override
+    void createFromCard(boolean restored, int intentFlags, int appId) {
+        create(OldCard.start(restored, intentFlags, appId, false));
+    }
+
+    private void create(StreamLifecycle.Start start) {
+        lifecycle = new StreamLifecycle(conditions, start);
         if (lifecycle.resumeOnly()) {
             did("curtain continuing");
             waitForNetwork();

@@ -50,6 +50,9 @@ abstract class LifecycleHarness {
     // Game's entry points
     abstract void create(boolean resumeOnly);
 
+    /** onCreate from the stream's card in recents, without a record of a suspended stream. */
+    abstract void createFromCard(boolean restored, int intentFlags, int appId);
+
     abstract void surfaceChanged();
 
     abstract void surfaceDestroyed();

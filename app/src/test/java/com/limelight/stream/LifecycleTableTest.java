@@ -22,6 +22,7 @@ import java.util.function.Supplier;
  * whose title ends in [legacy] or [lifecycle] runs against that adapter only: a behaviour changed since 8d19d962f.
  */
 public class LifecycleTableTest {
+    private static final int FROM_HISTORY = android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY;
     private static final String TABLE = "lifecycle-table.txt";
 
     @Test
@@ -93,6 +94,8 @@ public class LifecycleTableTest {
         switch (step) {
             case "create": g.create(false); break;
             case "create continuing": g.create(true); break;
+            case "create from card, restored": g.createFromCard(true, 0, 7); break;
+            case "create from card, no state": g.createFromCard(false, FROM_HISTORY, 7); break;
             case "surface changed": g.surfaceChanged(); break;
             case "surface destroyed": g.surfaceDestroyed(); break;
             case "network ready": g.networkReady(); break;

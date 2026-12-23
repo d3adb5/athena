@@ -71,6 +71,7 @@ import com.limelight.stream.StreamLifecycle;
 import com.limelight.stream.WifiLocks;
 import com.limelight.suspend.HostProbe;
 import com.limelight.suspend.NetworkWait;
+import com.limelight.suspend.OldCard;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
 
@@ -398,7 +399,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         super.onCreate(savedInstanceState);
 
         // Before `instance`: whoever finds this Game through it may ask holdsStream() (CocoonLaunch)
-        lifecycle = new StreamLifecycle(lifecycleConditions, continuesSuspended(savedInstanceState != null));
+        lifecycle = new StreamLifecycle(lifecycleConditions, startedFrom(savedInstanceState != null));
         instance = this;
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
@@ -1878,23 +1879,33 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
-    // A recreate() or a restore after process death of the suspended stream's Game, in this boot: resume only.
-    // A fresh launch (no saved state) replaces the record.
-    private boolean continuesSuspended(boolean restored) {
-        SuspendedStream record = SuspendedStream.load(this);
-        if (record == null) {
-            return false;
-        }
+    // Resume only for a recreate() or a restore of the suspended stream's Game in this boot, and for an old card in
+    // recents. A record that isn't continued is replaced.
+    private StreamLifecycle.Start startedFrom(boolean restored) {
         Intent i = getIntent();
-        if (restored && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID),
-                i.getIntExtra(EXTRA_APP_ID, 0))) {
+        int id = i.getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID);
+        SuspendedStream record = SuspendedStream.load(this);
+        boolean suspended = record != null
+                && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID), id);
+        StreamLifecycle.Start start = OldCard.start(restored, i.getFlags(), id, suspended);
+        resumeName = i.getStringExtra(EXTRA_APP_NAME);
+        if (start == StreamLifecycle.Start.SUSPENDED) {
+            if (resumeName == null) {
+                resumeName = record.appName;
+            }
             LimeLog.info("Continuing the suspended stream of " + record.appName);
-            String name = i.getStringExtra(EXTRA_APP_NAME);
-            resumeName = name != null ? name : record.appName != null ? record.appName : "";
-            return true;
+        } else {
+            if (record != null) {
+                SuspendedStream.clear(this);
+            }
+            if (start == StreamLifecycle.Start.OLD_CARD) {
+                LimeLog.info("Opened from an old card in recents: resuming " + resumeName + " only if it still runs");
+            }
         }
-        SuspendedStream.clear(this);
-        return false;
+        if (resumeName == null) {
+            resumeName = "";
+        }
+        return start;
     }
 
     private void waitForNetwork() {

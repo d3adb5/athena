@@ -86,6 +86,9 @@ Its own:
   the resume is up leaves the stream suspended as it was, and the next return continues it. Not in PiP, on an
   external display or on Android 15+ (untested there): the stream ends as before. Retroid Tools' session is
   announced as `suspended` from the suspend until the resume is connected.
+- A stream's card in recents that outlived its process (Android restores Game, or starts it over from recents) only
+  resumes what the host still runs (`suspend/OldCard`): it never launches the game or quits another one. Leaving
+  before that resume is up ends it, unless the stream was suspended.
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
   (`utils/RunningGameReminder`). From a shortcut, Continue goes through Cocoon Imago when it has the patch "Launch a game for another

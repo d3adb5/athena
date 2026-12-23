@@ -12,9 +12,9 @@ public final class StreamLifecycle {
     public enum State {
         /** Before the connection is up (or left before it came up). */
         CONNECTING,
-        /** Continuing a suspended stream: until a network and the host answer (B leaves). */
+        /** Resume only (a suspended stream, an old card): until a network and the host answer (B leaves). */
         WAITING_NETWORK,
-        /** Continuing a suspended stream: connecting, resume only. */
+        /** Resume only: connecting. */
         RESUMING,
         /** Connected, in front. */
         STREAMING,
@@ -29,6 +29,16 @@ public final class StreamLifecycle {
         RECREATING,
         /** Disconnected for good; the activity is finishing or shows why. */
         ENDED
+    }
+
+    /** How a Game came to be (OldCard). */
+    public enum Start {
+        /** The game was asked for: launch it, or resume it if it runs. */
+        FRESH,
+        /** From an old card in recents: resume its game only. Nothing was suspended: leaving before that ends it. */
+        OLD_CARD,
+        /** Continues a suspended stream (SuspendedStream matched): resume its game only. */
+        SUSPENDED
     }
 
     // DISCONNECT_KEEPING_GAME calls back stopConnection(true)
@@ -115,7 +125,7 @@ public final class StreamLifecycle {
     private static final List<Effect> CONTINUE = Collections.singletonList(Effect.CONTINUE);
 
     private final Conditions conditions;
-    private final boolean resumeOnly;
+    private final Start start;
     private volatile State state;
     // Another app is in front; outlives the connection into SUSPENDED and ENDED
     private boolean behind;
@@ -124,19 +134,19 @@ public final class StreamLifecycle {
     // HOST_PAUSED: REST_WIFI went out (the setting may change before the return)
     private boolean wifiRests;
 
-    /** @param resumeOnly continues a suspended stream (SuspendedStream matched): resume its game only */
-    public StreamLifecycle(Conditions conditions, boolean resumeOnly) {
+    public StreamLifecycle(Conditions conditions, Start start) {
         this.conditions = conditions;
-        this.resumeOnly = resumeOnly;
-        state = resumeOnly ? State.WAITING_NETWORK : State.CONNECTING;
+        this.start = start;
+        state = resumeOnly() ? State.WAITING_NETWORK : State.CONNECTING;
     }
 
     public State state() {
         return state;
     }
 
+    /** The connection may only resume the game: never launch it, never quit another. */
     public boolean resumeOnly() {
-        return resumeOnly;
+        return start != Start.FRESH;
     }
 
     public boolean connected() {
@@ -163,9 +173,9 @@ public final class StreamLifecycle {
         return now == State.SUSPENDED || now == State.RECREATING;
     }
 
-    /** Connected or suspended, or continuing a suspended stream: the task must stay. */
+    /** Connected or suspended, or started to resume one: the task must stay. */
     public boolean holdsStream() {
-        return connected() || state == State.SUSPENDED || resumeOnly;
+        return connected() || state == State.SUSPENDED || resumeOnly();
     }
 
     /** The surface goes: park the decoder (the session goes on) instead of stopping. */
@@ -249,7 +259,7 @@ public final class StreamLifecycle {
             if (state == State.SUSPENDED) {
                 return NONE; // started and stopped without a resume: still waiting for the return
             }
-            if (state == State.WAITING_NETWORK || state == State.RESUMING) {
+            if (start == Start.SUSPENDED && (state == State.WAITING_NETWORK || state == State.RESUMING)) {
                 return holdSuspended();
             }
         }

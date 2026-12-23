@@ -28,6 +28,12 @@ class LegacyGame extends LifecycleHarness {
         did("load notice style");
     }
 
+    // No record: a plain launch, however it was opened
+    @Override
+    void createFromCard(boolean restored, int intentFlags, int appId) {
+        create(false);
+    }
+
     private void waitForNetwork() {
         waitingForNetwork = true;
         if (networkReadyAtOnce) {
