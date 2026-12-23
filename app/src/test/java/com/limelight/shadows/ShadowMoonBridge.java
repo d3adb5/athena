@@ -93,6 +93,11 @@ public class ShadowMoonBridge {
     }
 
     @Implementation
+    protected static String getLaunchUrlQueryParameters() {
+        return "";
+    }
+
+    @Implementation
     protected static boolean isMicrophoneStreamActive() {
         return microphoneStreamActive;
     }
