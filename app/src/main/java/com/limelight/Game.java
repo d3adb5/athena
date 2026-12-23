@@ -3889,6 +3889,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return; // connecting or leaving the background starts it
         }
         if (on) {
+            aresHost.micTurnedOn();
             startMicrophoneCapture();
         } else {
             stopMicrophoneCapture();

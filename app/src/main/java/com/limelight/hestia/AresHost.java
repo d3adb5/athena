@@ -67,4 +67,9 @@ public final class AresHost {
         micMissingSaid = true;
         return say;
     }
+
+    /** The user turned the microphone on: a missing one is said again, as the answer to that. */
+    public void micTurnedOn() {
+        micMissingSaid = false;
+    }
 }

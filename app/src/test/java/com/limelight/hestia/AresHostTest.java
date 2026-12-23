@@ -104,6 +104,15 @@ public class AresHostTest {
     }
 
     @Test
+    public void turningTheMicrophoneOnSaysItAgainOnce() {
+        AresHost host = new AresHost(false);
+        assertTrue(host.sayMicMissing());
+        host.micTurnedOn();
+        assertTrue(host.sayMicMissing());
+        assertFalse(host.sayMicMissing()); // the next return from the background
+    }
+
+    @Test
     public void hostsOfTheFamilyAreRemembered() {
         android.content.Context context = RuntimeEnvironment.getApplication();
         assertFalse(AresHost.remembered(context, "a"));
