@@ -50,6 +50,7 @@ public final class MicSetting {
             PreferenceConfiguration.MIC_DF_MAX_ERB_DB_PREF_STRING, PreferenceConfiguration.MIC_DF_MAX_DF_DB_PREF_STRING,
             // Read by the stream as it goes to the background or the screen goes off: live too
             PreferenceConfiguration.BACKGROUND_PAUSE_PREF_STRING,
+            PreferenceConfiguration.REST_WIFI_WHILE_PAUSED_PREF_STRING,
             PreferenceConfiguration.SUSPEND_AT_SCREEN_OFF_PREF_STRING,
             PreferenceConfiguration.BACKGROUND_SESSION_PREF_STRING));
 

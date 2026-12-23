@@ -54,6 +54,9 @@ public final class StreamLifecycle {
         SUPPRESS_FAILURE_DIALOG,
         SAVE_RECORD,
         RELEASE_WIFI_LOCKS,
+        /** The host paused: nothing to receive, the Wi-Fi locks go until WAKE_WIFI. */
+        REST_WIFI,
+        WAKE_WIFI,
         SERVICE_SUSPENDED,
         /** Left before the resume was up: stops the waits and the connection attempt, the host keeps the game. */
         ABANDON_RESUME,
@@ -99,8 +102,14 @@ public final class StreamLifecycle {
         /** backgroundPauseSec set and the host takes the pause message (Ares). */
         boolean hostPausesInBackground();
 
+        /** Setting: the Wi-Fi locks go and the pings slow down while the host is paused. */
+        boolean wifiRestsWhilePaused();
+
         boolean changingConfigurations();
     }
+
+    // The control pings of a resting pause; Ares waits three of them for a silent client (never under its usual 10 s)
+    private static final int RESTING_KEEPALIVE_SEC = 10;
 
     private static final List<Effect> NONE = Collections.emptyList();
     private static final List<Effect> CONTINUE = Collections.singletonList(Effect.CONTINUE);
@@ -112,6 +121,8 @@ public final class StreamLifecycle {
     private boolean behind;
     // WAITING_NETWORK: the surface asked to connect, done once the host answers
     private boolean connectAsked;
+    // HOST_PAUSED: REST_WIFI went out (the setting may change before the return)
+    private boolean wifiRests;
 
     /** @param resumeOnly continues a suspended stream (SuspendedStream matched): resume its game only */
     public StreamLifecycle(Conditions conditions, boolean resumeOnly) {
@@ -277,11 +288,19 @@ public final class StreamLifecycle {
         return effects(Effect.LOG_ENDING_BEHIND, Effect.FINISH);
     }
 
+    /** The keepalive to pause the host with, in seconds; 0 keeps the usual pings. */
+    public int pauseKeepaliveSec() {
+        return conditions.wifiRestsWhilePaused() ? RESTING_KEEPALIVE_SEC : 0;
+    }
+
     /** The host took the pause message of the background pause timer. */
-    public void hostPaused() {
-        if (state == State.BACKGROUND) {
-            state = State.HOST_PAUSED;
+    public List<Effect> hostPaused() {
+        if (state != State.BACKGROUND) {
+            return NONE;
         }
+        state = State.HOST_PAUSED;
+        wifiRests = conditions.wifiRestsWhilePaused();
+        return wifiRests ? effects(Effect.REST_WIFI) : NONE;
     }
 
     private List<Effect> enterBackground() {
@@ -307,6 +326,10 @@ public final class StreamLifecycle {
         List<Effect> out = new ArrayList<>();
         out.add(Effect.CANCEL_HOST_PAUSE);
         if (hostPaused) {
+            if (wifiRests) {
+                wifiRests = false;
+                out.add(Effect.WAKE_WIFI); // before the video comes
+            }
             out.add(Effect.SEND_HOST_RESUME); // before the decoder restarts: the host's IDR is under way
         }
         out.addAll(Arrays.asList(Effect.ANNOUNCE_ACTIVE, Effect.LOG_FOREGROUND, Effect.UNMUTE, Effect.SENSORS_ON));

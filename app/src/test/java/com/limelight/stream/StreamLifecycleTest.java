@@ -17,6 +17,7 @@ public class StreamLifecycleTest {
     private boolean interactive = true;
     private boolean finishing;
     private boolean hostPauses = true;
+    private boolean wifiRests = true;
 
     private final StreamLifecycle.Conditions conditions = new StreamLifecycle.Conditions() {
         @Override public boolean backgroundSession() { return true; }
@@ -27,6 +28,7 @@ public class StreamLifecycleTest {
         @Override public boolean interactive() { return interactive; }
         @Override public boolean suspendSupported() { return true; }
         @Override public boolean hostPausesInBackground() { return hostPauses; }
+        @Override public boolean wifiRestsWhilePaused() { return wifiRests; }
         @Override public boolean changingConfigurations() { return false; }
     };
 
@@ -50,12 +52,34 @@ public class StreamLifecycleTest {
                 l.stopped());
         assertEquals(BACKGROUND, l.state());
         assertTrue(l.keepsVideo());
-        l.hostPaused();
+        assertEquals(10, l.pauseKeepaliveSec());
+        assertEquals(effects(REST_WIFI), l.hostPaused());
         assertEquals(HOST_PAUSED, l.state());
-        assertEquals(effects(CANCEL_HOST_PAUSE, SEND_HOST_RESUME, ANNOUNCE_ACTIVE, LOG_FOREGROUND, UNMUTE,
+        assertEquals(effects(CANCEL_HOST_PAUSE, WAKE_WIFI, SEND_HOST_RESUME, ANNOUNCE_ACTIVE, LOG_FOREGROUND, UNMUTE,
                 SENSORS_ON, START_MIC, HIDE_SYSTEM_UI), l.started());
         assertEquals(STREAMING, l.state());
         assertFalse(l.behind());
+    }
+
+    @Test
+    public void wifiStaysAwakeWithTheSettingOff() {
+        StreamLifecycle l = streaming();
+        wifiRests = false;
+        l.stopped();
+        assertEquals(0, l.pauseKeepaliveSec());
+        assertEquals(effects(), l.hostPaused());
+        wifiRests = true; // turned on while paused: the locks were never released
+        assertFalse(l.started().contains(WAKE_WIFI));
+    }
+
+    @Test
+    public void restingWifiWakesWhateverTheSettingSaysAtTheReturn() {
+        StreamLifecycle l = streaming();
+        l.stopped();
+        l.hostPaused();
+        assertEquals(effects(), l.hostPaused()); // once
+        wifiRests = false;
+        assertTrue(l.started().contains(WAKE_WIFI));
     }
 
     @Test

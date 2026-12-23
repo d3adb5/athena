@@ -1763,6 +1763,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         @Override
+        public boolean wifiRestsWhilePaused() {
+            return prefConfig.restWifiWhilePaused;
+        }
+
+        @Override
         public boolean changingConfigurations() {
             return isChangingConfigurations();
         }
@@ -1804,7 +1809,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     SuspendedStream.now(this, getIntent().getStringExtra(EXTRA_PC_UUID), pcName, appUUID, appId,
                             appName).save(this);
                     break;
+                case REST_WIFI:
                 case RELEASE_WIFI_LOCKS: releaseWifiLocks(); break;
+                case WAKE_WIFI: wifiLocks.acquire(); break;
                 case SERVICE_SUSPENDED:
                     if (!StreamSessionService.suspended(appName, pcName)) {
                         LimeLog.info("Suspended without the session service: the process may not last");
@@ -2002,10 +2009,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!lifecycle.behind() || !connected) {
             return;
         }
-        int result = MoonBridge.setStreamPaused(true, 0);
+        int result = MoonBridge.setStreamPaused(true, lifecycle.pauseKeepaliveSec());
         LimeLog.info("Background pause: " + (result == 0 ? "host paused" : "not sent (" + result + ")"));
         if (result == 0) {
-            lifecycle.hostPaused();
+            apply(lifecycle.hostPaused());
             if (audioRenderer != null) {
                 audioRenderer.pauseNow();
             }
@@ -3911,6 +3918,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         prefConfig.backgroundSession = now.backgroundSession;
         prefConfig.suspendAtScreenOff = now.suspendAtScreenOff;
         prefConfig.backgroundPauseSec = now.backgroundPauseSec;
+        prefConfig.restWifiWhilePaused = now.restWifiWhilePaused;
         if (backgroundTurned && connected && !prefConfig.enableFullExDisplay) {
             // The service keeps the process while behind another app; listed in recents so the task stays
             if (prefConfig.backgroundSession) {

@@ -28,6 +28,7 @@ resume => load notice style | connected holds
 surface changed => unpark; pan zoom | connected holds
 
 ## Background 40 s: the host pauses, then return
+set wifiRestsWhilePaused false
 create => resume only false; announce starting; load notice style | -
 surface changed => notify connecting; render target; conn start; pan zoom | -
 connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
@@ -39,6 +40,7 @@ resume => load notice style | connected holds
 surface changed => unpark; pan zoom | connected holds
 
 ## Background pause refused by the host
+set wifiRestsWhilePaused false
 set pauseResult -1
 create => resume only false; announce starting; load notice style | -
 surface changed => notify connecting; render target; conn start; pan zoom | -
@@ -169,6 +171,7 @@ surface destroyed =>  | recreating
 destroy => mic stop; mic stop; cancel host pause; release wifi locks | recreating
 
 ## Screen off behind another app while the host is paused
+set wifiRestsWhilePaused false
 create => resume only false; announce starting; load notice style | -
 surface changed => notify connecting; render target; conn start; pan zoom | -
 connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
@@ -643,6 +646,7 @@ resume => load notice style | connected holds
 surface changed => unpark; pan zoom | connected holds
 
 ## Behind twice: the host paused the first time only
+set wifiRestsWhilePaused false
 create => resume only false; announce starting; load notice style | -
 surface changed => notify connecting; render target; conn start; pan zoom | -
 connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
@@ -893,3 +897,98 @@ disconnect => finish | holds resumeOnly
 stop => close dialogs; mic stop; cancel host pause; latency toast; finish | holds resumeOnly
 surface destroyed => prepare for stop | holds resumeOnly
 destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | holds resumeOnly
+
+# Wi-Fi rests while the host is paused (default on; the shared scenarios above have it off: as before)
+## Wi-Fi rests while the host is paused, wakes before the resume, rests at the next pause [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+start => cancel host pause; wake wifi; send host resume; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+resume => load notice style | connected holds
+surface changed => unpark; pan zoom | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+start => cancel host pause; wake wifi; send host resume; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+
+## Wi-Fi stays awake when the host refuses the pause [lifecycle]
+set pauseResult -1
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: not sent (-1)" | connected behind holds
+start => cancel host pause; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+
+## Back before the pause: Wi-Fi never rested [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+start => cancel host pause; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+pause timer =>  | connected holds
+
+## Screen off while the host is paused and Wi-Fi rests: suspended, the return continues [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+set interactive false
+screen off => log "Screen off: suspending the stream (disconnect without quitting)"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
+set interactive true
+start =>  | behind holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+destroy => mic stop; mic stop; cancel host pause; release wifi locks | recreating
+
+## Disconnect from the notification while the host is paused and Wi-Fi rests [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+disconnect => log "Stream task excluded from recents"; finish | connected behind holds
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; update pip; controller stop; service stop; tell tools; notify stream ended; conn stop; release wifi locks | behind
+
+## Host ends the stream while paused and Wi-Fi rests [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; toast background session ended; log "Stream task excluded from recents"; finish | behind
+destroy => clear record; service stop; mic stop; mic stop; cancel host pause; release wifi locks | behind
+
+## Another game launched while the host is paused and Wi-Fi rests [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+other stream launched => log "Another stream was launched: ending this one first"; log "Stream task excluded from recents"; finish | connected behind holds
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; update pip; controller stop; service stop; tell tools; notify stream ended; conn stop; relaunch; release wifi locks | behind
+
+## Resting turned off while paused: Wi-Fi still wakes at the return, then stays awake [lifecycle]
+create => resume only false; announce starting; load notice style | -
+surface changed => notify connecting; render target; conn start; pan zoom | -
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+set wifiRestsWhilePaused false
+start => cancel host pause; wake wifi; send host resume; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+surface changed => unpark; pan zoom | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause; log "Background pause: host paused"; audio pause now | connected behind holds
+start => cancel host pause; send host resume; announce active; log "Stream back in the foreground"; unmute; sensors on; mic start; hide system ui | connected holds
+

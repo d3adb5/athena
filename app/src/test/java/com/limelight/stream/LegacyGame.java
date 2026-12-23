@@ -274,7 +274,7 @@ class LegacyGame extends LifecycleHarness {
         if (!backgrounded || !connected) {
             return;
         }
-        sendHostPause();
+        sendHostPause(0);
         if (pauseResult == 0) {
             hostPaused = true;
             did("audio pause now");

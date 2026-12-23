@@ -49,6 +49,11 @@ class LifecycleGame extends LifecycleHarness {
         }
 
         @Override
+        public boolean wifiRestsWhilePaused() {
+            return wifiRestsWhilePaused;
+        }
+
+        @Override
         public boolean changingConfigurations() {
             return changingConfigurations;
         }
@@ -84,6 +89,8 @@ class LifecycleGame extends LifecycleHarness {
                 case SUPPRESS_FAILURE_DIALOG: displayedFailureDialog = true; break;
                 case SAVE_RECORD: did("save record"); break;
                 case RELEASE_WIFI_LOCKS: did("release wifi locks"); break;
+                case REST_WIFI: did("rest wifi"); break;
+                case WAKE_WIFI: did("wake wifi"); break;
                 case SERVICE_SUSPENDED: did("service suspended"); break;
                 case ABANDON_RESUME: abandonResume(); break;
                 case CURTAIN_CONTINUING: did("curtain continuing"); break;
@@ -281,9 +288,9 @@ class LifecycleGame extends LifecycleHarness {
         if (!lifecycle.behind() || !connected) {
             return;
         }
-        sendHostPause();
+        sendHostPause(lifecycle.pauseKeepaliveSec());
         if (pauseResult == 0) {
-            lifecycle.hostPaused();
+            apply(lifecycle.hostPaused());
             did("audio pause now");
         }
     }

@@ -23,6 +23,7 @@ abstract class LifecycleHarness {
     boolean notificationsGranted = true;
     boolean enableMicrophone = true;
     int backgroundPauseSec = 30;
+    boolean wifiRestsWhilePaused = true;
     int hostPauseVersion = 1;
     int pauseResult;
 
@@ -196,8 +197,8 @@ abstract class LifecycleHarness {
         return turned;
     }
 
-    void sendHostPause() {
-        did("send host pause");
+    void sendHostPause(int keepaliveSec) {
+        did("send host pause" + (keepaliveSec > 0 ? " keepalive " + keepaliveSec : ""));
         log("Background pause: " + (pauseResult == 0 ? "host paused" : "not sent (" + pauseResult + ")"));
     }
 }
