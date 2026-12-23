@@ -74,8 +74,8 @@ Its own:
   running games (Cocoon) see the game as still running and resume it. Meanwhile the stream is listed in recents
   (a game launched from a shortcut is otherwise hidden there, and Android drops hidden tasks behind Home as soon as
   another app opens, which ended the stream); closing it there ends the stream. Launching the same game again comes back to
-  the session; launching another one ends it first. The host keeps sending video meanwhile (the protocol has no
-  pause), so the full bitrate keeps flowing over Wi-Fi.
+  the session; launching another one ends it first. The host keeps sending video meanwhile, so the full bitrate
+  keeps flowing over Wi-Fi, until the stream pause below (Ares only).
 - Suspend at screen off (Settings, "Continue the stream after the screen was off", on by default with the background
   session): the screen turning off disconnects without quitting, so the game keeps running on the host and the device
   sleeps fully (Wi-Fi locks released, no wake lock). Game and its task stay, the notification says "Suspended"
@@ -83,8 +83,8 @@ Its own:
   restored after its process died, Game recreates itself, waits for a Wi-Fi or Ethernet address under the launch
   curtain (no limit; B leaves, the game stays on the host) and resumes only (`NvConnection.setResumeOnly`: never
   launches or quits; a game gone or another one running ends with a message). Not in PiP, on an external display or
-  on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement (`suspended`) waits
-  for that state in its SESSIONS.md (TODO in `Game.suspendStream`).
+  on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement says `suspended`
+  meanwhile.
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
   (`utils/RunningGameReminder`). From a shortcut, Continue goes through Cocoon Imago when it has the patch "Launch a game for another
