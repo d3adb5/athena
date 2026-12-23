@@ -382,8 +382,8 @@ public class NvConnection {
                     LimeLog.info("The host has no app to resume any more; launching it");
                     return h.launchApp(context, "launch", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
                 }
-                if (e.getErrorCode() != 409 || System.nanoTime() >= deadline) {
-                    throw e;
+                if (e.getErrorCode() != 409 || System.nanoTime() >= deadline || abandoned) {
+                    throw e; // abandoned: a retry that got through late would replace the next attempt's on the host
                 }
                 LimeLog.info("The host still has this client's last stream; retrying");
                 try {
