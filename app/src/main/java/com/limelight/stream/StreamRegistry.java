@@ -1,6 +1,9 @@
 package com.limelight.stream;
 
+import android.content.Intent;
+
 import com.limelight.Game;
+import com.limelight.utils.StreamIdentity;
 
 /**
  * The running stream as Athena's own code outside Game sees it (shortcut actions, the session notification, Cocoon's
@@ -16,6 +19,9 @@ public final class StreamRegistry {
         boolean holdsStream();
 
         int taskId();
+
+        /** Whether it streams this app of this host (utils/StreamIdentity). */
+        boolean shows(String pcUuid, String appUuid, int appId);
 
         /** Ends the stream; the game keeps running on the host. Main thread. */
         void disconnect();
@@ -55,6 +61,14 @@ public final class StreamRegistry {
         @Override
         public int taskId() {
             return game.getTaskId();
+        }
+
+        @Override
+        public boolean shows(String pcUuid, String appUuid, int appId) {
+            Intent current = game.getIntent();
+            return StreamIdentity.same(pcUuid, current.getStringExtra(Game.EXTRA_PC_UUID),
+                    appUuid, current.getStringExtra(Game.EXTRA_APP_UUID),
+                    appId, current.getIntExtra(Game.EXTRA_APP_ID, 0));
         }
 
         @Override

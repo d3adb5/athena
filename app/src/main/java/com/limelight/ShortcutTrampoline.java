@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.limelight.binding.video.DecoderChoice;
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
@@ -27,6 +28,7 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.stream.StreamRegistry;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.RunningGameReminder;
@@ -460,6 +462,21 @@ public class ShortcutTrampoline extends AppCompatActivity {
         return start.putExtra(Game.EXTRA_QUIET_LAUNCH, true).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
     }
 
+    // This game's stream runs in the background: back to it without asking the host. The local fallback (for a host out
+    // of reach) and an external display (its own start intent) still poll.
+    private boolean returnToLiveStream() {
+        StreamRegistry.Stream live = StreamRegistry.live();
+        if (app == null || fallbackOn || prefConfig.enableFullExDisplay || live == null
+                || !live.shows(uuidString, app.getAppUUID(), app.getAppId())) {
+            return false;
+        }
+        LimeLog.info("Shortcut: its stream is running, back to it");
+        finish();
+        startActivity(quiet(new Intent(this, Game.class).putExtra(Game.EXTRA_RETURN_TO_STREAM, true)));
+        overridePendingTransition(0, 0);
+        return true;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -467,7 +484,6 @@ public class ShortcutTrampoline extends AppCompatActivity {
         prefConfig = PreferenceConfiguration.readPreferences(this);
 
         UiHelper.notifyNewRootView(this);
-        ComputerDatabaseManager dbManager = new ComputerDatabaseManager(this);
         ComputerDetails _computer = null;
 
         Intent intent = getIntent();
@@ -523,7 +539,9 @@ public class ShortcutTrampoline extends AppCompatActivity {
 
         if (hostUUID == null || hostUUID.isEmpty()) {
             // Use hostName to find the corresponding UUID
+            ComputerDatabaseManager dbManager = new ComputerDatabaseManager(this);
             _computer = dbManager.getComputerByName(hostName);
+            dbManager.close();
 
             if (_computer == null) {
                 Dialog.displayDialog(ShortcutTrampoline.this,
@@ -621,6 +639,11 @@ public class ShortcutTrampoline extends AppCompatActivity {
             fallbackGame = appName != null && !appName.isEmpty() ? appName
                     : steamAppId != null ? steamAppId : getString(R.string.local_fallback_this_game);
         }
+
+        if (returnToLiveStream()) {
+            return;
+        }
+        DecoderChoice.warmUp();
 
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
