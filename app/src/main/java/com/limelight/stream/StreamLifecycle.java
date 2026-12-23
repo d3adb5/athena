@@ -22,7 +22,8 @@ public final class StreamLifecycle {
         BACKGROUND,
         /** BACKGROUND, and the Ares host stopped sending. */
         HOST_PAUSED,
-        /** Disconnected without quitting at screen off; the activity and its task wait for the return. */
+        /** Disconnected without quitting at screen off, or left while continuing; the activity and its task wait for
+         *  the return. */
         SUSPENDED,
         /** Being recreated to continue the suspended stream: nothing ends, clears or reconnects here. */
         RECREATING,
@@ -54,12 +55,15 @@ public final class StreamLifecycle {
         SAVE_RECORD,
         RELEASE_WIFI_LOCKS,
         SERVICE_SUSPENDED,
+        /** Left before the resume was up: stops the waits and the connection attempt, the host keeps the game. */
+        ABANDON_RESUME,
         CURTAIN_CONTINUING,
         RECREATE,
         FINISH,
         LOG_BACKGROUND("Stream continues in the background"),
         LOG_FOREGROUND("Stream back in the foreground"),
         LOG_SUSPENDING("Screen off: suspending the stream (disconnect without quitting)"),
+        LOG_STILL_SUSPENDED("Left while continuing the suspended stream: it stays suspended"),
         LOG_CONTINUING("Back to the suspended stream: continuing it"),
         LOG_ENDING_BEHIND("Screen off: ending the stream kept in the background");
 
@@ -142,6 +146,12 @@ public final class StreamLifecycle {
         return state == State.WAITING_NETWORK;
     }
 
+    /** Any thread: suspended, or about to be recreated from it; a connection coming up now is one too many. */
+    public boolean keepsSuspended() {
+        State now = state;
+        return now == State.SUSPENDED || now == State.RECREATING;
+    }
+
     /** Connected or suspended, or continuing a suspended stream: the task must stay. */
     public boolean holdsStream() {
         return connected() || state == State.SUSPENDED || resumeOnly;
@@ -166,8 +176,12 @@ public final class StreamLifecycle {
                 && !conditions.externalDisplay() && conditions.suspendSupported() && !conditions.inPictureInPicture();
     }
 
-    /** startConnection(): CONTINUE connects now; while waiting for the network it connects once that is up. */
+    /** startConnection(): CONTINUE connects now; while waiting for the network it connects once that is up. A
+     *  suspended instance started without a resume connects nothing: its successor does. */
     public List<Effect> connect() {
+        if (keepsSuspended()) {
+            return NONE;
+        }
         if (state == State.WAITING_NETWORK) {
             connectAsked = true;
             return NONE;
@@ -193,6 +207,13 @@ public final class StreamLifecycle {
         state = State.STREAMING;
     }
 
+    /** The connection failed and the user is told why: a resume that failed isn't held any more. */
+    public void connectionFailed() {
+        if (state == State.RESUMING) {
+            state = State.ENDED;
+        }
+    }
+
     /** stopConnection(): true when there was a connection to stop, now suspended or ended for good. */
     public boolean stopConnection(boolean suspending) {
         if (!connected()) {
@@ -212,6 +233,14 @@ public final class StreamLifecycle {
         }
         if (canSuspend()) {
             return suspend();
+        }
+        if (!conditions.finishing()) {
+            if (state == State.SUSPENDED) {
+                return NONE; // started and stopped without a resume: still waiting for the return
+            }
+            if (state == State.WAITING_NETWORK || state == State.RESUMING) {
+                return holdSuspended();
+            }
         }
         return CONTINUE;
     }
@@ -294,6 +323,15 @@ public final class StreamLifecycle {
         return effects(Effect.LOG_SUSPENDING, Effect.SUPPRESS_FAILURE_DIALOG, Effect.SAVE_RECORD,
                 Effect.DISCONNECT_KEEPING_GAME, Effect.RELEASE_WIFI_LOCKS, Effect.ANNOUNCE_SUSPENDED,
                 Effect.SERVICE_SUSPENDED);
+    }
+
+    // Left (screen off, Home) before the resume was up: suspended again, as saved. The record and the service are still
+    // the suspend's (only the connection coming up replaces them).
+    private List<Effect> holdSuspended() {
+        state = State.SUSPENDED;
+        connectAsked = false;
+        return effects(Effect.LOG_STILL_SUSPENDED, Effect.SUPPRESS_FAILURE_DIALOG, Effect.ABANDON_RESUME,
+                Effect.RELEASE_WIFI_LOCKS, Effect.ANNOUNCE_SUSPENDED, Effect.SERVICE_SUSPENDED);
     }
 
     private static List<Effect> effects(Effect... effects) {

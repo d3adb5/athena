@@ -854,7 +854,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
         conn.setResumeOnly(lifecycle.resumeOnly());
-        announce(StreamSession.STARTING);
+        announce(lifecycle.resumeOnly() ? StreamSession.SUSPENDED : StreamSession.STARTING); // until connected
         loadNoticeStyle();
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
@@ -1825,6 +1825,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         LimeLog.info("Suspended without the session service: the process may not last");
                     }
                     break;
+                case ABANDON_RESUME: abandonResume(); break;
                 case CURTAIN_CONTINUING: showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
                 case RECREATE: recreate(); break;
                 case FINISH: finish(); break;
@@ -1933,6 +1934,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     + (SystemClock.elapsedRealtime() - start) + " ms");
             runOnUiThread(() -> apply(lifecycle.networkReady()));
         }, "HostProbe").start();
+    }
+
+    // Left before the resume was up (StreamLifecycle.stopped): the probe stops by itself, a connection that comes up
+    // anyway is dropped in connectionStarted()
+    private void abandonResume() {
+        if (networkWait != null) {
+            networkWait.cancel();
+        }
+        if (conn != null) {
+            conn.abandon();
+        }
+        controllerHandler.stop();
+        UiHelper.notifyStreamEnded(this); // surfaceChanged() said it was loading
     }
 
     // B while waiting for Wi-Fi: leave; the game stays on the host (the running-game reminder offers it later)
@@ -3992,6 +4006,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 if (!displayedFailureDialog) {
                     displayedFailureDialog = true;
+                    lifecycle.connectionFailed();
                     LimeLog.severe(stage + " failed: " + errorCode);
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
@@ -4182,6 +4197,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     spinner.dismiss();
                     spinner = null;
                 }
+                if (!isFinishing() && lifecycle.keepsSuspended()) {
+                    // Left while resuming: drop it, the record and the service stay (or are the next instance's)
+                    LimeLog.info("Connected after leaving: the stream stays suspended");
+                    new Thread(conn::stop, "LateStop").start();
+                    return;
+                }
                 if (isFinishing() || isDestroyed()) {
                     // Left while connecting: stopConnection() had nothing to stop then
                     LimeLog.info("Connected after leaving: stopping the stream");
@@ -4241,7 +4262,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
         });
 
-        if (prefConfig.usbDriver && !isFinishing() && !isDestroyed()) {
+        if (prefConfig.usbDriver && !isFinishing() && !isDestroyed() && !lifecycle.keepsSuspended()) {
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
@@ -4457,7 +4478,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
             final String finalNotice = notice;
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed() && conn != null) {
+                if (!isFinishing() && !isDestroyed() && !lifecycle.keepsSuspended() && conn != null) {
                     if (finalNotice != null) {
                         notice(finalNotice, true);
                     }

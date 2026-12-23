@@ -82,8 +82,9 @@ Its own:
   (Continue, Disconnect), and `suspend/SuspendedStream` records the stream with the boot count. Back in front, or
   restored after its process died, Game recreates itself, waits for a Wi-Fi or Ethernet address under the launch
   curtain (no limit; B leaves, the game stays on the host) and resumes only (`NvConnection.setResumeOnly`: never
-  launches or quits; a game gone or another one running ends with a message). Not in PiP, on an external display or
-  on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement (`suspended`) waits
+  launches or quits; a game gone or another one running ends with a message). The screen turning off or Home before
+  the resume is up leaves the stream suspended as it was, and the next return continues it. Not in PiP, on an
+  external display or on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement (`suspended`) waits
   for that state in its SESSIONS.md (TODO in `Game.suspendStream`).
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel

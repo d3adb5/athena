@@ -107,6 +107,44 @@ public class StreamLifecycleTest {
     }
 
     @Test
+    public void leftWhileContinuingIsSuspendedAgain() {
+        for (StreamLifecycle.State from : new StreamLifecycle.State[] {WAITING_NETWORK, RESUMING}) {
+            for (boolean screenOn : new boolean[] {false, true}) {
+                StreamLifecycle l = new StreamLifecycle(conditions, true);
+                if (from == RESUMING) {
+                    l.networkReady();
+                }
+                assertEquals(from, l.state());
+                interactive = screenOn; // screen off, or Home
+                assertEquals(effects(LOG_STILL_SUSPENDED, SUPPRESS_FAILURE_DIALOG, ABANDON_RESUME,
+                        RELEASE_WIFI_LOCKS, ANNOUNCE_SUSPENDED, SERVICE_SUSPENDED), l.stopped());
+                assertEquals(SUSPENDED, l.state());
+                assertTrue(l.keepsSuspended());
+                assertFalse(l.waitingForNetwork()); // the host probe stops
+                assertEquals(Collections.emptyList(), l.networkReady());
+                assertEquals(Collections.emptyList(), l.connect());
+                assertEquals(Collections.emptyList(), l.stopped());
+                assertEquals(SUSPENDED, l.state());
+                assertEquals(effects(LOG_CONTINUING, RECREATE), l.resumed());
+                assertTrue(l.keepsSuspended());
+            }
+        }
+    }
+
+    @Test
+    public void finishingOrAFailedResumeEndsWhenLeft() {
+        StreamLifecycle left = new StreamLifecycle(conditions, true);
+        finishing = true;
+        assertEquals(effects(CONTINUE), left.stopped());
+        finishing = false;
+        StreamLifecycle failed = new StreamLifecycle(conditions, true);
+        failed.networkReady();
+        failed.connectionFailed();
+        assertEquals(ENDED, failed.state());
+        assertEquals(effects(CONTINUE), failed.stopped());
+    }
+
+    @Test
     public void endedForGood() {
         StreamLifecycle l = streaming();
         assertTrue(l.stopConnection(false));
