@@ -1,6 +1,8 @@
 package com.limelight.suspend;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -23,5 +25,14 @@ public class ResumeCheckTest {
     public void anotherGameIsNeverQuit() {
         assertEquals(ResumeCheck.Result.OTHER, ResumeCheck.of(13, "OTHER", 12, UUID));
         assertEquals(ResumeCheck.Result.OTHER, ResumeCheck.of(13, null, -1, null));
+    }
+
+    @Test
+    public void onlyThePendingHandshakeIsRetried() {
+        assertTrue(ResumeCheck.isHandshakePending(
+                "Another client is still completing its RTSP handshake. Please retry."));
+        assertFalse(ResumeCheck.isHandshakePending("Failed to initialize video capture/encoding."));
+        assertFalse(ResumeCheck.isHandshakePending(""));
+        assertFalse(ResumeCheck.isHandshakePending(null));
     }
 }

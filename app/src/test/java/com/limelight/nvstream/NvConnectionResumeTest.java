@@ -155,6 +155,24 @@ public class NvConnectionResumeTest {
         verify(listener, never()).displayMessage(anyString());
     }
 
+    @Test
+    public void serverInfoAsAnUnpairedClientNeitherLaunchesNorSaysGone() throws Exception {
+        for (boolean resumeOnly : new boolean[] {false, true}) {
+            serverInfo(GAME, UUID);
+            refuseResume("No running app to resume");
+            // What a host tells a client it doesn't know: no game, whatever runs
+            answer("<appversion>7.1.431.0</appversion><PairStatus>0</PairStatus><currentgame>0</currentgame>"
+                    + "<state>SUNSHINE_SERVER_FREE</state>");
+
+            HostHttpResponseException e = assertThrows(HostHttpResponseException.class,
+                    () -> connection(resumeOnly).startApp());
+
+            assertEquals(503, e.getErrorCode());
+            assertEquals(List.of("serverinfo", "resume", "serverinfo"), requests());
+        }
+        verify(listener, never()).displayMessage(anyString());
+    }
+
     private String gone() {
         return RuntimeEnvironment.getApplication().getString(R.string.suspend_game_gone, "Game");
     }
