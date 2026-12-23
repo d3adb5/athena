@@ -15,6 +15,7 @@ import java.util.Set;
  */
 public final class SteamLibraryExport {
     public static final String EXTENSION = ".art";
+    private static final String HEADER = "# Athena: a Steam game through Ares\n";
 
     private SteamLibraryExport() {}
 
@@ -37,6 +38,11 @@ public final class SteamLibraryExport {
         return files;
     }
 
+    /** Whether this export made a file of these contents (empty: its write was cut short). */
+    static boolean isExported(String contents) {
+        return contents != null && (contents.isEmpty() || contents.startsWith(HEADER));
+    }
+
     /** The file the folder holds for the app {@code appUuid}, or null (not a Steam library game). */
     public static String fileFor(String hostUuid, String hostName, List<NvApp> apps, String appUuid) {
         if (appUuid == null || appUuid.isEmpty()) {
@@ -56,7 +62,7 @@ public final class SteamLibraryExport {
      * game: its shortcut id would fetch some other app's artwork, so launchers scrape it by name.
      */
     static String contents(String hostUuid, String hostName, NvApp app) {
-        return "# Athena: a Steam game through Ares\n" +
+        return HEADER +
                 (app.isSteamShortcut() ? "" : "[steamappid] " + app.getSteamAppId() + "\n") +
                 "[host_uuid] " + hostUuid + "\n" +
                 "[host_name] " + oneLine(hostName) + "\n" +
