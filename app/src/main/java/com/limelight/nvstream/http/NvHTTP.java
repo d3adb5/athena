@@ -729,7 +729,7 @@ public class NvHTTP {
      * This must be called off the Android UI thread. Never bypass TLS pinning
      * or send admin credentials, even when discovery fails.
      */
-    private HttpUrl getHestiaBaseUrl() throws IOException {
+    protected HttpUrl getHestiaBaseUrl() throws IOException {
         int port = httpsPort > 0 ? httpsPort : DEFAULT_HTTPS_PORT;
         int webPort = HostPorts.get().hestiaApiFor(port);
         if (webPort > 65535) {
@@ -749,13 +749,22 @@ public class NvHTTP {
      * paired client certificate are always used and never bypassed.
      */
     private HestiaApiResponse hestiaRequest(String path, RequestBody requestBody) throws IOException {
+        return hestiaRequest(path, requestBody, 0);
+    }
+
+    private HestiaApiResponse hestiaRequest(String path, RequestBody requestBody, int callTimeoutMs)
+            throws IOException {
         if (serverCert == null) {
             throw new IOException("Hestia API requires a paired host certificate");
         }
         HttpUrl url = getCompleteUrl(getHestiaBaseUrl(), path, null);
         Request.Builder builder = new Request.Builder().url(url);
         Request request = requestBody == null ? builder.get().build() : builder.post(requestBody).build();
-        try (Response response = performAndroidTlsHack(httpClientShortConnectTimeout).newCall(request).execute()) {
+        OkHttpClient client = performAndroidTlsHack(httpClientShortConnectTimeout);
+        if (callTimeoutMs > 0) {
+            client = client.newBuilder().callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS).build();
+        }
+        try (Response response = client.newCall(request).execute()) {
             ResponseBody body = response.body();
             String text = body != null ? body.string() : "";
             if (verbose && !path.contains("clipboard")) {
@@ -775,10 +784,15 @@ public class NvHTTP {
     }
 
     public HestiaCapabilities getHestiaCapabilities() throws IOException {
+        return getHestiaCapabilities(0);
+    }
+
+    /** As above, giving up after {@code callTimeoutMs} in all (0: the usual timeouts). */
+    public HestiaCapabilities getHestiaCapabilities(int callTimeoutMs) throws IOException {
         if (serverCert == null) {
             return HestiaCapabilities.unsupported();
         }
-        HestiaApiResponse response = hestiaGet(HestiaApi.CAPABILITIES);
+        HestiaApiResponse response = hestiaRequest(HestiaApi.CAPABILITIES, null, callTimeoutMs);
         // Non-Hermes hosts answer 404 (or something else that is not ours).
         return response.isHttpSuccess()
                 ? HestiaCapabilities.parse(response.getBody())

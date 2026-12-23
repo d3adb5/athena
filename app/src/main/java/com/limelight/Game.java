@@ -17,6 +17,7 @@ import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.hestia.PenInputRouting;
+import com.limelight.hestia.AresHost;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.touch.AbsoluteTouchContext;
@@ -340,6 +341,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private int hestiaPrepareWidth, hestiaPrepareHeight, hestiaPrepareFps, hestiaPrepareRefreshRate;
     private int hestiaPrepareBitrate;
     private boolean hestiaPrepareHdr;
+    private AresHost aresHost;
     private ArrayList<String> serverCommands;
 
     private ViewParent rootView;
@@ -904,6 +906,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         hestiaPrepareRefreshRate = Math.round(displayRefreshRate);
         hestiaPrepareBitrate = isMetered ? prefConfig.meteredBitrate : prefConfig.bitrate;
         hestiaPrepareHdr = willStreamHdr;
+        aresHost = new AresHost(getIntent().getBooleanExtra(EXTRA_HESTIA_KNOWN, false));
 
         gameMenuCallbacks = new GameMenu(this);
 
@@ -1076,7 +1079,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      */
     private String prepareHestiaSession(int width, int height, int fps, int bitrateKbps,
             boolean hdr, int refreshRate) throws java.io.IOException {
-        HestiaCapabilities caps = httpConn.getHestiaCapabilities();
+        HestiaCapabilities caps = aresHost.capabilities(httpConn);
+        AresHost.remember(this, getIntent().getStringExtra(EXTRA_PC_UUID), caps.isHermes());
         if (caps.isIncompatibleHermes()) {
             LimeLog.warning("Hermes protocol is incompatible; using GameStream launch");
             return getString(R.string.hestia_prepare_incompatible);
@@ -3948,7 +3952,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         if (!MoonBridge.isMicrophoneStreamActive()) {
             LimeLog.info("Host did not negotiate microphone streaming");
-            displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
+            if (aresHost.sayMicMissing()) {
+                displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
+            }
             return;
         }
 
@@ -4273,7 +4279,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         new Thread(() -> {
             HestiaStreamInfo info;
             try {
-                info = http.getHestiaStreamInfo();
+                info = aresHost.streamInfo(http);
             } catch (Exception e) {
                 LimeLog.info("Hermes stream info unavailable: " + e.getMessage());
                 return;
