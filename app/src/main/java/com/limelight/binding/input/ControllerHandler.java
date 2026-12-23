@@ -282,14 +282,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundHandlerThread.quit();
     }
 
-    // Off in the background and PiP whatever the host asks; enableSensors() reapplies the stored rates
+    // Off in the background and PiP whatever the host asks; enableSensors() reapplies the stored rates.
+    // Mouse emulation's 50 ms timer rests with them.
     private volatile boolean sensorsSuspended;
 
     public void disableSensors() {
         sensorsSuspended = true;
+        setMouseEmulationResting(true);
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
             deviceContext.disableSensors();
+        }
+    }
+
+    private void setMouseEmulationResting(boolean resting) {
+        defaultContext.restMouseEmulation(resting);
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            inputDeviceContexts.valueAt(i).restMouseEmulation(resting);
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            usbDeviceContexts.valueAt(i).restMouseEmulation(resting);
         }
     }
 
@@ -298,6 +310,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
         sensorsSuspended = false;
+        setMouseEmulationResting(false);
 
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
@@ -3032,6 +3045,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             Toast.makeText(activityContext, "Mouse emulation is: " + (mouseEmulationActive ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
 
             if (mouseEmulationActive) {
+                mainThreadHandler.postDelayed(mouseEmulationRunnable, mouseEmulationReportPeriod);
+            }
+        }
+
+        void restMouseEmulation(boolean resting) {
+            mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
+            if (!resting && mouseEmulationActive) {
                 mainThreadHandler.postDelayed(mouseEmulationRunnable, mouseEmulationReportPeriod);
             }
         }
