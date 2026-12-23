@@ -342,6 +342,13 @@
     <string name="background_pause_30s">30 s</string>
     <string name="background_pause_1min">1 min</string>
     <string name="background_pause_5min">5 min</string>
+    <string name="title_checkbox_reconnect_when_lost">Reconnect after a lost connection</string>
+    <string name="summary_checkbox_reconnect_when_lost">When the connection drops, continue the same game as soon as the host answers again. Behind another app, the stream waits until you come back. Off: a lost connection ends the stream</string>
+    <string name="title_list_reconnect_limit">Stop trying to reconnect after</string>
+    <string name="reconnect_limit_10s">10 s</string>
+    <string name="reconnect_limit_15s">15 s</string>
+    <string name="reconnect_limit_30s">30 s</string>
+    <string name="reconnect_waiting">Connection lost, reconnecting. Press B to leave; the game keeps running</string>
     <string name="suspend_notification_text">Suspended: continues when you come back</string>
     <string name="suspend_continue">Continue</string>
     <string name="suspend_continuing">Continuing %1$s</string>

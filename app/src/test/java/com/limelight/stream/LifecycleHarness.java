@@ -26,6 +26,9 @@ abstract class LifecycleHarness {
     boolean wifiRestsWhilePaused = true;
     int hostPauseVersion = 1;
     int pauseResult;
+    // On by default in the settings; off here for the scenarios it doesn't change (LegacyGame has none)
+    boolean reconnectWhenLost;
+    boolean mayReconnect = true;
 
     // Game's upstream and effect-side fields
     boolean displayedFailureDialog;
@@ -52,6 +55,15 @@ abstract class LifecycleHarness {
 
     /** onCreate from the stream's card in recents, without a record of a suspended stream. */
     abstract void createFromCard(boolean restored, int intentFlags, int appId);
+
+    /** Recreated after its connection was lost. */
+    void createReconnecting() {
+        throw new UnsupportedOperationException();
+    }
+
+    void reconnectTimedOut() {
+        throw new UnsupportedOperationException();
+    }
 
     abstract void surfaceChanged();
 

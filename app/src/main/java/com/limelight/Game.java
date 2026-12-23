@@ -66,6 +66,7 @@ import com.limelight.stream.LaunchCurtain;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.stream.WifiLocks;
 import com.limelight.suspend.OldCard;
+import com.limelight.suspend.Reconnect;
 import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
@@ -223,6 +224,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Background, suspend at screen off, resume (StreamLifecycle); Game runs its effects (apply)
     private StreamLifecycle lifecycle;
     private ResumeWait resumeWait;
+    // This instance reconnects a lost stream; null otherwise
+    private Reconnect.Attempt reconnect;
+    private int lostError;
     // Behind another app: an Ares host stops sending after a while (backgroundPauseSec), resumes when back
     private final Handler pauseHandler = new Handler(Looper.getMainLooper());
     private final Runnable pauseHost = this::pauseHost;
@@ -424,7 +428,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         quietLaunch = lifecycle.resumeOnly() || getIntent().getBooleanExtra(EXTRA_QUIET_LAUNCH, false);
         if (quietLaunch) {
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
-            if (lifecycle.resumeOnly()) {
+            if (reconnect != null) {
+                resumeWait.waitForHost(reconnect.until, this::reconnectTimedOut);
+            } else if (lifecycle.resumeOnly()) {
                 resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName));
                 resumeWait.waitForNetwork(); // meanwhile the decoder and display are set up below
             }
@@ -1698,6 +1704,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         public boolean changingConfigurations() {
             return isChangingConfigurations();
         }
+
+        @Override
+        public boolean reconnectsWhenLost() {
+            return prefConfig.reconnectWhenLost;
+        }
+
+        @Override
+        public boolean mayReconnectNow() {
+            return Reconnect.INSTANCE.allowed(SystemClock.elapsedRealtime());
+        }
     };
 
     // Runs the life cycle's effects in order; true when the caller's own code goes on (Effect.CONTINUE)
@@ -1746,6 +1762,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     break;
                 case ABANDON_RESUME: abandonResume(); break;
                 case CURTAIN_CONTINUING: resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
+                case STOP_VIDEO: decoderRenderer.prepareForStop(); break;
+                case RECONNECT:
+                    Reconnect.INSTANCE.begin(lostError, SystemClock.elapsedRealtime(), prefConfig.reconnectLimitSec);
+                    apply(lifecycle.resumed());
+                    break;
                 case RECREATE: recreate(); break;
                 case FINISH: finish(); break;
                 default: throw new IllegalStateException("Unhandled " + effect);
@@ -1815,7 +1836,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID), id);
         StreamLifecycle.Start start = OldCard.start(restored, i.getFlags(), id, suspended);
         resumeName = i.getStringExtra(EXTRA_APP_NAME);
-        if (start == StreamLifecycle.Start.SUSPENDED) {
+        Reconnect.Attempt attempt = Reconnect.INSTANCE.take();
+        if (attempt != null && restored && start != StreamLifecycle.Start.FRESH) {
+            reconnect = attempt;
+            start = StreamLifecycle.Start.RECONNECTING;
+        } else if (start == StreamLifecycle.Start.SUSPENDED) {
             if (resumeName == null) {
                 resumeName = record.appName;
             }
@@ -1832,6 +1857,20 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             resumeName = "";
         }
         return start;
+    }
+
+    // connectionTerminated(): true when the stream reconnects now or waits suspended; false ends it as before
+    private boolean reconnects(int errorCode) {
+        lostError = errorCode;
+        return Reconnect.worthIt(errorCode) && !apply(lifecycle.connectionLost());
+    }
+
+    // The host didn't come back in time: the dialog of the termination that started this
+    private void reconnectTimedOut() {
+        if (apply(lifecycle.reconnectTimedOut())) {
+            LimeLog.info("Reconnect: gave up");
+            new Thread(() -> connectionTerminated(reconnect.errorCode), "ReconnectTimedOut").start();
+        }
     }
 
     // Left before the resume was up (StreamLifecycle.stopped): the probe stops by itself, a connection that comes up
@@ -3892,6 +3931,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 if (!displayedFailureDialog) {
                     displayedFailureDialog = true;
                     LimeLog.severe("Connection terminated: " + errorCode);
+                    if (reconnects(errorCode)) {
+                        return;
+                    }
                     stopConnection();
 
                     if (lifecycle.behind()) {

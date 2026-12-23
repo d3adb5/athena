@@ -5,6 +5,8 @@ import static com.limelight.Game.EXTRA_PORT;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -22,6 +24,11 @@ public final class ResumeWait {
     // On the main thread, once the host was reached or its time is up
     private final Runnable networkReady;
     private NetworkWait networkWait;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Runnable tooLate;
+    // Uptime: a B pressed before is still the game's, not an answer to the curtain
+    private long leaveFrom;
+    private static final long LEAVE_AFTER_MS = 1000;
 
     public ResumeWait(Activity activity, StreamLifecycle lifecycle, Runnable networkReady) {
         this.activity = activity;
@@ -33,15 +40,26 @@ public final class ResumeWait {
         networkWait = new NetworkWait(activity);
         if (networkWait.ready()) {
             networkWait = null;
-            probeHost();
+            probeHost(HostProbe.LIMIT_MS);
             return;
         }
         showCurtainText(activity.getString(R.string.suspend_waiting_wifi));
-        networkWait.start(this::probeHost);
+        networkWait.start(() -> probeHost(HostProbe.LIMIT_MS));
+    }
+
+    /** After a lost connection: whatever network there is, tries the host's port until {@code until}
+     *  (elapsedRealtime), then {@code tooLate} runs on the main thread, unless left or reached before. */
+    public void waitForHost(long until, Runnable tooLate) {
+        this.tooLate = tooLate;
+        leaveFrom = SystemClock.uptimeMillis() + LEAVE_AFTER_MS;
+        showCurtainText(activity.getString(R.string.reconnect_waiting));
+        long left = Math.max(0, until - SystemClock.elapsedRealtime());
+        main.postDelayed(tooLate, left);
+        probeHost(left);
     }
 
     // A network is up, but traffic may not flow yet: connect to the host's port every 250 ms before the resume
-    private void probeHost() {
+    private void probeHost(long limitMs) {
         Intent i = activity.getIntent();
         HostProbe.Connector connector = HostProbe.tcp(i.getStringExtra(EXTRA_HOST),
                 i.getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT));
@@ -49,20 +67,25 @@ public final class ResumeWait {
         new Thread(() -> {
             boolean reached;
             try {
-                reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, HostProbe.LIMIT_MS,
+                reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, limitMs,
                         () -> !lifecycle.waitingForNetwork() || activity.isFinishing());
             } catch (InterruptedException e) {
                 return;
             }
             LimeLog.info("Resume: host " + (reached ? "reachable" : "not reached") + " after "
                     + (SystemClock.elapsedRealtime() - start) + " ms");
-            activity.runOnUiThread(networkReady);
+            if (reached || tooLate == null) {
+                activity.runOnUiThread(networkReady);
+            }
         }, "HostProbe").start();
     }
 
     public void cancel() {
         if (networkWait != null) {
             networkWait.cancel();
+        }
+        if (tooLate != null) {
+            main.removeCallbacks(tooLate);
         }
     }
 
@@ -71,8 +94,8 @@ public final class ResumeWait {
         if (lifecycle.waitingForNetwork()) {
             int key = event.getKeyCode();
             if ((key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_BUTTON_B)
-                    && event.getAction() == KeyEvent.ACTION_UP) {
-                LimeLog.info("Resume: left while waiting for Wi-Fi");
+                    && event.getAction() == KeyEvent.ACTION_UP && event.getDownTime() >= leaveFrom) {
+                LimeLog.info("Resume: left while waiting for " + (tooLate != null ? "the host" : "Wi-Fi"));
                 activity.finish();
             }
             return true;

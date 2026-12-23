@@ -30,6 +30,8 @@ public class StreamLifecycleTest {
         @Override public boolean hostPausesInBackground() { return hostPauses; }
         @Override public boolean wifiRestsWhilePaused() { return wifiRests; }
         @Override public boolean changingConfigurations() { return false; }
+        @Override public boolean reconnectsWhenLost() { return true; }
+        @Override public boolean mayReconnectNow() { return true; }
     };
 
     private static final StreamLifecycle.Start FRESH = StreamLifecycle.Start.FRESH;

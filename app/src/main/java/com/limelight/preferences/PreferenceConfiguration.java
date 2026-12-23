@@ -78,6 +78,8 @@ public class PreferenceConfiguration {
     public static final String BACKGROUND_SESSION_PREF_STRING = "checkbox_background_session";
     public static final String SUSPEND_AT_SCREEN_OFF_PREF_STRING = "checkbox_suspend_at_screen_off";
     public static final String BACKGROUND_PAUSE_PREF_STRING = "list_background_pause";
+    public static final String RECONNECT_PREF_STRING = "checkbox_reconnect_when_lost";
+    public static final String RECONNECT_LIMIT_PREF_STRING = "list_reconnect_limit";
     public static final String REST_WIFI_WHILE_PAUSED_PREF_STRING = "checkbox_rest_wifi_while_paused";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
@@ -266,6 +268,9 @@ public class PreferenceConfiguration {
     public int backgroundPauseSec;
     // Paused by the host, the stream holds no Wi-Fi lock and pings slowly (no settings row yet)
     public boolean restWifiWhilePaused;
+    // A lost connection resumes by itself if the host answers within this many seconds
+    public boolean reconnectWhenLost;
+    public int reconnectLimitSec;
     public boolean enablePerfOverlay;
     public boolean enablePerfLogging;
     //简化版性能信息
@@ -709,6 +714,15 @@ public class PreferenceConfiguration {
     }
 
     /** The setting's seconds (0 off); anything unreadable is the default, 30 s. */
+    static int reconnectLimit(String value) {
+        try {
+            int sec = Integer.parseInt(value);
+            return sec > 0 ? sec : 10;
+        } catch (NumberFormatException e) {
+            return 10;
+        }
+    }
+
     static int backgroundPause(String value) {
         try {
             return Math.max(0, Integer.parseInt(value));
@@ -938,6 +952,8 @@ public class PreferenceConfiguration {
         config.backgroundSession = prefs.getBoolean(BACKGROUND_SESSION_PREF_STRING, DEFAULT_BACKGROUND_SESSION);
         config.suspendAtScreenOff = config.backgroundSession && prefs.getBoolean(SUSPEND_AT_SCREEN_OFF_PREF_STRING, true);
         config.backgroundPauseSec = config.backgroundSession ? backgroundPause(prefs.getString(BACKGROUND_PAUSE_PREF_STRING, "30")) : 0;
+        config.reconnectWhenLost = prefs.getBoolean(RECONNECT_PREF_STRING, true);
+        config.reconnectLimitSec = reconnectLimit(prefs.getString(RECONNECT_LIMIT_PREF_STRING, "10"));
         config.restWifiWhilePaused = prefs.getBoolean(REST_WIFI_WHILE_PAUSED_PREF_STRING, true);
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);

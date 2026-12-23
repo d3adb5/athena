@@ -38,7 +38,9 @@ public final class StreamLifecycle {
         /** From an old card in recents: resume its game only. Nothing was suspended: leaving before that ends it. */
         OLD_CARD,
         /** Continues a suspended stream (SuspendedStream matched): resume its game only. */
-        SUSPENDED
+        SUSPENDED,
+        /** Continues a stream whose connection was lost in front: its game only, if the host answers in time. */
+        RECONNECTING
     }
 
     // DISCONNECT_KEEPING_GAME calls back stopConnection(true)
@@ -71,6 +73,10 @@ public final class StreamLifecycle {
         /** Left before the resume was up: stops the waits and the connection attempt, the host keeps the game. */
         ABANDON_RESUME,
         CURTAIN_CONTINUING,
+        /** Before a disconnect with the surface up: it may go before the decoder does. */
+        STOP_VIDEO,
+        /** Notes the attempt (Reconnect), then resumed(): recreated to continue at once. */
+        RECONNECT,
         RECREATE,
         FINISH,
         LOG_BACKGROUND("Stream continues in the background"),
@@ -78,6 +84,8 @@ public final class StreamLifecycle {
         LOG_SUSPENDING("Screen off: suspending the stream (disconnect without quitting)"),
         LOG_STILL_SUSPENDED("Left while continuing the suspended stream: it stays suspended"),
         LOG_CONTINUING("Back to the suspended stream: continuing it"),
+        LOG_RECONNECTING("Connection lost: reconnecting"),
+        LOG_LOST_SUSPENDING("Connection lost out of sight: suspending the stream"),
         LOG_ENDING_BEHIND("Screen off: ending the stream kept in the background");
 
         /** For the LOG_ effects: the info line. */
@@ -116,6 +124,12 @@ public final class StreamLifecycle {
         boolean wifiRestsWhilePaused();
 
         boolean changingConfigurations();
+
+        /** Setting: a lost connection reconnects by itself. */
+        boolean reconnectsWhenLost();
+
+        /** Not too many attempts lately (Reconnect.allowed). */
+        boolean mayReconnectNow();
     }
 
     // The control pings of a resting pause; Ares waits three of them for a silent client (never under its usual 10 s)
@@ -236,6 +250,32 @@ public final class StreamLifecycle {
         }
     }
 
+    /** The connection of a running stream was lost, the game presumably still runs on the host. In front: continue it
+     *  at once; behind another app or with the screen going off: suspended until the return. CONTINUE: it ends. */
+    public List<Effect> connectionLost() {
+        if (!conditions.reconnectsWhenLost() || !connected() || conditions.finishing()
+                || conditions.externalDisplay() || conditions.inPictureInPicture()) {
+            return CONTINUE;
+        }
+        if (behind || (!conditions.interactive() && canSuspend())) {
+            return suspend(Effect.LOG_LOST_SUSPENDING);
+        }
+        if (!conditions.interactive() || !conditions.mayReconnectNow()) {
+            return CONTINUE;
+        }
+        return effects(Effect.LOG_RECONNECTING, Effect.SUPPRESS_FAILURE_DIALOG, Effect.SAVE_RECORD, Effect.STOP_VIDEO,
+                Effect.DISCONNECT_KEEPING_GAME, Effect.RECONNECT);
+    }
+
+    /** RECONNECTING: the host didn't answer in time. CONTINUE tells the user what ended the stream. */
+    public List<Effect> reconnectTimedOut() {
+        if (state != State.WAITING_NETWORK || conditions.finishing()) {
+            return NONE;
+        }
+        state = State.ENDED;
+        return CONTINUE;
+    }
+
     /** stopConnection(): true when there was a connection to stop, now suspended or ended for good. */
     public boolean stopConnection(boolean suspending) {
         if (!connected()) {
@@ -254,17 +294,24 @@ public final class StreamLifecycle {
             return enterBackground();
         }
         if (canSuspend()) {
-            return suspend();
+            return suspend(Effect.LOG_SUSPENDING);
         }
         if (!conditions.finishing()) {
             if (state == State.SUSPENDED) {
                 return NONE; // started and stopped without a resume: still waiting for the return
             }
-            if (start == Start.SUSPENDED && (state == State.WAITING_NETWORK || state == State.RESUMING)) {
+            if (staysSuspended() && (state == State.WAITING_NETWORK || state == State.RESUMING)) {
                 return holdSuspended();
             }
         }
         return CONTINUE;
+    }
+
+    // Left before the resume was up: a stream that was suspended is again; one being reconnected only if leaving it
+    // would have kept it.
+    private boolean staysSuspended() {
+        return start == Start.SUSPENDED || start == Start.RECONNECTING
+                && (conditions.interactive() ? conditions.backgroundSession() : conditions.suspendAtScreenOff());
     }
 
     /** onStart(). */
@@ -294,7 +341,7 @@ public final class StreamLifecycle {
             return NONE; // in front onStop decides; a stream suspended behind another app waits for the return
         }
         if (canSuspend()) {
-            return suspend();
+            return suspend(Effect.LOG_SUSPENDING);
         }
         return effects(Effect.LOG_ENDING_BEHIND, Effect.FINISH);
     }
@@ -353,8 +400,8 @@ public final class StreamLifecycle {
 
     // Disconnects without quitting (the host keeps the game), lets Wi-Fi sleep and keeps the activity and its task
     // for the resume. DISCONNECT_KEEPING_GAME makes the state SUSPENDED.
-    private List<Effect> suspend() {
-        return effects(Effect.LOG_SUSPENDING, Effect.SUPPRESS_FAILURE_DIALOG, Effect.SAVE_RECORD,
+    private List<Effect> suspend(Effect log) {
+        return effects(log, Effect.SUPPRESS_FAILURE_DIALOG, Effect.SAVE_RECORD,
                 Effect.DISCONNECT_KEEPING_GAME, Effect.RELEASE_WIFI_LOCKS, Effect.ANNOUNCE_SUSPENDED,
                 Effect.SERVICE_SUSPENDED);
     }

@@ -59,6 +59,16 @@ class LifecycleGame extends LifecycleHarness {
         public boolean changingConfigurations() {
             return changingConfigurations;
         }
+
+        @Override
+        public boolean reconnectsWhenLost() {
+            return reconnectWhenLost;
+        }
+
+        @Override
+        public boolean mayReconnectNow() {
+            return mayReconnect;
+        }
     };
     private StreamLifecycle lifecycle;
     private boolean connected;
@@ -96,6 +106,11 @@ class LifecycleGame extends LifecycleHarness {
                 case SERVICE_SUSPENDED: did("service suspended"); break;
                 case ABANDON_RESUME: abandonResume(); break;
                 case CURTAIN_CONTINUING: did("curtain continuing"); break;
+                case STOP_VIDEO: did("prepare for stop"); break;
+                case RECONNECT:
+                    did("note reconnect attempt");
+                    apply(lifecycle.resumed());
+                    break;
                 case RECREATE: did("recreate"); break;
                 case FINISH: finish(); break;
                 default: throw new IllegalStateException("Unhandled " + effect);
@@ -116,13 +131,28 @@ class LifecycleGame extends LifecycleHarness {
 
     private void create(StreamLifecycle.Start start) {
         lifecycle = new StreamLifecycle(conditions, start);
-        if (lifecycle.resumeOnly()) {
+        if (start == StreamLifecycle.Start.RECONNECTING) {
+            did("curtain reconnecting");
+            did("probe host, limited");
+        } else if (lifecycle.resumeOnly()) {
             did("curtain continuing");
             waitForNetwork();
         }
         did("resume only " + lifecycle.resumeOnly());
         announce(lifecycle.resumeOnly() ? "suspended" : "starting");
         did("load notice style");
+    }
+
+    @Override
+    void createReconnecting() {
+        create(StreamLifecycle.Start.RECONNECTING);
+    }
+
+    @Override
+    void reconnectTimedOut() {
+        if (apply(lifecycle.reconnectTimedOut())) {
+            connectionTerminated(false);
+        }
     }
 
     private void waitForNetwork() {
@@ -231,6 +261,9 @@ class LifecycleGame extends LifecycleHarness {
         if (!displayedFailureDialog) {
             displayedFailureDialog = true;
             did("severe terminated");
+            if (!graceful && !apply(lifecycle.connectionLost())) {
+                return;
+            }
             stopConnection(false);
             if (lifecycle.behind()) {
                 did("toast background session ended");

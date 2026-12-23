@@ -1058,3 +1058,173 @@ stop => close dialogs; mic stop; cancel host pause; latency toast; finish | -
 create => resume only false; announce starting; load notice style | holds
 surface changed => notify connecting; render target; conn start; pan zoom | holds
 stage failed => dialog connection error | -
+
+# Reconnect after a lost connection (setting on by default, off in the scenarios above)
+## Connection lost in front: the old instance reconnects [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+terminated => controller stop, ungrab; severe terminated; log "Connection lost: reconnecting"; save record; prepare for stop; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; note reconnect attempt; log "Back to the suspended stream: continuing it"; recreate | recreating
+surface changed =>  | recreating
+stop =>  | recreating
+surface destroyed =>  | recreating
+destroy => mic stop; mic stop; cancel host pause; release wifi locks | recreating
+
+## Connection lost in front: the host answers, the game goes on [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+
+## Connection lost: the host answers before the surface [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+network ready => curtain continuing | holds resumeOnly
+surface changed => notify connecting; render target; conn start; pan zoom | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+
+## Connection lost: the host is gone, today's dialog after the wait [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+reconnect timed out => controller stop, ungrab; severe terminated; mic stop; cancel host pause; dialog terminated | holds resumeOnly
+network ready =>  | holds resumeOnly
+stop => close dialogs; mic stop; cancel host pause; latency toast; finish | holds resumeOnly
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | holds resumeOnly
+
+## Connection lost: the host answered in time, the late timer does nothing [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+reconnect timed out =>  | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+
+## Connection lost: the game is gone from the host [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+display message =>  | holds resumeOnly
+stage failed => dialog cannot continue | holds resumeOnly
+
+## Connection lost: B leaves the curtain [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+back key => log "Resume: left while waiting for Wi-Fi"; finish | holds waiting resumeOnly
+reconnect timed out =>  | holds waiting resumeOnly
+destroy => clear record; close session; service stop; mic stop; mic stop; cancel host pause; release wifi locks | holds waiting resumeOnly
+
+## Connection lost again after a reconnect: another attempt [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+terminated => controller stop, ungrab; severe terminated; log "Connection lost: reconnecting"; save record; prepare for stop; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; note reconnect attempt; log "Back to the suspended stream: continuing it"; recreate | holds recreating resumeOnly
+
+## Connection lost for the third time in a minute: it ends [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+network ready => curtain continuing; conn start | holds resumeOnly
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds resumeOnly
+set mayReconnect false
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; dialog terminated | holds resumeOnly
+
+## Connection lost behind another app: suspended, the return continues [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+set mayReconnect false
+terminated => controller stop, ungrab; severe terminated; log "Connection lost out of sight: suspending the stream"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
+screen off =>  | behind holds
+start =>  | behind holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+destroy => mic stop; mic stop; cancel host pause; release wifi locks | recreating
+
+## Connection lost while the host is paused and Wi-Fi rests: suspended [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+stop => announce paused behind; schedule host pause; log "Stream continues in the background"; mute; mic stop; sensors off | connected behind holds
+surface destroyed => park | connected behind holds
+pause timer => send host pause keepalive 10; log "Background pause: host paused"; rest wifi; audio pause now | connected behind holds
+terminated => controller stop, ungrab; severe terminated; log "Connection lost out of sight: suspending the stream"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended behind; service suspended | behind holds
+
+## Connection lost as the screen goes off in front: suspended [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set interactive false
+terminated => controller stop, ungrab; severe terminated; log "Connection lost out of sight: suspending the stream"; save record; mic stop; cancel host pause; update pip; controller stop; tell tools; notify stream ended; conn stop; release wifi locks; announce suspended; service suspended | holds
+surface destroyed => prepare for stop | holds
+stop =>  | holds
+set interactive true
+start =>  | holds
+resume => log "Back to the suspended stream: continuing it"; recreate | recreating
+
+## Connection lost as the screen goes off, which ends the stream [lifecycle]
+set reconnectWhenLost true
+set suspendAtScreenOff false
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set interactive false
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; dialog terminated | -
+
+## Home while reconnecting: suspended, the timer does nothing, then back [lifecycle]
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+stop => log "Left while continuing the suspended stream: it stays suspended"; conn abandon; controller stop; notify stream ended; release wifi locks; announce suspended; service suspended | holds resumeOnly
+reconnect timed out =>  | holds resumeOnly
+start =>  | holds resumeOnly
+resume => log "Back to the suspended stream: continuing it"; recreate | holds recreating resumeOnly
+
+## Home while reconnecting, with the background session off: it ends [lifecycle]
+set backgroundSession false
+set suspendAtScreenOff false
+set reconnectWhenLost true
+create reconnecting => curtain reconnecting; probe host, limited; resume only true; announce suspended; load notice style | holds waiting resumeOnly
+surface changed => notify connecting; render target; pan zoom | holds waiting resumeOnly
+stop => close dialogs; mic stop; cancel host pause; latency toast; finish | holds waiting resumeOnly
+
+## The host ends the stream with reconnecting on: it ends [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+terminated gracefully => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; log "Stream task excluded from recents"; finish | -
+
+## Connection lost in PiP: it ends [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+set pip true
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; dialog terminated | -
+
+## Connection lost on an external display: it ends [lifecycle]
+set reconnectWhenLost true
+set externalDisplay true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start | connected holds
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; dialog terminated | -
+
+## Connection lost after Disconnect: nothing reconnects [lifecycle]
+set reconnectWhenLost true
+create => resume only false; announce starting; load notice style | holds
+surface changed => notify connecting; render target; conn start; pan zoom | holds
+connected => update pip; tell tools; clear record; announce active; grab input, keep screen on, notify connected, hide system ui; mic start; service start; log "Stream task listed in recents"; ask notifications | connected holds
+disconnect => log "Stream task excluded from recents"; finish | connected holds
+terminated => controller stop, ungrab; severe terminated; mic stop; cancel host pause; update pip; controller stop; service stop; close session; tell tools; notify stream ended; conn stop; dialog terminated | -

@@ -96,6 +96,8 @@ public class LifecycleTableTest {
             case "create continuing": g.create(true); break;
             case "create from card, restored": g.createFromCard(true, 0, 7); break;
             case "create from card, no state": g.createFromCard(false, FROM_HISTORY, 7); break;
+            case "create reconnecting": g.createReconnecting(); break;
+            case "reconnect timed out": g.reconnectTimedOut(); break;
             case "surface changed": g.surfaceChanged(); break;
             case "surface destroyed": g.surfaceDestroyed(); break;
             case "network ready": g.networkReady(); break;

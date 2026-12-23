@@ -768,6 +768,21 @@
             android:title="@string/title_list_background_pause"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="checkbox_reconnect_when_lost"
+            android:summary="@string/summary_checkbox_reconnect_when_lost"
+            android:title="@string/title_checkbox_reconnect_when_lost"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="10"
+            android:dependency="checkbox_reconnect_when_lost"
+            android:entries="@array/reconnect_limit_names"
+            android:entryValues="@array/reconnect_limit_values"
+            android:key="list_reconnect_limit"
+            android:summary="%s"
+            android:title="@string/title_list_reconnect_limit"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
             android:defaultValue="false"
             android:key="checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
