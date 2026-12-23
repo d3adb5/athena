@@ -14,12 +14,15 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
+import com.limelight.stream.StreamLifecycle;
+import com.limelight.stream.StreamRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.io.StringReader;
+import java.lang.reflect.Proxy;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
@@ -62,6 +65,40 @@ public class CocoonLaunchTest {
         assertEquals("Portal 2.art", request.getStringExtra("path"));
         assertNull(CocoonLaunch.request(app, null, "Portal 2.art"));
         assertNull(CocoonLaunch.request(app, FOLDER, null));
+    }
+
+    @Test
+    public void aConnectingStreamsTaskStays() {
+        boolean[] finishing = {false};
+        StreamLifecycle lifecycle = new StreamLifecycle((StreamLifecycle.Conditions) Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[] {StreamLifecycle.Conditions.class},
+                (proxy, method, args) -> method.getName().equals("finishing") && finishing[0]),
+                StreamLifecycle.Start.FRESH);
+        StreamRegistry.Stream stream = new StreamRegistry.Stream() {
+            @Override
+            public boolean live() {
+                return false;
+            }
+
+            @Override
+            public boolean holdsStream() {
+                return lifecycle.holdsStream();
+            }
+
+            @Override
+            public int taskId() {
+                return 7;
+            }
+
+            @Override
+            public void disconnect() {}
+        };
+        String game = "com.limelight.Game";
+        org.junit.Assert.assertFalse(CocoonLaunch.stale(7, game, 3, CocoonLaunch.liveTask(stream)));
+        finishing[0] = true;
+        org.junit.Assert.assertTrue(CocoonLaunch.stale(7, game, 3, CocoonLaunch.liveTask(stream)));
+        // no live Game: a task left in recents
+        org.junit.Assert.assertTrue(CocoonLaunch.stale(7, game, 3, CocoonLaunch.liveTask(null)));
     }
 
     @Test

@@ -12,7 +12,7 @@ public final class StreamRegistry {
         /** Connected and not finishing: Disconnect would end something. */
         boolean live();
 
-        /** Its task must stay: connected, suspended, or continuing a suspended stream. */
+        /** Its task must stay: connecting, connected, suspended, or continuing a suspended stream. */
         boolean holdsStream();
 
         int taskId();

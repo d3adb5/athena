@@ -197,10 +197,16 @@ public class StreamLifecycleTest {
     }
 
     @Test
-    public void connectingHoldsNoStreamAsBefore() {
-        // The old `connecting` flag was never set: a plain launch holds no stream until it is connected
+    public void aConnectingStreamHoldsItsTaskUntilItFailsOrFinishes() {
         StreamLifecycle l = new StreamLifecycle(conditions, FRESH);
+        assertTrue(l.holdsStream()); // before the surface asks to connect, too
         l.connect();
+        assertTrue(l.holdsStream());
+        finishing = true;
+        assertFalse(l.holdsStream());
+        finishing = false;
+        l.connectionFailed();
+        assertEquals(ENDED, l.state());
         assertFalse(l.holdsStream());
     }
 }

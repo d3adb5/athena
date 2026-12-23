@@ -173,9 +173,10 @@ public final class StreamLifecycle {
         return now == State.SUSPENDED || now == State.RECREATING;
     }
 
-    /** Connected or suspended, or started to resume one: the task must stay. */
+    /** Connecting, connected or suspended, or started to resume one: the task must stay. */
     public boolean holdsStream() {
-        return connected() || state == State.SUSPENDED || resumeOnly();
+        return connected() || state == State.SUSPENDED || resumeOnly()
+                || state == State.CONNECTING && !conditions.finishing();
     }
 
     /** The surface goes: park the decoder (the session goes on) instead of stopping. */
@@ -228,9 +229,9 @@ public final class StreamLifecycle {
         state = State.STREAMING;
     }
 
-    /** The connection failed and the user is told why: a resume that failed isn't held any more. */
+    /** The connection failed and the user is told why: a start or resume that failed isn't under way any more. */
     public void connectionFailed() {
-        if (state == State.RESUMING) {
+        if (state == State.CONNECTING || state == State.RESUMING) {
             state = State.ENDED;
         }
     }
