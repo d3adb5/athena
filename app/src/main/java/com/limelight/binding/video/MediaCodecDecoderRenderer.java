@@ -365,7 +365,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.lastWindowVideoStats = new VideoStats();
         this.globalVideoStats = new VideoStats();
 
-        avcDecoder = findAvcDecoder();
+        // After a decoder crash everything is examined afresh
+        String choiceKey = consecutiveCrashCount == 0 ? DecoderChoice.key(activity, prefs, requestedHdr, glRenderer) : null;
+        DecoderChoice kept = DecoderChoice.load(activity, choiceKey);
+
+        avcDecoder = kept != null ? kept.avc : findAvcDecoder();
         if (avcDecoder != null) {
             LimeLog.info("Selected AVC decoder: "+avcDecoder.getName());
         }
@@ -373,7 +377,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             LimeLog.warning("No AVC decoder found");
         }
 
-        hevcDecoder = findHevcDecoder(prefs, meteredData, requestedHdr);
+        hevcDecoder = kept != null ? kept.hevc : findHevcDecoder(prefs, meteredData, requestedHdr);
         if (hevcDecoder != null) {
             LimeLog.info("Selected HEVC decoder: "+hevcDecoder.getName());
         }
@@ -381,7 +385,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             LimeLog.info("No HEVC decoder found");
         }
 
-        av1Decoder = findAv1Decoder(prefs);
+        av1Decoder = kept != null ? kept.av1 : findAv1Decoder(prefs);
         if (av1Decoder != null) {
             LimeLog.info("Selected AV1 decoder: "+av1Decoder.getName());
         }
@@ -409,7 +413,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
 
         if (hevcDecoder != null) {
-            refFrameInvalidationHevc = MediaCodecHelper.decoderSupportsRefFrameInvalidationHevc(hevcDecoder);
+            refFrameInvalidationHevc = kept != null || MediaCodecHelper.decoderSupportsRefFrameInvalidationHevc(hevcDecoder);
             hevcOptimalSlicesPerFrame = MediaCodecHelper.getDecoderOptimalSlicesPerFrame(hevcDecoder.getName());
 
             if (refFrameInvalidationHevc) {
@@ -420,11 +424,17 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
 
         if (av1Decoder != null) {
-            refFrameInvalidationAv1 = MediaCodecHelper.decoderSupportsRefFrameInvalidationAv1(av1Decoder);
+            refFrameInvalidationAv1 = kept != null || MediaCodecHelper.decoderSupportsRefFrameInvalidationAv1(av1Decoder);
 
             if (refFrameInvalidationAv1) {
                 LimeLog.info("Decoder "+av1Decoder.getName()+" will use reference frame invalidation for AV1");
             }
+        }
+
+        // Only yes answers are kept (DecoderChoice)
+        if (kept == null && avcDecoder != null && (hevcDecoder == null || refFrameInvalidationHevc)
+                && (av1Decoder == null || refFrameInvalidationAv1)) {
+            new DecoderChoice(avcDecoder, hevcDecoder, av1Decoder).save(activity, choiceKey);
         }
 
         // Use the larger of the two slices per frame preferences
