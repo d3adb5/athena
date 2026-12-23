@@ -10,9 +10,9 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 
 import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.AndroidAudioRenderer;
-import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.mic.MicSetting;
 import com.limelight.mic.MicToggle;
+import com.limelight.mic.StreamMicrophone;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
@@ -284,11 +284,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
-    private MicrophoneCaptureManager microphoneCaptureManager;
-    // The microphone setting changed outside the settings (the menu, Retroid Tools): applied at once.
-    private final MicSetting.Listener micListener = this::applyMicrophoneSetting;
-    // Device, echo, noise, boost changed (Retroid Tools' panel, the settings): a running capture restarts.
-    private final MicSetting.CaptureListener captureListener = this::applyCaptureSettings;
+    private StreamMicrophone microphone;
 
     private WifiLocks wifiLocks;
 
@@ -451,8 +447,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
-        MicSetting.addListener(micListener);
-        MicSetting.addCaptureListener(captureListener);
+        microphone = new StreamMicrophone(this, prefConfig, microphoneStream);
+        microphone.listen();
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         Display currentDisplay = null;
@@ -1654,9 +1650,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             endSession();
             StreamSessionService.stop(this); // also a suspended stream's, or one whose resume failed
         }
-        MicSetting.removeListener(micListener);
-        MicSetting.removeCaptureListener(captureListener);
-        stopMicrophoneCapture();
+        microphone.stopListening();
+        microphone.stopMicrophoneCapture();
         // Finished while in the background (no onStop now): end the session here
         stopConnection();
         try {
@@ -1798,8 +1793,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         audioRenderer.setMuted(effect == StreamLifecycle.Effect.MUTE);
                     }
                     break;
-                case STOP_MIC: stopMicrophoneCapture(); break;
-                case START_MIC: startMicrophoneCapture(); break;
+                case STOP_MIC: microphone.stopMicrophoneCapture(); break;
+                case START_MIC: microphone.startMicrophoneCapture(); break;
                 case SENSORS_OFF: controllerHandler.disableSensors(); break;
                 case SENSORS_ON: controllerHandler.enableSensors(); break;
                 case HIDE_SYSTEM_UI: hideSystemUi(500); break;
@@ -3762,7 +3757,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // Suspending keeps StreamSessionService (its notification says so) and the host's game.
     private void stopConnection(boolean suspending) {
-        stopMicrophoneCapture();
+        microphone.stopMicrophoneCapture();
         pauseHandler.removeCallbacks(pauseHost);
 
         if (lifecycle.stopConnection(suspending)) {
@@ -3804,132 +3799,59 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // The microphone gets every buffer queued for playback as its echo reference
     private AndroidAudioRenderer newAudioRenderer() {
-        if (microphoneCaptureManager == null) {
-            microphoneCaptureManager = new MicrophoneCaptureManager(this);
-        }
-        audioRenderer = new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphoneCaptureManager);
+        audioRenderer = new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphone.captureManager());
         return audioRenderer;
-    }
-
-    private void stopMicrophoneCapture() {
-        if (microphoneCaptureManager != null) {
-            microphoneCaptureManager.stop();
-        }
     }
 
     public boolean isMicrophoneOn() {
         return prefConfig.enableMicrophone;
     }
 
-    // The stream menu's switch: the setting itself, so it lasts.
     public void toggleMicrophone() {
-        Boolean on = MicSetting.set(this, !prefConfig.enableMicrophone);
-        if (on != null) {
-            applyMicrophoneSetting(on); // its notice; a no-op when the setting's listener applied it already
-        } else {
-            notice(getString(R.string.mic_action_no_permission), false);
-        }
+        microphone.toggle();
     }
 
-    private void applyMicrophoneSetting(boolean on) {
-        if (prefConfig == null || prefConfig.enableMicrophone == on) {
-            return;
+    private final StreamMicrophone.Stream microphoneStream = new StreamMicrophone.Stream() {
+        @Override
+        public boolean connected() {
+            return connected;
         }
-        prefConfig.enableMicrophone = on;
-        LimeLog.info("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
-        // The stream menu, Retroid Tools' panel or a shortcut: the same notice
-        notice(getString(on ? R.string.mic_action_on : R.string.mic_action_off), false);
-        if (sessionState != null) {
-            announce(sessionState);
-        }
-        if (!connected || lifecycle.behind()) {
-            return; // connecting or leaving the background starts it
-        }
-        if (on) {
-            startMicrophoneCapture();
-        } else {
-            stopMicrophoneCapture();
-        }
-    }
 
-    private void applyCaptureSettings() {
-        if (prefConfig == null) {
-            return;
+        @Override
+        public boolean behind() {
+            return lifecycle.behind();
         }
-        PreferenceConfiguration now = PreferenceConfiguration.readPreferences(this);
-        boolean restart = now.microphoneDeviceId != prefConfig.microphoneDeviceId
-                || now.micBitrateKbps != prefConfig.micBitrateKbps
-                || !java.util.Objects.equals(now.micEchoCancel, prefConfig.micEchoCancel)
-                || now.micNoiseSuppress != prefConfig.micNoiseSuppress
-                || now.micAutoGain != prefConfig.micAutoGain
-                // Params' toString holds every field
-                || !String.valueOf(now.micDeepFilter).equals(String.valueOf(prefConfig.micDeepFilter));
-        prefConfig.microphoneDeviceId = now.microphoneDeviceId;
-        prefConfig.micBitrateKbps = now.micBitrateKbps;
-        prefConfig.micUsbBoostDb = now.micUsbBoostDb;
-        prefConfig.micEchoCancel = now.micEchoCancel;
-        prefConfig.micNoiseSuppress = now.micNoiseSuppress;
-        prefConfig.micAutoGain = now.micAutoGain;
-        prefConfig.micDeepFilter = now.micDeepFilter;
-        // The Stream tab's settings: read at the next background or screen off
-        boolean backgroundTurned = now.backgroundSession != prefConfig.backgroundSession;
-        prefConfig.backgroundSession = now.backgroundSession;
-        prefConfig.suspendAtScreenOff = now.suspendAtScreenOff;
-        prefConfig.backgroundPauseSec = now.backgroundPauseSec;
-        prefConfig.restWifiWhilePaused = now.restWifiWhilePaused;
-        if (backgroundTurned && connected && !prefConfig.enableFullExDisplay) {
-            // The service keeps the process while behind another app; listed in recents so the task stays
-            if (prefConfig.backgroundSession) {
-                StreamSessionService.start(this, appName, pcName);
-                listInRecents(true);
-            } else {
-                StreamSessionService.stop(this);
+
+        @Override
+        public void announceAgain() {
+            if (sessionState != null) {
+                announce(sessionState);
             }
         }
-        if (microphoneCaptureManager == null) {
-            return;
-        }
-        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb); // live, no restart
-        if (restart && microphoneCaptureManager.isStreaming()) {
-            // Not while connecting or in the background: starting reads the new values anyway
-            LimeLog.info("Microphone: capture settings changed, restarting the capture");
-            startMicrophoneCapture();
-        }
-    }
 
-    private void startMicrophoneCapture() {
-        if (!prefConfig.enableMicrophone) {
-            return;
+        @Override
+        public void backgroundSessionTurned() {
+            if (connected && !prefConfig.enableFullExDisplay) {
+                // The service keeps the process while behind another app; listed in recents so the task stays
+                if (prefConfig.backgroundSession) {
+                    StreamSessionService.start(Game.this, appName, pcName);
+                    listInRecents(true);
+                } else {
+                    StreamSessionService.stop(Game.this);
+                }
+            }
         }
 
-        if (!MicrophoneCaptureManager.hasRecordAudioPermission(this)) {
-            LimeLog.info("Skipping microphone capture because RECORD_AUDIO permission is missing");
-            displayTransientMessage(getString(R.string.microphone_stream_permission_revoked));
-            return;
+        @Override
+        public void notice(String text) {
+            Game.this.notice(text, false);
         }
 
-        if (!MoonBridge.isMicrophoneStreamActive()) {
-            LimeLog.info("Host did not negotiate microphone streaming");
-            displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
-            return;
+        @Override
+        public void displayTransientMessage(String message) {
+            Game.this.displayTransientMessage(message);
         }
-
-        if (microphoneCaptureManager == null) {
-            microphoneCaptureManager = new MicrophoneCaptureManager(this);
-        }
-
-        LimeLog.info("Starting microphone streaming on device id " + prefConfig.microphoneDeviceId +
-                " (encrypted=" + MoonBridge.isMicrophoneEncryptionEnabled() + ")");
-
-        microphoneCaptureManager.setBitrate(prefConfig.micBitrateKbps * 1000);
-        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb);
-        if (!microphoneCaptureManager.startStreaming(prefConfig.microphoneDeviceId, null,
-                prefConfig.micEchoCancel, prefConfig.micNoiseSuppress, prefConfig.micAutoGain,
-                prefConfig.micDeepFilter)) {
-            LimeLog.warning("Unable to start local microphone capture for the current stream");
-            displayTransientMessage(getString(R.string.microphone_stream_start_failed));
-        }
-    }
+    };
 
     @Override
     public boolean stageFailed(final String stage, final int portFlags, final int errorCode) {
@@ -4201,7 +4123,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 setupOverlayToggleButton();
 
                 hideSystemUi(1000);
-                startMicrophoneCapture();
+                microphone.startMicrophoneCapture();
                 if (prefConfig.backgroundSession && !prefConfig.enableFullExDisplay) {
                     StreamSessionService.start(Game.this, appName, pcName);
                     listInRecents(true);
