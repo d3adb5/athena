@@ -1,5 +1,7 @@
 package com.limelight.stream;
 
+import com.limelight.suspend.OldCard;
+
 import java.util.List;
 
 /**
@@ -49,6 +51,11 @@ class LifecycleGame extends LifecycleHarness {
         }
 
         @Override
+        public boolean wifiRestsWhilePaused() {
+            return wifiRestsWhilePaused;
+        }
+
+        @Override
         public boolean changingConfigurations() {
             return changingConfigurations;
         }
@@ -84,7 +91,10 @@ class LifecycleGame extends LifecycleHarness {
                 case SUPPRESS_FAILURE_DIALOG: displayedFailureDialog = true; break;
                 case SAVE_RECORD: did("save record"); break;
                 case RELEASE_WIFI_LOCKS: did("release wifi locks"); break;
+                case REST_WIFI: did("rest wifi"); break;
+                case WAKE_WIFI: did("wake wifi"); break;
                 case SERVICE_SUSPENDED: did("service suspended"); break;
+                case ABANDON_RESUME: abandonResume(); break;
                 case CURTAIN_CONTINUING: did("curtain continuing"); break;
                 case RECREATE: did("recreate"); break;
                 case FINISH: finish(); break;
@@ -96,13 +106,22 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void create(boolean restoredRecord) {
-        lifecycle = new StreamLifecycle(conditions, restoredRecord);
+        create(restoredRecord ? StreamLifecycle.Start.SUSPENDED : StreamLifecycle.Start.FRESH);
+    }
+
+    @Override
+    void createFromCard(boolean restored, int intentFlags, int appId) {
+        create(OldCard.start(restored, intentFlags, appId, false));
+    }
+
+    private void create(StreamLifecycle.Start start) {
+        lifecycle = new StreamLifecycle(conditions, start);
         if (lifecycle.resumeOnly()) {
             did("curtain continuing");
             waitForNetwork();
         }
         did("resume only " + lifecycle.resumeOnly());
-        announce("starting");
+        announce(lifecycle.resumeOnly() ? "suspended" : "starting");
         did("load notice style");
     }
 
@@ -119,6 +138,16 @@ class LifecycleGame extends LifecycleHarness {
     @Override
     void networkReady() {
         apply(lifecycle.networkReady());
+    }
+
+    private void abandonResume() {
+        if (networkWaitAlive) {
+            networkWaitAlive = false;
+            did("cancel network wait");
+        }
+        did("conn abandon");
+        did("controller stop");
+        did("notify stream ended");
     }
 
     @Override
@@ -173,6 +202,11 @@ class LifecycleGame extends LifecycleHarness {
 
     @Override
     void connectionStarted() {
+        if (!finishing && lifecycle.keepsSuspended()) {
+            log("Connected after leaving: the stream stays suspended");
+            did("conn stop");
+            return;
+        }
         if (finishing || destroyed) {
             log("Connected after leaving: stopping the stream");
             lifecycle.connectionStarted();
@@ -211,6 +245,7 @@ class LifecycleGame extends LifecycleHarness {
     void stageFailed() {
         if (!displayedFailureDialog) {
             displayedFailureDialog = true;
+            lifecycle.connectionFailed();
             did(resumeFailure != null ? "dialog cannot continue" : "dialog connection error");
         }
     }
@@ -264,9 +299,9 @@ class LifecycleGame extends LifecycleHarness {
         if (!lifecycle.behind() || !connected) {
             return;
         }
-        sendHostPause();
+        sendHostPause(lifecycle.pauseKeepaliveSec());
         if (pauseResult == 0) {
-            lifecycle.hostPaused();
+            apply(lifecycle.hostPaused());
             did("audio pause now");
         }
     }

@@ -54,6 +54,11 @@ public class ShadowMoonBridge {
     }
 
     @Implementation
+    protected static String getLaunchUrlQueryParameters() {
+        return "";
+    }
+
+    @Implementation
     protected static void init() {
     }
 

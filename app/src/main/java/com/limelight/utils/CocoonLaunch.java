@@ -63,8 +63,7 @@ public final class CocoonLaunch {
      * own task, never the stream's.
      */
     static void closeStaleGameTasks(Activity parent) {
-        StreamRegistry.Stream live = StreamRegistry.current();
-        int liveTask = live != null && live.holdsStream() ? live.taskId() : -1;
+        int liveTask = liveTask(StreamRegistry.current());
         try {
             for (ActivityManager.AppTask task : Tasks.all(parent)) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
@@ -78,6 +77,11 @@ public final class CocoonLaunch {
         } catch (RuntimeException e) {
             LimeLog.warning("Stale stream tasks: " + e);
         }
+    }
+
+    /** The task the stream needs kept; -1 without a Game, or with one that holds no stream. */
+    static int liveTask(StreamRegistry.Stream live) {
+        return live != null && live.holdsStream() ? live.taskId() : -1;
     }
 
     /** A task of Game that is neither the caller's nor the live stream's. */

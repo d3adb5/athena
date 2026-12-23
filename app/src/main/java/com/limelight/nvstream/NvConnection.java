@@ -57,6 +57,7 @@ public class NvConnection {
     private final Context appContext;
     // A suspended stream coming back: resume its game or end, never launch or quit anything
     private boolean resumeOnly;
+    private volatile boolean abandoned;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -108,6 +109,13 @@ public class NvConnection {
 
         // Now a pending connection can be processed
         connectionAllowed.release();
+    }
+
+    /** Before connectionStarted(): gives the attempt up without quitting anything on the host. One already past the
+     *  last check may still report connectionStarted(); the listener stops it then. Any thread. */
+    public void abandon() {
+        abandoned = true;
+        MoonBridge.interruptConnection();
     }
 
     private InetAddress resolveServerAddress() throws IOException {
@@ -374,8 +382,8 @@ public class NvConnection {
                     LimeLog.info("The host has no app to resume any more; launching it");
                     return h.launchApp(context, "launch", app.getAppUUID(), app.getAppId(), context.negotiatedHdr);
                 }
-                if (e.getErrorCode() != 409 || System.nanoTime() >= deadline) {
-                    throw e;
+                if (e.getErrorCode() != 409 || System.nanoTime() >= deadline || abandoned) {
+                    throw e; // abandoned: a retry that got through late would replace the next attempt's on the host
                 }
                 LimeLog.info("The host still has this client's last stream; retrying");
                 try {
@@ -404,6 +412,9 @@ public class NvConnection {
                 return false;
             default:
                 break;
+        }
+        if (abandoned) {
+            return false; // a late request would replace the next instance's on the host
         }
         try {
             if (!resumeApp(h, context, app, false)) {
@@ -474,6 +485,7 @@ public class NvConnection {
                 int tryCount = 0;
 
                 do {
+                    if (abandoned) return;
                     boolean retry = false;
                     try {
                         if (!startApp()) {
@@ -524,6 +536,11 @@ public class NvConnection {
                 } catch (InterruptedException e) {
                     context.connListener.displayMessage(e.getMessage());
                     context.connListener.stageFailed(appName, 0, 0);
+                    return;
+                }
+
+                if (abandoned) {
+                    connectionAllowed.release();
                     return;
                 }
 

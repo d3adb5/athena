@@ -54,6 +54,13 @@ public class PreferenceConfigurationTest {
     }
 
     @Test
+    public void wifiRestsWhilePausedUnlessTurnedOff() {
+        assertTrue(PreferenceConfiguration.readPreferences(context, prefs).restWifiWhilePaused);
+        prefs.edit().putBoolean(PreferenceConfiguration.REST_WIFI_WHILE_PAUSED_PREF_STRING, false).commit();
+        assertFalse(PreferenceConfiguration.readPreferences(context, prefs).restWifiWhilePaused);
+    }
+
+    @Test
     public void readPreferencesResetsInvalidMicrophoneDeviceSelection() {
         prefs.edit()
                 .putString(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "invalid")

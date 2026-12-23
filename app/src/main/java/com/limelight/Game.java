@@ -10,9 +10,9 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 
 import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.AndroidAudioRenderer;
-import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.mic.MicSetting;
 import com.limelight.mic.MicToggle;
+import com.limelight.mic.StreamMicrophone;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
@@ -29,12 +29,7 @@ import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.binding.video.PerfOverlayListener;
-import com.limelight.hestia.HestiaApiResponse;
-import com.limelight.hestia.HestiaCapabilities;
-import com.limelight.hestia.HestiaPermissions;
-import com.limelight.hestia.HestiaSessionRequest;
-import com.limelight.hestia.HestiaStatusUi;
-import com.limelight.hestia.HestiaStreamInfo;
+import com.limelight.hestia.StreamHost;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.NvConnectionListener;
 import com.limelight.nvstream.StreamConfiguration;
@@ -68,8 +63,9 @@ import local.retroid.client.SessionAnnouncer;
 import local.retroid.client.protocol.NoticeStyle;
 import com.limelight.stream.LaunchCurtain;
 import com.limelight.stream.StreamLifecycle;
-import com.limelight.suspend.HostProbe;
-import com.limelight.suspend.NetworkWait;
+import com.limelight.stream.WifiLocks;
+import com.limelight.suspend.OldCard;
+import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
 
@@ -100,7 +96,6 @@ import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -226,7 +221,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     };
     // Background, suspend at screen off, resume (StreamLifecycle); Game runs its effects (apply)
     private StreamLifecycle lifecycle;
-    private NetworkWait networkWait;
+    private ResumeWait resumeWait;
     // Behind another app: an Ares host stops sending after a while (backgroundPauseSec), resumes when back
     private final Handler pauseHandler = new Handler(Looper.getMainLooper());
     private final Runnable pauseHost = this::pauseHost;
@@ -284,14 +279,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
-    private MicrophoneCaptureManager microphoneCaptureManager;
-    // The microphone setting changed outside the settings (the menu, Retroid Tools): applied at once.
-    private final MicSetting.Listener micListener = this::applyMicrophoneSetting;
-    // Device, echo, noise, boost changed (Retroid Tools' panel, the settings): a running capture restarts.
-    private final MicSetting.CaptureListener captureListener = this::applyCaptureSettings;
+    private StreamMicrophone microphone;
 
-    private WifiManager.WifiLock highPerfWifiLock;
-    private WifiManager.WifiLock lowLatencyWifiLock;
+    private WifiLocks wifiLocks;
 
     private boolean connectedToUsbDriverService = false;
     private ServiceConnection usbDriverServiceConnection = new ServiceConnection() {
@@ -336,10 +326,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private String uniqueId;
     private X509Certificate serverCert;
     private boolean vDisplay;
-    // Hermes session parameters, captured in onCreate for the prepare request
-    private int hestiaPrepareWidth, hestiaPrepareHeight, hestiaPrepareFps, hestiaPrepareRefreshRate;
-    private int hestiaPrepareBitrate;
-    private boolean hestiaPrepareHdr;
     private ArrayList<String> serverCommands;
 
     private ViewParent rootView;
@@ -347,7 +333,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private boolean clipboardSyncRunning = false;
 
     private NvHTTP httpConn;
-    private StreamConfiguration streamConfig;
+    private StreamHost streamHost;
 
     public interface GameMenuCallbacks {
         void showMenu(GameInputDevice devic);
@@ -399,7 +385,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         super.onCreate(savedInstanceState);
 
         // Before `instance`: whoever finds this Game through it may ask holdsStream() (CocoonLaunch)
-        lifecycle = new StreamLifecycle(lifecycleConditions, continuesSuspended(savedInstanceState != null));
+        lifecycle = new StreamLifecycle(lifecycleConditions, startedFrom(savedInstanceState != null));
+        resumeWait = new ResumeWait(this, lifecycle, () -> apply(lifecycle.networkReady()));
         instance = this;
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
@@ -436,8 +423,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (quietLaunch) {
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
             if (lifecycle.resumeOnly()) {
-                showCurtainText(getString(R.string.suspend_continuing, resumeName));
-                waitForNetwork(); // meanwhile the decoder and display are set up below
+                resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName));
+                resumeWait.waitForNetwork(); // meanwhile the decoder and display are set up below
             }
             // "Logo while a game loads" off: the black alone.
             if (!com.limelight.profiles.ProfilesManager.getInstance().getOverlayingSharedPreferences(this).getBoolean("checkbox_launch_animation", true)) {
@@ -451,8 +438,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
-        MicSetting.addListener(micListener);
-        MicSetting.addCaptureListener(captureListener);
+        microphone = new StreamMicrophone(this, prefConfig, microphoneStream);
+        microphone.listen();
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         Display currentDisplay = null;
@@ -604,22 +591,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         // Make sure Wi-Fi is fully powered up
-        WifiManager wifiMgr = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        try {
-            highPerfWifiLock = wifiMgr.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Moonlight High Perf Lock");
-            highPerfWifiLock.setReferenceCounted(false);
-            highPerfWifiLock.acquire();
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                lowLatencyWifiLock = wifiMgr.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "Moonlight Low Latency Lock");
-                lowLatencyWifiLock.setReferenceCounted(false);
-                lowLatencyWifiLock.acquire();
-            }
-        } catch (SecurityException e) {
-            // Some Samsung Galaxy S10+/S10e devices throw a SecurityException from
-            // WifiLock.acquire() even though we have android.permission.WAKE_LOCK in our manifest.
-            e.printStackTrace();
-        }
+        wifiLocks = new WifiLocks(this);
+        wifiLocks.acquire();
 
         appName = Game.this.getIntent().getStringExtra(EXTRA_APP_NAME);
         pcName = Game.this.getIntent().getStringExtra(EXTRA_PC_NAME);
@@ -848,13 +821,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         MoonBridge.setMouseWiggleOnConnect(prefConfig.connectMouseWiggle);
         com.limelight.preferences.HostPorts ports = com.limelight.preferences.HostPorts.get();
         MoonBridge.setPortOverrides(ports.rtsp, ports.video, ports.audio, ports.control, ports.mic);
-        streamConfig = config;
         conn = new NvConnection(getApplicationContext(),
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
         conn.setResumeOnly(lifecycle.resumeOnly());
-        announce(StreamSession.STARTING);
+        announce(lifecycle.resumeOnly() ? StreamSession.SUSPENDED : StreamSession.STARTING); // until connected
         loadNoticeStyle();
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
@@ -898,12 +870,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
 
-        hestiaPrepareWidth = displayWidth;
-        hestiaPrepareHeight = displayHeight;
-        hestiaPrepareFps = Math.round(prefConfig.fps);
-        hestiaPrepareRefreshRate = Math.round(displayRefreshRate);
-        hestiaPrepareBitrate = isMetered ? prefConfig.meteredBitrate : prefConfig.bitrate;
-        hestiaPrepareHdr = willStreamHdr;
+        streamHost = new StreamHost(this, httpConn, config, prefConfig, decoderRenderer, rootView, appId);
+        streamHost.setSession(displayWidth, displayHeight, Math.round(prefConfig.fps), Math.round(displayRefreshRate),
+                isMetered ? prefConfig.meteredBitrate : prefConfig.bitrate, willStreamHdr);
 
         gameMenuCallbacks = new GameMenu(this);
 
@@ -1067,63 +1036,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 }
             });
         }
-    }
-
-    /**
-     * Send Hestia session hints for this launch. Returns a user-facing notice
-     * (success or the reason the hints were not applied), or null when the
-     * host is simply not Hermes. Runs off the UI thread.
-     */
-    private String prepareHestiaSession(int width, int height, int fps, int bitrateKbps,
-            boolean hdr, int refreshRate) throws java.io.IOException {
-        HestiaCapabilities caps = httpConn.getHestiaCapabilities();
-        if (caps.isIncompatibleHermes()) {
-            LimeLog.warning("Hermes protocol is incompatible; using GameStream launch");
-            return getString(R.string.hestia_prepare_incompatible);
-        }
-        if (!caps.isSupported()) {
-            // Ordinary Moonlight/Sunshine/Apollo host: nothing to say.
-            return null;
-        }
-        if (!caps.hasVirtualDisplay()) {
-            return getString(R.string.hestia_prepare_no_virtual_display);
-        }
-
-        HestiaPermissions permissions = httpConn.getHestiaPermissions();
-        if (permissions == null) {
-            return getString(R.string.hestia_prepare_failed,
-                    getString(R.string.hestia_detail_permissions_unreadable));
-        }
-        if (!permissions.canLaunchApps()) {
-            LimeLog.warning("Hestia client lacks launch permission; using GameStream launch");
-            return getString(R.string.hestia_prepare_no_launch);
-        }
-
-        int scale = prefConfig.resolutionScaleFactor;
-        switch (HestiaSessionRequest.check(width, height, fps, bitrateKbps, scale,
-                refreshRate, BuildConfig.VERSION_NAME)) {
-            case FPS_UNSUPPORTED:
-                return getString(R.string.hestia_prepare_fps_unsupported, fps,
-                        HestiaStatusUi.formatFps(caps.getSupportedFps()));
-            case OUT_OF_RANGE:
-                return getString(R.string.hestia_prepare_out_of_range, width, height, scale);
-            case INVALID:
-                return getString(R.string.hestia_prepare_failed,
-                        getString(R.string.hestia_detail_invalid_settings));
-            case NONE:
-            default:
-                break;
-        }
-
-        HestiaSessionRequest payload = HestiaSessionRequest.create(width, height, fps,
-                bitrateKbps, scale, hdr, true, appId, refreshRate, BuildConfig.VERSION_NAME);
-        HestiaApiResponse response = httpConn.prepareHestiaSession(payload);
-        if (!response.isOk()) {
-            LimeLog.warning("Hestia v1 preparation rejected: " + response.describeError());
-            return getString(R.string.hestia_prepare_failed, response.describeError());
-        }
-        LimeLog.info("Hestia v1 virtual display session prepared");
-        return prefConfig.showAresSessionInfo ? getString(R.string.hestia_prepare_ok, width, height, fps) : null;
     }
 
     private void setPreferredOrientationForActivity() {
@@ -1661,18 +1573,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
-        if (networkWait != null) {
-            networkWait.cancel();
-        }
+        resumeWait.cancel();
         if (isFinishing() && !lifecycle.recreating()) {
             // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
             SuspendedStream.clear(this);
             endSession();
             StreamSessionService.stop(this); // also a suspended stream's, or one whose resume failed
         }
-        MicSetting.removeListener(micListener);
-        MicSetting.removeCaptureListener(captureListener);
-        stopMicrophoneCapture();
+        microphone.stopListening();
+        microphone.stopMicrophoneCapture();
         // Finished while in the background (no onStop now): end the session here
         stopConnection();
         try {
@@ -1778,6 +1687,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         @Override
+        public boolean wifiRestsWhilePaused() {
+            return prefConfig.restWifiWhilePaused;
+        }
+
+        @Override
         public boolean changingConfigurations() {
             return isChangingConfigurations();
         }
@@ -1809,8 +1723,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         audioRenderer.setMuted(effect == StreamLifecycle.Effect.MUTE);
                     }
                     break;
-                case STOP_MIC: stopMicrophoneCapture(); break;
-                case START_MIC: startMicrophoneCapture(); break;
+                case STOP_MIC: microphone.stopMicrophoneCapture(); break;
+                case START_MIC: microphone.startMicrophoneCapture(); break;
                 case SENSORS_OFF: controllerHandler.disableSensors(); break;
                 case SENSORS_ON: controllerHandler.enableSensors(); break;
                 case HIDE_SYSTEM_UI: hideSystemUi(500); break;
@@ -1819,13 +1733,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     SuspendedStream.now(this, getIntent().getStringExtra(EXTRA_PC_UUID), pcName, appUUID, appId,
                             appName).save(this);
                     break;
+                case REST_WIFI:
                 case RELEASE_WIFI_LOCKS: releaseWifiLocks(); break;
+                case WAKE_WIFI: wifiLocks.acquire(); break;
                 case SERVICE_SUSPENDED:
                     if (!StreamSessionService.suspended(appName, pcName)) {
                         LimeLog.info("Suspended without the session service: the process may not last");
                     }
                     break;
-                case CURTAIN_CONTINUING: showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
+                case ABANDON_RESUME: abandonResume(); break;
+                case CURTAIN_CONTINUING: resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
                 case RECREATE: recreate(); break;
                 case FINISH: finish(); break;
                 default: throw new IllegalStateException("Unhandled " + effect);
@@ -1885,77 +1802,49 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
-    // A recreate() or a restore after process death of the suspended stream's Game, in this boot: resume only.
-    // A fresh launch (no saved state) replaces the record.
-    private boolean continuesSuspended(boolean restored) {
+    // Resume only for a recreate() or a restore of the suspended stream's Game in this boot, and for an old card in
+    // recents. A record that isn't continued is replaced.
+    private StreamLifecycle.Start startedFrom(boolean restored) {
+        Intent i = getIntent();
+        int id = i.getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID);
         SuspendedStream record = SuspendedStream.load(this);
-        if (record == null) {
-            return false;
-        }
-        Intent i = getIntent();
-        if (restored && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID),
-                i.getIntExtra(EXTRA_APP_ID, 0))) {
-            LimeLog.info("Continuing the suspended stream of " + record.appName);
-            String name = i.getStringExtra(EXTRA_APP_NAME);
-            resumeName = name != null ? name : record.appName != null ? record.appName : "";
-            return true;
-        }
-        SuspendedStream.clear(this);
-        return false;
-    }
-
-    private void waitForNetwork() {
-        networkWait = new NetworkWait(this);
-        if (networkWait.ready()) {
-            networkWait = null;
-            probeHost();
-            return;
-        }
-        showCurtainText(getString(R.string.suspend_waiting_wifi));
-        networkWait.start(this::probeHost);
-    }
-
-    // A network is up, but traffic may not flow yet: connect to the host's port every 250 ms before the resume
-    private void probeHost() {
-        Intent i = getIntent();
-        HostProbe.Connector connector = HostProbe.tcp(i.getStringExtra(EXTRA_HOST),
-                i.getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT));
-        long start = SystemClock.elapsedRealtime();
-        new Thread(() -> {
-            boolean reached;
-            try {
-                reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, HostProbe.LIMIT_MS,
-                        () -> !lifecycle.waitingForNetwork() || isFinishing());
-            } catch (InterruptedException e) {
-                return;
+        boolean suspended = record != null
+                && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID), id);
+        StreamLifecycle.Start start = OldCard.start(restored, i.getFlags(), id, suspended);
+        resumeName = i.getStringExtra(EXTRA_APP_NAME);
+        if (start == StreamLifecycle.Start.SUSPENDED) {
+            if (resumeName == null) {
+                resumeName = record.appName;
             }
-            LimeLog.info("Resume: host " + (reached ? "reachable" : "not reached") + " after "
-                    + (SystemClock.elapsedRealtime() - start) + " ms");
-            runOnUiThread(() -> apply(lifecycle.networkReady()));
-        }, "HostProbe").start();
+            LimeLog.info("Continuing the suspended stream of " + record.appName);
+        } else {
+            if (record != null) {
+                SuspendedStream.clear(this);
+            }
+            if (start == StreamLifecycle.Start.OLD_CARD) {
+                LimeLog.info("Opened from an old card in recents: resuming " + resumeName + " only if it still runs");
+            }
+        }
+        if (resumeName == null) {
+            resumeName = "";
+        }
+        return start;
     }
 
-    // B while waiting for Wi-Fi: leave; the game stays on the host (the running-game reminder offers it later)
+    // Left before the resume was up (StreamLifecycle.stopped): the probe stops by itself, a connection that comes up
+    // anyway is dropped in connectionStarted()
+    private void abandonResume() {
+        resumeWait.cancel();
+        if (conn != null) {
+            conn.abandon();
+        }
+        controllerHandler.stop();
+        UiHelper.notifyStreamEnded(this); // surfaceChanged() said it was loading
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (lifecycle.waitingForNetwork()) {
-            int key = event.getKeyCode();
-            if ((key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_BUTTON_B)
-                    && event.getAction() == KeyEvent.ACTION_UP) {
-                LimeLog.info("Resume: left while waiting for Wi-Fi");
-                finish();
-            }
-            return true;
-        }
-        return super.dispatchKeyEvent(event);
-    }
-
-    private void showCurtainText(String text) {
-        TextView view = findViewById(R.id.launchCurtainText);
-        if (view != null) {
-            view.setText(text);
-            view.setVisibility(text == null ? View.GONE : View.VISIBLE);
-        }
+        return resumeWait.takesKey(event) || super.dispatchKeyEvent(event);
     }
 
     /** Whether this Game holds a stream (its task must stay): connected, suspended, or continuing a suspended one.
@@ -2003,10 +1892,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!lifecycle.behind() || !connected) {
             return;
         }
-        int result = MoonBridge.setStreamPaused(true, 0);
+        int result = MoonBridge.setStreamPaused(true, lifecycle.pauseKeepaliveSec());
         LimeLog.info("Background pause: " + (result == 0 ? "host paused" : "not sent (" + result + ")"));
         if (result == 0) {
-            lifecycle.hostPaused();
+            apply(lifecycle.hostPaused());
             if (audioRenderer != null) {
                 audioRenderer.pauseNow();
             }
@@ -2019,11 +1908,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void releaseWifiLocks() {
-        if (lowLatencyWifiLock != null && lowLatencyWifiLock.isHeld()) {
-            lowLatencyWifiLock.release();
-        }
-        if (highPerfWifiLock != null && highPerfWifiLock.isHeld()) {
-            highPerfWifiLock.release();
+        if (wifiLocks != null) {
+            wifiLocks.release();
         }
     }
 
@@ -3801,7 +3687,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // Suspending keeps StreamSessionService (its notification says so) and the host's game.
     private void stopConnection(boolean suspending) {
-        stopMicrophoneCapture();
+        microphone.stopMicrophoneCapture();
         pauseHandler.removeCallbacks(pauseHost);
 
         if (lifecycle.stopConnection(suspending)) {
@@ -3843,131 +3729,59 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // The microphone gets every buffer queued for playback as its echo reference
     private AndroidAudioRenderer newAudioRenderer() {
-        if (microphoneCaptureManager == null) {
-            microphoneCaptureManager = new MicrophoneCaptureManager(this);
-        }
-        audioRenderer = new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphoneCaptureManager);
+        audioRenderer = new AndroidAudioRenderer(this, prefConfig.enableAudioFx, microphone.captureManager());
         return audioRenderer;
-    }
-
-    private void stopMicrophoneCapture() {
-        if (microphoneCaptureManager != null) {
-            microphoneCaptureManager.stop();
-        }
     }
 
     public boolean isMicrophoneOn() {
         return prefConfig.enableMicrophone;
     }
 
-    // The stream menu's switch: the setting itself, so it lasts.
     public void toggleMicrophone() {
-        Boolean on = MicSetting.set(this, !prefConfig.enableMicrophone);
-        if (on != null) {
-            applyMicrophoneSetting(on); // its notice; a no-op when the setting's listener applied it already
-        } else {
-            notice(getString(R.string.mic_action_no_permission), false);
-        }
+        microphone.toggle();
     }
 
-    private void applyMicrophoneSetting(boolean on) {
-        if (prefConfig == null || prefConfig.enableMicrophone == on) {
-            return;
+    private final StreamMicrophone.Stream microphoneStream = new StreamMicrophone.Stream() {
+        @Override
+        public boolean connected() {
+            return connected;
         }
-        prefConfig.enableMicrophone = on;
-        LimeLog.info("Microphone turned " + (on ? "on" : "off") + (connected ? " in the stream" : ""));
-        // The stream menu, Retroid Tools' panel or a shortcut: the same notice
-        notice(getString(on ? R.string.mic_action_on : R.string.mic_action_off), false);
-        if (sessionState != null) {
-            announce(sessionState);
-        }
-        if (!connected || lifecycle.behind()) {
-            return; // connecting or leaving the background starts it
-        }
-        if (on) {
-            startMicrophoneCapture();
-        } else {
-            stopMicrophoneCapture();
-        }
-    }
 
-    private void applyCaptureSettings() {
-        if (prefConfig == null) {
-            return;
+        @Override
+        public boolean behind() {
+            return lifecycle.behind();
         }
-        PreferenceConfiguration now = PreferenceConfiguration.readPreferences(this);
-        boolean restart = now.microphoneDeviceId != prefConfig.microphoneDeviceId
-                || now.micBitrateKbps != prefConfig.micBitrateKbps
-                || !java.util.Objects.equals(now.micEchoCancel, prefConfig.micEchoCancel)
-                || now.micNoiseSuppress != prefConfig.micNoiseSuppress
-                || now.micAutoGain != prefConfig.micAutoGain
-                // Params' toString holds every field
-                || !String.valueOf(now.micDeepFilter).equals(String.valueOf(prefConfig.micDeepFilter));
-        prefConfig.microphoneDeviceId = now.microphoneDeviceId;
-        prefConfig.micBitrateKbps = now.micBitrateKbps;
-        prefConfig.micUsbBoostDb = now.micUsbBoostDb;
-        prefConfig.micEchoCancel = now.micEchoCancel;
-        prefConfig.micNoiseSuppress = now.micNoiseSuppress;
-        prefConfig.micAutoGain = now.micAutoGain;
-        prefConfig.micDeepFilter = now.micDeepFilter;
-        // The Stream tab's settings: read at the next background or screen off
-        boolean backgroundTurned = now.backgroundSession != prefConfig.backgroundSession;
-        prefConfig.backgroundSession = now.backgroundSession;
-        prefConfig.suspendAtScreenOff = now.suspendAtScreenOff;
-        prefConfig.backgroundPauseSec = now.backgroundPauseSec;
-        if (backgroundTurned && connected && !prefConfig.enableFullExDisplay) {
-            // The service keeps the process while behind another app; listed in recents so the task stays
-            if (prefConfig.backgroundSession) {
-                StreamSessionService.start(this, appName, pcName);
-                listInRecents(true);
-            } else {
-                StreamSessionService.stop(this);
+
+        @Override
+        public void announceAgain() {
+            if (sessionState != null) {
+                announce(sessionState);
             }
         }
-        if (microphoneCaptureManager == null) {
-            return;
-        }
-        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb); // live, no restart
-        if (restart && microphoneCaptureManager.isStreaming()) {
-            // Not while connecting or in the background: starting reads the new values anyway
-            LimeLog.info("Microphone: capture settings changed, restarting the capture");
-            startMicrophoneCapture();
-        }
-    }
 
-    private void startMicrophoneCapture() {
-        if (!prefConfig.enableMicrophone) {
-            return;
+        @Override
+        public void backgroundSessionTurned() {
+            if (connected && !prefConfig.enableFullExDisplay) {
+                // The service keeps the process while behind another app; listed in recents so the task stays
+                if (prefConfig.backgroundSession) {
+                    StreamSessionService.start(Game.this, appName, pcName);
+                    listInRecents(true);
+                } else {
+                    StreamSessionService.stop(Game.this);
+                }
+            }
         }
 
-        if (!MicrophoneCaptureManager.hasRecordAudioPermission(this)) {
-            LimeLog.info("Skipping microphone capture because RECORD_AUDIO permission is missing");
-            displayTransientMessage(getString(R.string.microphone_stream_permission_revoked));
-            return;
+        @Override
+        public void notice(String text) {
+            Game.this.notice(text, false);
         }
 
-        if (!MoonBridge.isMicrophoneStreamActive()) {
-            LimeLog.info("Host did not negotiate microphone streaming");
-            displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
-            return;
+        @Override
+        public void displayTransientMessage(String message) {
+            Game.this.displayTransientMessage(message);
         }
-
-        if (microphoneCaptureManager == null) {
-            microphoneCaptureManager = new MicrophoneCaptureManager(this);
-        }
-
-        LimeLog.info("Starting microphone streaming on device id " + prefConfig.microphoneDeviceId +
-                " (encrypted=" + MoonBridge.isMicrophoneEncryptionEnabled() + ")");
-
-        microphoneCaptureManager.setBitrate(prefConfig.micBitrateKbps * 1000);
-        microphoneCaptureManager.setUsbBoost(prefConfig.micUsbBoostDb);
-        if (!microphoneCaptureManager.startStreaming(prefConfig.microphoneDeviceId, null,
-                prefConfig.micEchoCancel, prefConfig.micNoiseSuppress, prefConfig.micAutoGain,
-                prefConfig.micDeepFilter)) {
-            LimeLog.warning("Unable to start local microphone capture for the current stream");
-            displayTransientMessage(getString(R.string.microphone_stream_start_failed));
-        }
-    }
+    };
 
     @Override
     public boolean stageFailed(final String stage, final int portFlags, final int errorCode) {
@@ -3992,6 +3806,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 if (!displayedFailureDialog) {
                     displayedFailureDialog = true;
+                    lifecycle.connectionFailed();
                     LimeLog.severe(stage + " failed: " + errorCode);
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
@@ -4182,6 +3997,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     spinner.dismiss();
                     spinner = null;
                 }
+                if (!isFinishing() && lifecycle.keepsSuspended()) {
+                    // Left while resuming: drop it, the record and the service stay (or are the next instance's)
+                    LimeLog.info("Connected after leaving: the stream stays suspended");
+                    new Thread(conn::stop, "LateStop").start();
+                    return;
+                }
                 if (isFinishing() || isDestroyed()) {
                     // Left while connecting: stopConnection() had nothing to stop then
                     LimeLog.info("Connected after leaving: stopping the stream");
@@ -4232,7 +4053,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 setupOverlayToggleButton();
 
                 hideSystemUi(1000);
-                startMicrophoneCapture();
+                microphone.startMicrophoneCapture();
                 if (prefConfig.backgroundSession && !prefConfig.enableFullExDisplay) {
                     StreamSessionService.start(Game.this, appName, pcName);
                     listInRecents(true);
@@ -4241,13 +4062,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
         });
 
-        if (prefConfig.usbDriver && !isFinishing() && !isDestroyed()) {
+        if (prefConfig.usbDriver && !isFinishing() && !isDestroyed() && !lifecycle.keepsSuspended()) {
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
         }
 
-        showHestiaStreamInfo();
+        streamHost.showHestiaStreamInfo();
 
         // Report this shortcut being used (off the main thread to prevent ANRs)
         ComputerDetails computer = new ComputerDetails();
@@ -4255,115 +4076,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         computer.uuid = Game.this.getIntent().getStringExtra(EXTRA_PC_UUID);
         ShortcutHelper shortcutHelper = new ShortcutHelper(this);
         shortcutHelper.reportComputerShortcutUsed(computer);
-    }
-
-    /**
-     * Say for a few seconds how Hermes serves this stream: what it captures,
-     * the stream's size, rate and codec, the encoder and GPU, and the network
-     * latency, so the user sees it is working as intended. Hosts that do not
-     * report it, and a stream that has already ended, show nothing. With the
-     * session info setting off, only a failure shows.
-     */
-    private void showHestiaStreamInfo() {
-        if (httpConn == null || streamConfig == null) {
-            return;
-        }
-        final NvHTTP http = httpConn;
-        final StreamConfiguration config = streamConfig;
-        new Thread(() -> {
-            HestiaStreamInfo info;
-            try {
-                info = http.getHestiaStreamInfo();
-            } catch (Exception e) {
-                LimeLog.info("Hermes stream info unavailable: " + e.getMessage());
-                return;
-            }
-            if (info == null) {
-                return;
-            }
-
-            String message;
-            if (!info.isOk()) {
-                message = getString(R.string.hestia_stream_info_failed, info.getFailure());
-            } else if (!prefConfig.showAresSessionInfo) {
-                return;
-            } else {
-                String codec;
-                int format = decoderRenderer != null ? decoderRenderer.getActiveVideoFormat() : 0;
-                if ((format & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
-                    codec = "AV1";
-                } else if ((format & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
-                    codec = "HEVC";
-                } else {
-                    codec = "H.264";
-                }
-                if ((format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0) {
-                    codec += " HDR";
-                }
-                // The estimate needs a few round trips; a second in it has them.
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException e) {
-                    return;
-                }
-                long rtt = MoonBridge.getEstimatedRttInfo();
-                String latency = rtt != -1 ? getString(R.string.hestia_stream_info_latency, (int) (rtt >> 32)) : "";
-                // Hermes names no GPU for a software encoder, or where it cannot tell.
-                String encoder = HestiaStreamInfo.encoderName(info.getEncoder());
-                String gpu = HestiaStreamInfo.gpuName(info.getGpu());
-                if (!gpu.isEmpty()) {
-                    encoder = getString(R.string.hestia_stream_info_gpu, encoder, gpu);
-                }
-                message = getString(R.string.hestia_stream_info,
-                        HestiaStreamInfo.sentenceCase(info.getCapture()),
-                        config.getWidth(), config.getHeight(), config.getLaunchRefreshRate(), codec,
-                        encoder) + latency;
-            }
-            final String text = message;
-            runOnUiThread(() -> {
-                if (connected) {
-                    showStreamInfoOverlay(text);
-                }
-            });
-        }, "HestiaStreamInfo").start();
-    }
-
-    /**
-     * A toast would cut the message to two lines on Android 12 and later, so
-     * show every line in a box of its own over the top of the stream. It takes
-     * no touches, so input goes on reaching the stream beneath it.
-     */
-    private void showStreamInfoOverlay(String text) {
-        if (!(rootView instanceof FrameLayout)) {
-            Toast.makeText(this, text, Toast.LENGTH_LONG).show();
-            return;
-        }
-        final FrameLayout root = (FrameLayout) rootView;
-        final float density = getResources().getDisplayMetrics().density;
-        final TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(0xFFFFFFFF);
-        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-        view.setGravity(Gravity.CENTER);
-        view.setLineSpacing(0, 1.15f);
-        int padH = (int) (16 * density);
-        int padV = (int) (10 * density);
-        view.setPadding(padH, padV, padH, padV);
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
-        background.setColor(0xCC000000);
-        background.setCornerRadius(12 * density);
-        view.setBackground(background);
-        view.setClickable(false);
-        view.setFocusable(false);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        params.topMargin = (int) (16 * density);
-        root.addView(view, params);
-        view.setAlpha(0f);
-        view.animate().alpha(1f).setDuration(200).start();
-        view.postDelayed(() -> view.animate().alpha(0f).setDuration(400)
-                .withEndAction(() -> root.removeView(view)).start(), 4000);
     }
 
     @Override
@@ -4439,33 +4151,18 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // must fall back to the existing streaming implementation,
         // but on a Hermes host the user is told why, instead of
         // silently getting a stream without the requested display.
-        final boolean hestiaKnown = getIntent().getBooleanExtra(EXTRA_HESTIA_KNOWN, false);
         if (spinner != null) {
             spinner.setMessage(getString(R.string.hestia_preparing_session));
         }
-        new Thread(() -> {
-            String notice = null;
-            try {
-                notice = prepareHestiaSession(hestiaPrepareWidth, hestiaPrepareHeight, hestiaPrepareFps,
-                        hestiaPrepareBitrate, hestiaPrepareHdr, hestiaPrepareRefreshRate);
-            } catch (java.io.IOException e) {
-                LimeLog.info("Hestia API unavailable; using GameStream launch: "
-                        + e.getClass().getSimpleName());
-                if (hestiaKnown) {
-                    notice = getString(R.string.hestia_prepare_unreachable);
+        streamHost.prepare(notice -> {
+            if (!isFinishing() && !isDestroyed() && !lifecycle.keepsSuspended() && conn != null) {
+                if (notice != null) {
+                    notice(notice, true);
                 }
+                conn.start(newAudioRenderer(),
+                        decoderRenderer, Game.this);
             }
-            final String finalNotice = notice;
-            runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed() && conn != null) {
-                    if (finalNotice != null) {
-                        notice(finalNotice, true);
-                    }
-                    conn.start(newAudioRenderer(),
-                            decoderRenderer, Game.this);
-                }
-            });
-        }, "HestiaSessionPrepare").start();
+        });
     }
 
     @Override

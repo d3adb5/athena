@@ -78,7 +78,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private Surface renderTarget;
     private volatile boolean stopping;
     // Surface gone while the session stays up: decode units are dropped and the codec is left alone
-    private volatile boolean parked;
+    private final ParkGate park = new ParkGate();
     private CrashListener crashListener;
     private boolean reportedCrash;
     private int consecutiveCrashCount;
@@ -327,12 +327,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     // Call before the surface goes away (surfaceDestroyed): nothing renders or decodes until unpark().
     public void park() {
-        parked = true;
+        park.park();
+        runChoreographer(false);
         LimeLog.info("Video parked");
     }
 
     public boolean isParked() {
-        return parked;
+        return park.parked();
     }
 
     // The codec is restarted on the new surface by the recovery path, which asks the host for an IDR frame.
@@ -342,7 +343,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (!codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_NONE, CR_RECOVERY_TYPE_RESTART)) {
             codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_FLUSH, CR_RECOVERY_TYPE_RESTART);
         }
-        parked = false;
+        park.unpark();
+        runChoreographer(true);
         LimeLog.info("Video unparked");
     }
 
@@ -897,7 +899,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 while (codecRecoveryType.get() != CR_RECOVERY_TYPE_NONE) {
                     try {
                         LimeLog.info("Waiting to quiesce decoder threads: "+codecRecoveryThreadQuiescedFlags);
-                        codecRecoveryMonitor.wait(1000);
+                        // Parked, the recovery can only end after unpark, which ends in notifyAll
+                        codecRecoveryMonitor.wait(park.parked() ? 0 : 1000);
                     } catch (InterruptedException e) {
                         e.printStackTrace();
 
@@ -918,7 +921,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // Returns true if the exception is transient
     private boolean handleDecoderException(IllegalStateException e) {
         // Eat decoder exceptions if we're in the process of stopping, or parked (unpark restarts the codec)
-        if (stopping || parked) {
+        if (stopping || park.parked()) {
             return false;
         }
 
@@ -1036,14 +1039,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             return;
         }
 
-        if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_KEEP_FRAMES) {
-            samplePanelPeriod(frameTimeNanos);
+        // No further callback: unpark() posts one
+        if (park.parked()) {
             return;
         }
 
-        if (parked) {
-            doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER);
-            Choreographer.getInstance().postFrameCallbackDelayed(this, 100);
+        if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_KEEP_FRAMES) {
+            samplePanelPeriod(frameTimeNanos);
             return;
         }
 
@@ -1092,6 +1094,20 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
         // Request another callback for next frame
         Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    // On the choreographer's thread: drops the pending callback, and posts a fresh one to run again
+    private void runChoreographer(boolean run) {
+        if (choreographerHandler == null) {
+            return;
+        }
+        choreographerHandler.post(() -> {
+            Choreographer.getInstance().removeFrameCallback(this);
+            if (run) {
+                vsyncSampleStartNs = 0;
+                Choreographer.getInstance().postFrameCallback(this);
+            }
+        });
     }
 
     // A panel's real period differs from what Android reports (RP6: 8.35 ms, not 8.33), and drifts. Three
@@ -1164,9 +1180,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 BufferInfo info = new BufferInfo();
                 while (!stopping) {
                     try {
-                        if (parked) {
+                        if (park.parked()) {
                             // Output buffers stay with the codec; the restart on unpark returns them
-                            Thread.sleep(50);
+                            park.await();
                             continue;
                         }
 
@@ -1293,7 +1309,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         boolean codecRecovered;
 
         if (nextInputBuffer != null) {
-            if (canUseHeldInputBuffer(codecRecoveryType.get(), parked)) {
+            if (canUseHeldInputBuffer(codecRecoveryType.get(), park.parked())) {
                 return true;
             }
             // Recovery pending (unpark, a codec error): the held buffer may belong to a codec that is going away
@@ -1377,6 +1393,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public void prepareForStop() {
         // Let the decoding code know to ignore codec exceptions now
         stopping = true;
+        park.stop();
 
         // Halt the rendering thread
         if (rendererThread != null) {
@@ -1537,7 +1554,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public int submitDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
                                 int frameNumber, int frameType, char frameHostProcessingLatency,
                                 long receiveTimeMs, long enqueueTimeMs) {
-        if (stopping || parked) {
+        if (stopping || park.parked()) {
             // Don't bother if we're stopping; while parked the restart on unpark asks for an IDR frame
             return MoonBridge.DR_OK;
         }

@@ -6,6 +6,8 @@ package com.limelight.stream;
  */
 class LegacyGame extends LifecycleHarness {
     private boolean connecting = false;
+    // Not 8d19d962f: a start under way holds its task, so shared scenarios keep one flag line
+    private boolean starting;
     private boolean backgrounded = false;
     private boolean suspended;
     private boolean resumeOnly;
@@ -19,6 +21,7 @@ class LegacyGame extends LifecycleHarness {
     @Override
     void create(boolean restoredRecord) {
         resumeOnly = restoredRecord;
+        starting = true;
         if (resumeOnly) {
             did("curtain continuing");
             waitForNetwork();
@@ -26,6 +29,12 @@ class LegacyGame extends LifecycleHarness {
         did("resume only " + resumeOnly);
         announce("starting");
         did("load notice style");
+    }
+
+    // No record: a plain launch, however it was opened
+    @Override
+    void createFromCard(boolean restored, int intentFlags, int appId) {
+        create(false);
     }
 
     private void waitForNetwork() {
@@ -110,6 +119,7 @@ class LegacyGame extends LifecycleHarness {
 
     @Override
     void connectionStarted() {
+        starting = false;
         if (finishing || destroyed) {
             log("Connected after leaving: stopping the stream");
             connected = true;
@@ -147,6 +157,7 @@ class LegacyGame extends LifecycleHarness {
     void stageFailed() {
         if (!displayedFailureDialog) {
             displayedFailureDialog = true;
+            starting = false;
             did(resumeFailure != null ? "dialog cannot continue" : "dialog connection error");
         }
     }
@@ -252,7 +263,7 @@ class LegacyGame extends LifecycleHarness {
 
     @Override
     boolean holdsStream() {
-        return connected || connecting || suspended || resumeOnly;
+        return connected || connecting || starting && !finishing || suspended || resumeOnly;
     }
 
     // screenOffReceiver
@@ -274,7 +285,7 @@ class LegacyGame extends LifecycleHarness {
         if (!backgrounded || !connected) {
             return;
         }
-        sendHostPause();
+        sendHostPause(0);
         if (pauseResult == 0) {
             hostPaused = true;
             did("audio pause now");

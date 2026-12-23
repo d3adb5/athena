@@ -12,9 +12,9 @@ public final class StreamLifecycle {
     public enum State {
         /** Before the connection is up (or left before it came up). */
         CONNECTING,
-        /** Continuing a suspended stream: until a network and the host answer (B leaves). */
+        /** Resume only (a suspended stream, an old card): until a network and the host answer (B leaves). */
         WAITING_NETWORK,
-        /** Continuing a suspended stream: connecting, resume only. */
+        /** Resume only: connecting. */
         RESUMING,
         /** Connected, in front. */
         STREAMING,
@@ -22,12 +22,23 @@ public final class StreamLifecycle {
         BACKGROUND,
         /** BACKGROUND, and the Ares host stopped sending. */
         HOST_PAUSED,
-        /** Disconnected without quitting at screen off; the activity and its task wait for the return. */
+        /** Disconnected without quitting at screen off, or left while continuing; the activity and its task wait for
+         *  the return. */
         SUSPENDED,
         /** Being recreated to continue the suspended stream: nothing ends, clears or reconnects here. */
         RECREATING,
         /** Disconnected for good; the activity is finishing or shows why. */
         ENDED
+    }
+
+    /** How a Game came to be (OldCard). */
+    public enum Start {
+        /** The game was asked for: launch it, or resume it if it runs. */
+        FRESH,
+        /** From an old card in recents: resume its game only. Nothing was suspended: leaving before that ends it. */
+        OLD_CARD,
+        /** Continues a suspended stream (SuspendedStream matched): resume its game only. */
+        SUSPENDED
     }
 
     // DISCONNECT_KEEPING_GAME calls back stopConnection(true)
@@ -53,13 +64,19 @@ public final class StreamLifecycle {
         SUPPRESS_FAILURE_DIALOG,
         SAVE_RECORD,
         RELEASE_WIFI_LOCKS,
+        /** The host paused: nothing to receive, the Wi-Fi locks go until WAKE_WIFI. */
+        REST_WIFI,
+        WAKE_WIFI,
         SERVICE_SUSPENDED,
+        /** Left before the resume was up: stops the waits and the connection attempt, the host keeps the game. */
+        ABANDON_RESUME,
         CURTAIN_CONTINUING,
         RECREATE,
         FINISH,
         LOG_BACKGROUND("Stream continues in the background"),
         LOG_FOREGROUND("Stream back in the foreground"),
         LOG_SUSPENDING("Screen off: suspending the stream (disconnect without quitting)"),
+        LOG_STILL_SUSPENDED("Left while continuing the suspended stream: it stays suspended"),
         LOG_CONTINUING("Back to the suspended stream: continuing it"),
         LOG_ENDING_BEHIND("Screen off: ending the stream kept in the background");
 
@@ -95,33 +112,41 @@ public final class StreamLifecycle {
         /** backgroundPauseSec set and the host takes the pause message (Ares). */
         boolean hostPausesInBackground();
 
+        /** Setting: the Wi-Fi locks go and the pings slow down while the host is paused. */
+        boolean wifiRestsWhilePaused();
+
         boolean changingConfigurations();
     }
+
+    // The control pings of a resting pause; Ares waits three of them for a silent client (never under its usual 10 s)
+    private static final int RESTING_KEEPALIVE_SEC = 10;
 
     private static final List<Effect> NONE = Collections.emptyList();
     private static final List<Effect> CONTINUE = Collections.singletonList(Effect.CONTINUE);
 
     private final Conditions conditions;
-    private final boolean resumeOnly;
+    private final Start start;
     private volatile State state;
     // Another app is in front; outlives the connection into SUSPENDED and ENDED
     private boolean behind;
     // WAITING_NETWORK: the surface asked to connect, done once the host answers
     private boolean connectAsked;
+    // HOST_PAUSED: REST_WIFI went out (the setting may change before the return)
+    private boolean wifiRests;
 
-    /** @param resumeOnly continues a suspended stream (SuspendedStream matched): resume its game only */
-    public StreamLifecycle(Conditions conditions, boolean resumeOnly) {
+    public StreamLifecycle(Conditions conditions, Start start) {
         this.conditions = conditions;
-        this.resumeOnly = resumeOnly;
-        state = resumeOnly ? State.WAITING_NETWORK : State.CONNECTING;
+        this.start = start;
+        state = resumeOnly() ? State.WAITING_NETWORK : State.CONNECTING;
     }
 
     public State state() {
         return state;
     }
 
+    /** The connection may only resume the game: never launch it, never quit another. */
     public boolean resumeOnly() {
-        return resumeOnly;
+        return start != Start.FRESH;
     }
 
     public boolean connected() {
@@ -142,9 +167,16 @@ public final class StreamLifecycle {
         return state == State.WAITING_NETWORK;
     }
 
-    /** Connected or suspended, or continuing a suspended stream: the task must stay. */
+    /** Any thread: suspended, or about to be recreated from it; a connection coming up now is one too many. */
+    public boolean keepsSuspended() {
+        State now = state;
+        return now == State.SUSPENDED || now == State.RECREATING;
+    }
+
+    /** Connecting, connected or suspended, or started to resume one: the task must stay. */
     public boolean holdsStream() {
-        return connected() || state == State.SUSPENDED || resumeOnly;
+        return connected() || state == State.SUSPENDED || resumeOnly()
+                || state == State.CONNECTING && !conditions.finishing();
     }
 
     /** The surface goes: park the decoder (the session goes on) instead of stopping. */
@@ -166,8 +198,12 @@ public final class StreamLifecycle {
                 && !conditions.externalDisplay() && conditions.suspendSupported() && !conditions.inPictureInPicture();
     }
 
-    /** startConnection(): CONTINUE connects now; while waiting for the network it connects once that is up. */
+    /** startConnection(): CONTINUE connects now; while waiting for the network it connects once that is up. A
+     *  suspended instance started without a resume connects nothing: its successor does. */
     public List<Effect> connect() {
+        if (keepsSuspended()) {
+            return NONE;
+        }
         if (state == State.WAITING_NETWORK) {
             connectAsked = true;
             return NONE;
@@ -193,6 +229,13 @@ public final class StreamLifecycle {
         state = State.STREAMING;
     }
 
+    /** The connection failed and the user is told why: a start or resume that failed isn't under way any more. */
+    public void connectionFailed() {
+        if (state == State.CONNECTING || state == State.RESUMING) {
+            state = State.ENDED;
+        }
+    }
+
     /** stopConnection(): true when there was a connection to stop, now suspended or ended for good. */
     public boolean stopConnection(boolean suspending) {
         if (!connected()) {
@@ -212,6 +255,14 @@ public final class StreamLifecycle {
         }
         if (canSuspend()) {
             return suspend();
+        }
+        if (!conditions.finishing()) {
+            if (state == State.SUSPENDED) {
+                return NONE; // started and stopped without a resume: still waiting for the return
+            }
+            if (start == Start.SUSPENDED && (state == State.WAITING_NETWORK || state == State.RESUMING)) {
+                return holdSuspended();
+            }
         }
         return CONTINUE;
     }
@@ -248,11 +299,19 @@ public final class StreamLifecycle {
         return effects(Effect.LOG_ENDING_BEHIND, Effect.FINISH);
     }
 
+    /** The keepalive to pause the host with, in seconds; 0 keeps the usual pings. */
+    public int pauseKeepaliveSec() {
+        return conditions.wifiRestsWhilePaused() ? RESTING_KEEPALIVE_SEC : 0;
+    }
+
     /** The host took the pause message of the background pause timer. */
-    public void hostPaused() {
-        if (state == State.BACKGROUND) {
-            state = State.HOST_PAUSED;
+    public List<Effect> hostPaused() {
+        if (state != State.BACKGROUND) {
+            return NONE;
         }
+        state = State.HOST_PAUSED;
+        wifiRests = conditions.wifiRestsWhilePaused();
+        return wifiRests ? effects(Effect.REST_WIFI) : NONE;
     }
 
     private List<Effect> enterBackground() {
@@ -278,6 +337,10 @@ public final class StreamLifecycle {
         List<Effect> out = new ArrayList<>();
         out.add(Effect.CANCEL_HOST_PAUSE);
         if (hostPaused) {
+            if (wifiRests) {
+                wifiRests = false;
+                out.add(Effect.WAKE_WIFI); // before the video comes
+            }
             out.add(Effect.SEND_HOST_RESUME); // before the decoder restarts: the host's IDR is under way
         }
         out.addAll(Arrays.asList(Effect.ANNOUNCE_ACTIVE, Effect.LOG_FOREGROUND, Effect.UNMUTE, Effect.SENSORS_ON));
@@ -294,6 +357,15 @@ public final class StreamLifecycle {
         return effects(Effect.LOG_SUSPENDING, Effect.SUPPRESS_FAILURE_DIALOG, Effect.SAVE_RECORD,
                 Effect.DISCONNECT_KEEPING_GAME, Effect.RELEASE_WIFI_LOCKS, Effect.ANNOUNCE_SUSPENDED,
                 Effect.SERVICE_SUSPENDED);
+    }
+
+    // Left (screen off, Home) before the resume was up: suspended again, as saved. The record and the service are still
+    // the suspend's (only the connection coming up replaces them).
+    private List<Effect> holdSuspended() {
+        state = State.SUSPENDED;
+        connectAsked = false;
+        return effects(Effect.LOG_STILL_SUSPENDED, Effect.SUPPRESS_FAILURE_DIALOG, Effect.ABANDON_RESUME,
+                Effect.RELEASE_WIFI_LOCKS, Effect.ANNOUNCE_SUSPENDED, Effect.SERVICE_SUSPENDED);
     }
 
     private static List<Effect> effects(Effect... effects) {

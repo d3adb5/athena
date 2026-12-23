@@ -78,6 +78,7 @@ public class PreferenceConfiguration {
     public static final String BACKGROUND_SESSION_PREF_STRING = "checkbox_background_session";
     public static final String SUSPEND_AT_SCREEN_OFF_PREF_STRING = "checkbox_suspend_at_screen_off";
     public static final String BACKGROUND_PAUSE_PREF_STRING = "list_background_pause";
+    public static final String REST_WIFI_WHILE_PAUSED_PREF_STRING = "checkbox_rest_wifi_while_paused";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
@@ -263,6 +264,8 @@ public class PreferenceConfiguration {
     public boolean suspendAtScreenOff;
     // Seconds in the background before an Ares host pauses the stream; 0 off (needs backgroundSession)
     public int backgroundPauseSec;
+    // Paused by the host, the stream holds no Wi-Fi lock and pings slowly (no settings row yet)
+    public boolean restWifiWhilePaused;
     public boolean enablePerfOverlay;
     public boolean enablePerfLogging;
     //简化版性能信息
@@ -935,6 +938,7 @@ public class PreferenceConfiguration {
         config.backgroundSession = prefs.getBoolean(BACKGROUND_SESSION_PREF_STRING, DEFAULT_BACKGROUND_SESSION);
         config.suspendAtScreenOff = config.backgroundSession && prefs.getBoolean(SUSPEND_AT_SCREEN_OFF_PREF_STRING, true);
         config.backgroundPauseSec = config.backgroundSession ? backgroundPause(prefs.getString(BACKGROUND_PAUSE_PREF_STRING, "30")) : 0;
+        config.restWifiWhilePaused = prefs.getBoolean(REST_WIFI_WHILE_PAUSED_PREF_STRING, true);
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);
         config.enablePerfOverlayLite = prefs.getBoolean("checkbox_enable_perf_overlay_lite",DEFAULT_ENABLE_PERF_OVERLAY);

@@ -82,9 +82,13 @@ Its own:
   (Continue, Disconnect), and `suspend/SuspendedStream` records the stream with the boot count. Back in front, or
   restored after its process died, Game recreates itself, waits for a Wi-Fi or Ethernet address under the launch
   curtain (no limit; B leaves, the game stays on the host) and resumes only (`NvConnection.setResumeOnly`: never
-  launches or quits; a game gone or another one running ends with a message). Not in PiP, on an external display or
-  on Android 15+ (untested there): the stream ends as before. Retroid Tools' session announcement (`suspended`) waits
-  for that state in its SESSIONS.md (TODO in `Game.suspendStream`).
+  launches or quits; a game gone or another one running ends with a message). The screen turning off or Home before
+  the resume is up leaves the stream suspended as it was, and the next return continues it. Not in PiP, on an
+  external display or on Android 15+ (untested there): the stream ends as before. Retroid Tools' session is
+  announced as `suspended` from the suspend until the resume is connected.
+- A stream's card in recents that outlived its process (Android restores Game, or starts it over from recents) only
+  resumes what the host still runs (`suspend/OldCard`): it never launches the game or quits another one. Leaving
+  before that resume is up ends it, unless the stream was suspended.
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
   (`utils/RunningGameReminder`). From a shortcut, Continue goes through Cocoon Imago when it has the patch "Launch a game for another
@@ -95,6 +99,10 @@ Its own:
   session): an Ares host advertising its stream pause (`x-ares-general.streamPause`, athena-core
   `LiSetStreamPaused`) stops sending video and audio after that long behind another app; the AudioTrack pauses at
   once. Coming back resumes it before the decoder restarts (the host sends an IDR). Other hosts: as before.
+- While the host is paused Wi-Fi may rest: Game lets go of its Wi-Fi locks (`stream/WifiLocks`) and pauses with a
+  keepalive of 10 s, which slows the control pings (Ares then waits 30 s for a silent client instead of 10); coming
+  back takes the locks again before the resume. Preference `checkbox_rest_wifi_while_paused`, on by default, has no
+  row in the settings yet; off keeps the locks and the pings as they were.
 - Retroid Tools' session record (retroid-client's docs/SESSIONS.md): its `SessionAnnouncer` announces the `stream`
   session (`sessions/StreamSession`: starting, active, paused in the background, suspended at screen off; host label,
   game title, fps, mic), closed when the stream ends; nothing happens without Retroid Tools.
