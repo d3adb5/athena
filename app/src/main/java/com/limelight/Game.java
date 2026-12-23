@@ -69,9 +69,8 @@ import local.retroid.client.protocol.NoticeStyle;
 import com.limelight.stream.LaunchCurtain;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.stream.WifiLocks;
-import com.limelight.suspend.HostProbe;
-import com.limelight.suspend.NetworkWait;
 import com.limelight.suspend.OldCard;
+import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
 
@@ -227,7 +226,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     };
     // Background, suspend at screen off, resume (StreamLifecycle); Game runs its effects (apply)
     private StreamLifecycle lifecycle;
-    private NetworkWait networkWait;
+    private ResumeWait resumeWait;
     // Behind another app: an Ares host stops sending after a while (backgroundPauseSec), resumes when back
     private final Handler pauseHandler = new Handler(Looper.getMainLooper());
     private final Runnable pauseHost = this::pauseHost;
@@ -400,6 +399,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Before `instance`: whoever finds this Game through it may ask holdsStream() (CocoonLaunch)
         lifecycle = new StreamLifecycle(lifecycleConditions, startedFrom(savedInstanceState != null));
+        resumeWait = new ResumeWait(this, lifecycle, () -> apply(lifecycle.networkReady()));
         instance = this;
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
@@ -436,8 +436,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (quietLaunch) {
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
             if (lifecycle.resumeOnly()) {
-                showCurtainText(getString(R.string.suspend_continuing, resumeName));
-                waitForNetwork(); // meanwhile the decoder and display are set up below
+                resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName));
+                resumeWait.waitForNetwork(); // meanwhile the decoder and display are set up below
             }
             // "Logo while a game loads" off: the black alone.
             if (!com.limelight.profiles.ProfilesManager.getInstance().getOverlayingSharedPreferences(this).getBoolean("checkbox_launch_animation", true)) {
@@ -1647,9 +1647,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
-        if (networkWait != null) {
-            networkWait.cancel();
-        }
+        resumeWait.cancel();
         if (isFinishing() && !lifecycle.recreating()) {
             // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
             SuspendedStream.clear(this);
@@ -1819,7 +1817,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     }
                     break;
                 case ABANDON_RESUME: abandonResume(); break;
-                case CURTAIN_CONTINUING: showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
+                case CURTAIN_CONTINUING: resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName)); break;
                 case RECREATE: recreate(); break;
                 case FINISH: finish(); break;
                 default: throw new IllegalStateException("Unhandled " + effect);
@@ -1908,43 +1906,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         return start;
     }
 
-    private void waitForNetwork() {
-        networkWait = new NetworkWait(this);
-        if (networkWait.ready()) {
-            networkWait = null;
-            probeHost();
-            return;
-        }
-        showCurtainText(getString(R.string.suspend_waiting_wifi));
-        networkWait.start(this::probeHost);
-    }
-
-    // A network is up, but traffic may not flow yet: connect to the host's port every 250 ms before the resume
-    private void probeHost() {
-        Intent i = getIntent();
-        HostProbe.Connector connector = HostProbe.tcp(i.getStringExtra(EXTRA_HOST),
-                i.getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT));
-        long start = SystemClock.elapsedRealtime();
-        new Thread(() -> {
-            boolean reached;
-            try {
-                reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, HostProbe.LIMIT_MS,
-                        () -> !lifecycle.waitingForNetwork() || isFinishing());
-            } catch (InterruptedException e) {
-                return;
-            }
-            LimeLog.info("Resume: host " + (reached ? "reachable" : "not reached") + " after "
-                    + (SystemClock.elapsedRealtime() - start) + " ms");
-            runOnUiThread(() -> apply(lifecycle.networkReady()));
-        }, "HostProbe").start();
-    }
-
     // Left before the resume was up (StreamLifecycle.stopped): the probe stops by itself, a connection that comes up
     // anyway is dropped in connectionStarted()
     private void abandonResume() {
-        if (networkWait != null) {
-            networkWait.cancel();
-        }
+        resumeWait.cancel();
         if (conn != null) {
             conn.abandon();
         }
@@ -1952,27 +1917,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         UiHelper.notifyStreamEnded(this); // surfaceChanged() said it was loading
     }
 
-    // B while waiting for Wi-Fi: leave; the game stays on the host (the running-game reminder offers it later)
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (lifecycle.waitingForNetwork()) {
-            int key = event.getKeyCode();
-            if ((key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_BUTTON_B)
-                    && event.getAction() == KeyEvent.ACTION_UP) {
-                LimeLog.info("Resume: left while waiting for Wi-Fi");
-                finish();
-            }
-            return true;
-        }
-        return super.dispatchKeyEvent(event);
-    }
-
-    private void showCurtainText(String text) {
-        TextView view = findViewById(R.id.launchCurtainText);
-        if (view != null) {
-            view.setText(text);
-            view.setVisibility(text == null ? View.GONE : View.VISIBLE);
-        }
+        return resumeWait.takesKey(event) || super.dispatchKeyEvent(event);
     }
 
     /** Whether this Game holds a stream (its task must stay): connected, suspended, or continuing a suspended one.
