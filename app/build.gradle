@@ -88,6 +88,8 @@ android {
 
             // No R8 in debug builds: faster local builds; release keeps it
             minifyEnabled false
+            // ./gradlew createDebugUnitTestCoverageReport: app/build/reports/coverage/test/debug/
+            enableUnitTestCoverage true
         }
         release {
             // Athena: its own application ID, installing beside Artemis (com.limelight.noir), Artemis RP and Hestia.
@@ -117,6 +119,18 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+    }
+}
+
+// Robolectric loads the classes itself, without a location: coverage would miss everything its tests run.
+// (AGP adds the jacoco plugin late, hence afterEvaluate.)
+afterEvaluate {
+    tasks.withType(Test).configureEach {
+        def coverage = extensions.findByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension)
+        if (coverage != null) {
+            coverage.includeNoLocationClasses = true
+            coverage.excludes = ['jdk.internal.*']
+        }
     }
 }
 

@@ -4,6 +4,8 @@ name: Android
 # (fix: patch, feat: minor, "!" or BREAKING CHANGE: major; libs/retroid-client/ci/next-version.sh), it is published as
 # release vX.Y.Z with that versionName, which is what Obtainium compares. A manual run can force a bump. Same shape as
 # Teevee and Mumla, except that this repository is public, so the signing key is a secret.
+# Pull requests only run the unit tests and build an unsigned APK: every step that reads a secret, numbers a version or
+# publishes runs on master alone.
 
 on:
   push:
@@ -12,6 +14,7 @@ on:
       - "**.md"
       - "docs/**"
       - "fastlane/**"
+  pull_request:
   workflow_dispatch:
     inputs:
       bump:
@@ -42,6 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     # Cold, the native builds (DeepFilterNet, above all) take a while. They are cached.
     timeout-minutes: 120
+    env:
+      ON_MASTER: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +55,7 @@ jobs:
           submodules: recursive
 
       - name: Work out the version
+        if: env.ON_MASTER == 'true'
         id: version
         env:
           BUMP: ${{ inputs.bump }}
@@ -130,9 +136,24 @@ jobs:
           key: webrtc-apm-${{ steps.native.outputs.webrtc }}-${{ env.MESON_VERSION }}-${{ env.NDK_VERSION }}
 
       - name: Run the unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew testDebugUnitTest createDebugUnitTestCoverageReport --no-daemon --stacktrace
+
+      - name: Summarize coverage
+        if: always()
+        run: |
+          python3 scripts/coverage-summary.py app=app/build/reports/coverage/test/debug/report.xml \
+            >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: coverage
+          path: app/build/reports/coverage/test/debug/
+          retention-days: 7
 
       - name: Prepare the signing key
+        if: env.ON_MASTER == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.RETROIDTOOLS_KEYSTORE }}
           KEYSTORE_PASS: ${{ secrets.RETROIDTOOLS_KEYSTORE_PASSWORD }}
@@ -152,6 +173,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK after the version
+        if: env.ON_MASTER == 'true'
         id: apk
         run: |
           set -euo pipefail
@@ -163,6 +185,7 @@ jobs:
 
       # Android refuses an update from another signer, so a build with the wrong key must not be published.
       - name: Verify the APK signer
+        if: env.ON_MASTER == 'true'
         env:
           EXPECTED: "986e591320bd176cbdbe2f5c498080e98f3fe24088544a5f1e1886c80448d12a"
         run: |
@@ -174,6 +197,7 @@ jobs:
           [ "$actual" = "$EXPECTED" ] || { echo "::error::APK signer is $actual, expected $EXPECTED." >&2; exit 1; }
 
       - uses: actions/upload-artifact@v4
+        if: env.ON_MASTER == 'true'
         with:
           name: athena-apk
           path: |
