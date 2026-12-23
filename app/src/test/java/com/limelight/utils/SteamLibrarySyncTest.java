@@ -116,8 +116,13 @@ public class SteamLibrarySyncTest {
     }
 
     private void sync(String... titles) {
+        sync("S", titles);
+    }
+
+    /** {@code firstUuid}: of the list's entry that is no game. */
+    private void sync(String firstUuid, String[] titles) {
         StringBuilder list = new StringBuilder("<root status_code=\"200\"><App><AppTitle>Steam</AppTitle>"
-                + "<UUID>S</UUID><IDX>0</IDX><ID>1</ID></App>");
+                + "<UUID>" + firstUuid + "</UUID><IDX>0</IDX><ID>1</ID></App>");
         for (String title : titles) {
             list.append("<App><AppTitle>").append(title).append("</AppTitle><UUID>U-").append(title)
                     .append("</UUID><IDX>1</IDX><ID>2</ID><SteamAppId>620</SteamAppId></App>");
@@ -142,6 +147,20 @@ public class SteamLibrarySyncTest {
         assertFolder("Hades.art", "Portal 2.art");
         sync("Hades");
         assertFolder("Hades.art");
+    }
+
+    @Test
+    public void aListOfTheRunningGameOnlyDeletesNothing() {
+        sync("Hades", "Portal 2");
+        String[] running = {"Hades", "Celeste"};
+        for (int i = 0; i < 3; i++) {
+            sync("e16cbe1b-295d-4632-9a76-ec4180c857d3", running);
+        }
+        assertFolder("Celeste.art", "Hades.art", "Portal 2.art");
+        sync("Hades", "Celeste");
+        assertFolder("Celeste.art", "Hades.art", "Portal 2.art");
+        sync("Hades", "Celeste");
+        assertFolder("Celeste.art", "Hades.art");
     }
 
     @Test

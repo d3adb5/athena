@@ -127,9 +127,11 @@ public final class SteamLibrarySync {
             return;
         }
         Map<String, String> files;
+        boolean partial;
         try {
             List<NvApp> apps = NvHTTP.getAppListByReader(new StringReader(rawAppList));
             files = SteamLibraryExport.files(hostUuid, hostName, apps);
+            partial = SteamLibraryExport.isPartial(apps);
         } catch (Exception e) {
             LimeLog.warning("Steam library: unreadable app list: " + e);
             return;
@@ -152,7 +154,7 @@ public final class SteamLibrarySync {
             Set<String> read = new HashSet<>(files.keySet());
             read.addAll(state.files);
             SteamLibraryPlan plan = new SteamLibraryPlan(state, signature, files,
-                    contents(resolver, existing, read), cached);
+                    contents(resolver, existing, read), cached || partial);
             Set<String> failed = new HashSet<>();
             int created = 0;
             for (Map.Entry<String, String> file : plan.writes.entrySet()) {
