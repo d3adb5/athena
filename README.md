@@ -51,13 +51,13 @@ Its own:
   microphone, the statistics, the keyboard and zoom, pages that open in place (B goes back one level), "Quit the game"
   asked in its place, and a status line (frame rate, network latency, decode time, bitrate). Switches show their state
   and leave it open; the game gets no input meanwhile.
-- Its microphone switch changes the setting itself, so it lasts, and at once in the stream. Retroid Tools does the same
-  from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService` on retroid-client's
-  `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md; only Retroid Tools can bind it, and only messages from its
-  uid are answered); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
-  signature permission). With the microphone permission granted, a stream sets up the mic channel even while the
-  mic is off (nothing is sent), so turning it on mid-stream works; a host that didn't set it up says so.
-  `scripts/render-athena-mic-icon.sh` draws that switch's icon.
+- Its microphone switch changes the setting itself, so it lasts, and at once in the stream. Retroid Tools does the
+  same from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and controller shortcuts, through the shortcut
+  action "mic" (`mic/MicActionsService` on retroid-client's `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md;
+  only Retroid Tools can bind it, and only messages from its uid are answered); Athena tells it every change
+  (broadcast `local.retroid.tools.action.ATHENA_MIC`, its signature permission). With the microphone permission
+  granted, a stream sets up the mic channel even while the mic is off (nothing is sent), so turning it on mid-stream
+  works; a host that didn't set it up says so. `scripts/render-athena-mic-icon.sh` draws that switch's icon.
 - The settings' microphone level preview (`preferences/MicPreview`) holds the mic only while its row is on screen and
   the settings are in front (it stops half a second after the row leaves): no privacy dot elsewhere in the settings.
 - Echo cancellation, noise suppression, USB microphone boost and the input device change a running stream's
