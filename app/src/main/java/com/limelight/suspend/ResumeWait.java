@@ -26,6 +26,8 @@ public final class ResumeWait {
     private NetworkWait networkWait;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Runnable tooLate;
+    // Left, or its activity is gone: a probe that still answers starts nothing
+    private volatile boolean cancelled;
     // Uptime: a B pressed before is still the game's, not an answer to the curtain
     private long leaveFrom;
     private static final long LEAVE_AFTER_MS = 1000;
@@ -69,19 +71,24 @@ public final class ResumeWait {
             boolean reached;
             try {
                 reached = HostProbe.waitReachable(connector, HostProbe.INTERVAL_MS, limitMs,
-                        () -> !lifecycle.waitingForNetwork() || activity.isFinishing());
+                        () -> cancelled || !lifecycle.waitingForNetwork() || activity.isFinishing());
             } catch (InterruptedException e) {
                 return;
             }
             LimeLog.info("Resume: host " + (reached ? "reachable" : "not reached") + " after "
                     + (SystemClock.elapsedRealtime() - start) + " ms");
             if (reached || tooLate == null) {
-                activity.runOnUiThread(networkReady);
+                main.post(() -> {
+                    if (!cancelled) {
+                        networkReady.run();
+                    }
+                });
             }
         }, "HostProbe").start();
     }
 
     public void cancel() {
+        cancelled = true;
         if (networkWait != null) {
             networkWait.cancel();
         }

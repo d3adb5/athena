@@ -14,7 +14,10 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.widget.FrameLayout;
 
+import com.limelight.mic.StreamMicrophone;
 import com.limelight.shadows.ShadowMoonBridge;
+import com.limelight.stream.LaunchScreen;
+import com.limelight.stream.StreamLifecycle;
 import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.StartQuestion;
 import com.limelight.ui.StreamView;
@@ -86,5 +89,15 @@ public class GameLaunchScreenTest {
         when(wait.takesKey(any())).thenReturn(true);
         press(KeyEvent.KEYCODE_BUTTON_B);
         verify(wait, times(2)).takesKey(any());
+    }
+
+    @Test
+    public void aStoppedStreamsLaunchScreenIsOver() {
+        LaunchScreen screen = mock(LaunchScreen.class);
+        ReflectionHelpers.setField(game, "launchScreen", screen);
+        ReflectionHelpers.setField(game, "microphone", mock(StreamMicrophone.class));
+        ReflectionHelpers.setField(game, "lifecycle", mock(StreamLifecycle.class));
+        ReflectionHelpers.callInstanceMethod(game, "stopConnection");
+        verify(screen).streamOver();
     }
 }

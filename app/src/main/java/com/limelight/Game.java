@@ -66,6 +66,7 @@ import com.limelight.ui.StreamNotice;
 import local.retroid.client.SessionAnnouncer;
 import local.retroid.client.protocol.NoticeStyle;
 import com.limelight.stream.LaunchCurtain;
+import com.limelight.stream.LaunchScreen;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.stream.WifiLocks;
 import com.limelight.suspend.OldCard;
@@ -206,16 +207,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_RETURN_TO_STREAM = "ReturnToStream";
     private boolean quietLaunch;
 
-    // Runs on any thread; the launch screen goes once the picture is the game's (stream/LaunchCurtain), the stream
-    // failed, or after a while.
-    private void liftLaunchCurtain() {
-        runOnUiThread(() -> {
-            View curtain = findViewById(R.id.launchCurtain);
-            if (curtain != null && curtain.getVisibility() == View.VISIBLE) {
-                curtain.animate().alpha(0f).setDuration(150).withEndAction(() -> curtain.setVisibility(View.GONE));
-            }
-        });
-    }
+    // This instance's launch screen: lifts once the picture is the game's (stream/LaunchCurtain), or after a while
+    private LaunchScreen launchScreen;
     private boolean displayedFailureDialog = false;
     private AndroidAudioRenderer audioRenderer;
     // A launch of another stream while this one ran: started once this one is gone
@@ -431,6 +424,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Inflate the content
         setContentView(R.layout.activity_game);
+        launchScreen = new LaunchScreen(findViewById(R.id.launchCurtain));
 
         clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
 
@@ -3844,6 +3838,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void stopConnection(boolean suspending) {
         microphone.stopMicrophoneCapture();
         pauseHandler.removeCallbacks(pauseHost);
+        launchScreen.streamOver();
 
         if (lifecycle.stopConnection(suspending)) {
             connected = false;
@@ -4185,9 +4180,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     LaunchCurtain launchCurtain = new LaunchCurtain();
                     decoderRenderer.whenPictureArrives(
                             bytes -> launchCurtain.frame(MoonBridge.getHostStreamCurtain(), bytes, SystemClock.uptimeMillis()),
-                            Game.this::liftLaunchCurtain);
-                    // No frame at all for that long: not left behind the screen
-                    new Handler(Looper.getMainLooper()).postDelayed(Game.this::liftLaunchCurtain, LaunchCurtain.MAX_MS);
+                            launchScreen::lift);
+                    launchScreen.streamStarted();
                 }
 
                 lifecycle.connectionStarted();
@@ -4206,7 +4200,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 h.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        setInputGrabState(true);
+                        if (connected) { // not a stream that is over by now
+                            setInputGrabState(true);
+                        }
                     }
                 }, 500);
 
