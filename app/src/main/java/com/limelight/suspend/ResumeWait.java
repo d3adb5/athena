@@ -37,6 +37,7 @@ public final class ResumeWait {
     }
 
     public void waitForNetwork() {
+        leaveFrom = SystemClock.uptimeMillis();
         networkWait = new NetworkWait(activity);
         if (networkWait.ready()) {
             networkWait = null;

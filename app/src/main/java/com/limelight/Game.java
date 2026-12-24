@@ -1911,12 +1911,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         UiHelper.notifyStreamEnded(this); // surfaceChanged() said it was loading
     }
 
+    // The launch screen's question, or its wait that B leaves. Asked wherever keys come in: the stream's view gets them
+    // before the activity does (StreamView.onKeyPreIme).
+    private boolean launchScreenTakes(KeyEvent event) {
+        return startQuestion != null && startQuestion.takesKey(event) || resumeWait.takesKey(event);
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (startQuestion != null && startQuestion.takesKey(event)) {
-            return true;
-        }
-        return resumeWait.takesKey(event) || super.dispatchKeyEvent(event);
+        return launchScreenTakes(event) || super.dispatchKeyEvent(event);
     }
 
     @Override
@@ -2340,6 +2343,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyDown(KeyEvent event) {
+        if (launchScreenTakes(event)) {
+            return true;
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2432,6 +2439,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyUp(KeyEvent event) {
+        if (launchScreenTakes(event)) {
+            return true;
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
