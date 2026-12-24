@@ -43,3 +43,5 @@ app/.externalNativeBuild/
 
 # NDK stuff
 .cxx/
+# Eclipse / Buildship settings (regenerated on import)
+.settings/
