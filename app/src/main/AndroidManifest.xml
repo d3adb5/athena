@@ -96,6 +96,8 @@
         >
         <!-- The kinds Athena announces to Retroid Tools (SESSIONS.md) -->
         <meta-data android:name="local.retroid.tools.sessions" android:value="stream" />
+        <!-- What Athena speaks to its peers (CAPABILITIES.md in retroid-client) -->
+        <meta-data android:name="local.retroid.capabilities" android:value="shortcut-actions:3 notice-style-reader:1" />
 
 
         <receiver android:name=".StartExternalDisplayControlReceiver" />
