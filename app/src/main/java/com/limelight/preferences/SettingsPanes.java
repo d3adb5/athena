@@ -384,7 +384,8 @@ final class SettingsPanes implements DefaultLifecycleObserver {
             case KeyEvent.KEYCODE_BUTTON_B:
             case KeyEvent.KEYCODE_BACK:
                 if (first) {
-                    backTaken = onPage();
+                    // B does what its hint says, also with no focus after a touch; Android's Back is the callback's
+                    backTaken = event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B ? !onCategories() : onPage();
                     if (backTaken) {
                         focusCategories();
                     }
@@ -454,13 +455,13 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     }
 
     private void focusCategories() {
-        placing = false;
         NavItem item = items.get(category);
         if (item.isInTouchMode()) {
             item.requestFocusFromTouch();
         } else {
             item.requestFocus();
         }
+        placing = false; // leaving touch mode on the way asked for a row
     }
 
     private void placeAt(String key) {

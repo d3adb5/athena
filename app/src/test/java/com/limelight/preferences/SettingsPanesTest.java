@@ -89,6 +89,34 @@ public class SettingsPanesTest {
     }
 
     @Test
+    public void bAfterATouchGoesToThePagesCategoryAsItsHintSays() {
+        press(KeyEvent.KEYCODE_BUTTON_R1);
+        finger();
+        assertNotNull(hint(R.string.hint_categories));
+        assertTrue("B is taken", button(KeyEvent.KEYCODE_BUTTON_B));
+        assertEquals("Audio", focused().getContentDescription());
+        assertNotNull(hint(R.string.hint_leave));
+        assertFalse("then it is Android's", button(KeyEvent.KEYCODE_BUTTON_B));
+    }
+
+    @Test
+    public void bAfterATappedCategoryGoesToIt() {
+        finger();
+        ((View) withText(activity.getWindow().getDecorView(), "Audio").getParent()).performClick();
+        settle();
+        assertTrue(button(KeyEvent.KEYCODE_BUTTON_B));
+        assertEquals("Audio", focused().getContentDescription());
+    }
+
+    @Test
+    public void theBackHintTappedAfterATouchKeepsTheFocusOnTheCategory() {
+        finger();
+        ((View) hint(R.string.hint_categories).getParent()).performClick();
+        settle();
+        assertEquals("Video", focused().getContentDescription());
+    }
+
+    @Test
     public void helpIsTheLastCategoryAndLeavesThePageAsItIs() {
         press(KeyEvent.KEYCODE_BUTTON_B);
         press(KeyEvent.KEYCODE_DPAD_UP);
@@ -134,6 +162,18 @@ public class SettingsPanesTest {
         before = layout();
         finger();
         assertEquals("from the categories too", before, layout());
+    }
+
+    private View hint(int label) {
+        return withText(activity.getWindow().getDecorView(), activity.getString(label));
+    }
+
+    // A pad's button as the window hands it over: unlike the D-pad it leaves touch mode on
+    private boolean button(int code) {
+        boolean taken = activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+        settle();
+        return taken;
     }
 
     // The open window goes into touch mode, as at a finger's down; the next press() leaves it
