@@ -9,8 +9,8 @@ import android.widget.TextView;
 
 import com.limelight.PcView;
 import com.limelight.R;
-import com.limelight.hestia.HestiaHostStatus;
 import com.limelight.hestia.HestiaStatusUi;
+import com.limelight.lists.HostLine;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Comparator;
 
 public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
+    private static final int HINT_COLOUR = 0xFFB0BEC5;
 
     public PcGridAdapter(Context context, PreferenceConfiguration prefs) {
         super(context, getLayoutIdForPreferences(prefs));
@@ -69,21 +70,9 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
         }
 
         txtView.setText(obj.details.name);
-        if (obj.details.state == ComputerDetails.State.ONLINE) {
-            txtView.setAlpha(1.0f);
-        }
-        else {
-            txtView.setAlpha(0.4f);
-        }
-
-        if (obj.details.state == ComputerDetails.State.OFFLINE) {
-            overlayView.setImageResource(R.drawable.ic_pc_offline);
-            overlayView.setAlpha(0.4f);
-            overlayView.setVisibility(View.VISIBLE);
-        }
         // We must check if the status is exactly online and unpaired
         // to avoid colliding with the loading spinner when status is unknown
-        else if (obj.details.state == ComputerDetails.State.ONLINE &&
+        if (obj.details.state == ComputerDetails.State.ONLINE &&
                 obj.details.pairState == PairingManager.PairState.NOT_PAIRED) {
             overlayView.setImageResource(R.drawable.ic_lock);
             overlayView.setAlpha(1.0f);
@@ -97,31 +86,21 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
     }
 
     /**
-     * Hermes hosts get a badge on the computer icon and a coloured status
-     * line under the name, so a broken host is visible before tapping it.
-     * Other hosts keep the original look.
+     * A line under the name says how the host is. An Ares host with a problem also gets a badge on its picture, so it
+     * is visible before opening it.
      */
     private void populateHestiaStatus(View parentView, ImageView imgView, PcView.ComputerObject obj) {
         ImageView badge = parentView.findViewById(R.id.grid_hestia_badge);
         TextView label = parentView.findViewById(R.id.grid_hestia_text);
-        if (badge == null || label == null) {
-            return;
+        String text = HostLine.text(context, obj.details);
+        boolean trouble = HostLine.trouble(obj.details);
+        if (trouble) {
+            badge.setImageResource(HestiaStatusUi.iconFor(obj.details.hestiaStatus.getLevel()));
         }
-
-        HestiaHostStatus status = obj.details.hestiaStatus;
-        if (!HestiaStatusUi.shouldShow(obj.details) || status == null) {
-            badge.setVisibility(View.GONE);
-            label.setVisibility(View.GONE);
-            imgView.setContentDescription(obj.details.name);
-            return;
-        }
-
-        String text = HestiaStatusUi.badgeLabel(context, status);
-        badge.setImageResource(HestiaStatusUi.iconFor(status.getLevel()));
-        badge.setVisibility(View.VISIBLE);
+        badge.setVisibility(trouble ? View.VISIBLE : View.GONE);
         label.setText(text);
-        label.setTextColor(HestiaStatusUi.colorFor(context, status.getLevel()));
-        label.setVisibility(View.VISIBLE);
+        label.setTextColor(trouble ? HestiaStatusUi.colorFor(context, obj.details.hestiaStatus.getLevel())
+                : HINT_COLOUR);
         imgView.setContentDescription(obj.details.name + ", " + text);
     }
 }

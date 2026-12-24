@@ -12,6 +12,8 @@ import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.hestia.HestiaHostStatus;
 import com.limelight.hestia.HestiaStatusUi;
+import com.limelight.lists.ActionMenu;
+import com.limelight.lists.ListScreen;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
@@ -43,6 +45,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.ContextMenu;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -61,6 +64,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.xmlpull.v1.XmlPullParserException;
 
 public class AppView extends AppCompatActivity implements AdapterFragmentCallbacks {
+    private ListScreen listScreen;
     private AppGridAdapter appGridAdapter;
     private String uuidString;
     private ShortcutHelper shortcutHelper;
@@ -316,6 +320,8 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         UiHelper.setLocale(this);
 
         setContentView(R.layout.activity_app_view);
+        listScreen = new ListScreen(this, savedInstanceState == null);
+        listScreen.bind();
 
         // Allow floating expanded PiP overlays while browsing apps
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -508,14 +514,16 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         } else {
             if (lastRunningAppId == selectedApp.app.getAppId()) {
                 menu.add(Menu.NONE, START_OR_RESUME_ID, 1, getResources().getString(R.string.applist_menu_resume));
-                menu.add(Menu.NONE, QUIT_ID, 2, getResources().getString(R.string.applist_menu_quit));
+                menu.add(ActionMenu.RED, QUIT_ID, 2, getResources().getString(R.string.applist_menu_quit));
             }
             else {
+                String running = RunningGameReminder.name(this,
+                        RunningGameReminder.runningApp(this, uuidString, lastRunningAppId, null));
                 if (prefConfig.useVirtualDisplay) {
-                    menu.add(Menu.NONE, START_WITH_QUIT_VDISPLAY, 1, getResources().getString(R.string.applist_menu_quit_and_start));
+                    menu.add(ActionMenu.RED, START_WITH_QUIT_VDISPLAY, 1, getResources().getString(R.string.applist_menu_quit_and_start, running));
                     menu.add(Menu.NONE, START_WITH_QUIT, 2, getResources().getString(R.string.applist_menu_quit_and_start_primarydisplay));
                 } else{
-                    menu.add(Menu.NONE, START_WITH_QUIT, 1, getResources().getString(R.string.applist_menu_quit_and_start));
+                    menu.add(ActionMenu.RED, START_WITH_QUIT, 1, getResources().getString(R.string.applist_menu_quit_and_start, running));
                     menu.add(Menu.NONE, START_WITH_QUIT_VDISPLAY, 2, getResources().getString(R.string.applist_menu_quit_and_start_vdisplay));
                 }
             }
@@ -545,6 +553,24 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         }
 
         menu.add(Menu.NONE, EXPORT_LAUNCHER_FILE_ID, 6, getResources().getString(R.string.applist_menu_export_launcher));
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        return listScreen != null && listScreen.onKey(event) || super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public void openContextMenu(View view) {
+        if (!listScreen.openActions(view)) {
+            super.openContextMenu(view);
+        }
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        ListScreen.noTransition(this);
     }
 
     @Override
@@ -830,9 +856,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                 }
             }
         });
-        UiHelper.applyStatusBarPadding(listView);
-        registerForContextMenu(listView);
-        listView.requestFocus();
+        listScreen.attach(listView);
     }
 
     public static class AppObject {

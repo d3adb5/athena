@@ -172,16 +172,8 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         // Let the cached asset loader handle it
         loader.populateImageView(obj.app, imgView, txtView);
 
-        if (obj.isRunning) {
-            // Show the play button overlay
-            overlayView.setImageResource(R.drawable.ic_play);
-            overlayView.setVisibility(View.VISIBLE);
-            gridMask.setBackgroundColor(0x66000000);
-        }
-        else {
-            overlayView.setVisibility(View.GONE);
-            gridMask.setBackgroundColor(0x00000000);
-        }
+        overlayView.setVisibility(View.GONE);
+        parentView.findViewById(R.id.grid_running).setVisibility(obj.isRunning ? View.VISIBLE : View.GONE);
 
         if (obj.isHidden) {
             parentView.setAlpha(0.40f);

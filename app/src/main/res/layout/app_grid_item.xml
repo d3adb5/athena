@@ -2,7 +2,15 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="170dp"
-    android:layout_height="220dp">
+    android:layout_height="220dp"
+    android:stateListAnimator="@animator/tile_focus">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="4dp"
+        android:background="@drawable/tile_ring"
+        android:duplicateParentState="true" />
 
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
@@ -42,6 +50,24 @@
                 android:textAlignment="center"
                 android:textSize="18sp" />
         </RelativeLayout>
+
+        <TextView
+            android:id="@+id/grid_running"
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/tile_running"
+            android:drawableStart="@drawable/tile_running_dot"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="@string/game_running"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
     </androidx.cardview.widget.CardView>
 </RelativeLayout>
