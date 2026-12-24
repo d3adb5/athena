@@ -193,6 +193,10 @@ public class SeekBarPreference extends Preference
 
     public void showDialog() {
         AlertDialog dialog = getDialog();
+        if (shouldPersist()) {
+            // Something else may have saved another one since: a new resolution or frame rate sets the bitrate
+            currentValue = getPersistedInt(currentValue);
+        }
         updateSeekbar();
         dialog.show();
     }
