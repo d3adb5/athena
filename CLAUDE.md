@@ -51,6 +51,8 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
 - `lists/` (the host and game lists: `ListScreen` = hint line, X's sheet of the tile's context menu, Start, the slide;
   the tiles draw their own focus) and `preferences/SettingsPanes.java` (the settings in two panes: `SettingsRows` = one
   category's rows, `SettingValue` = what a row shows; a profile's editor keeps the one list); `ui/HintLine.java`.
+- `ui/`: `LaunchScreen` (ShortcutTrampoline's black screen, then Game's launch screen), `StreamNotice` (every in-stream
+  message, as Retroid Tools' pill in the stream's own view tree), `ConnectionWarning` (shrinks to its icon).
 - `mic/` (actions for Retroid Tools), `fallback/` (local play), `preferences/` (settings, host ports).
 - `utils/`: Cocoon integration, running-game reminder, Steam library shortcuts.
 - `binding/video/` decoder (`DecoderChoice.java` keeps the chosen codecs).
@@ -88,9 +90,12 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
   through further screen-offs), task + StreamSessionService kept ("Suspended", Continue/Disconnect), Wi-Fi locks
   released; record suspend/SuspendedStream (prefs suspended_stream, boot count); onResume → recreate() → curtain waits
   for a network (suspend/NetworkWait, no limit, B leaves) → resume only (NvConnection.setResumeOnly,
-  suspend/ResumeCheck: never launches or quits). Setting checkbox_suspend_at_screen_off (default on, needs background
-  session); old behaviour in PiP, external display, SDK ≥ 35. Ares keeps the game; the Ares pause message (built: Ares
-  `stream_pause.h`, SDP `x-ares-general.streamPause`, `Game.pauseHost()`) serves the screen-on background case.
+  suspend/ResumeCheck: never launches or quits). No game left to resume: the launch screen asks
+  (suspend/StartQuestion: Close, or "Start it" when nothing else runs on the host); suspend/OldCard: a card from recents
+  only resumes. Setting checkbox_suspend_at_screen_off (default on, needs background session); old behaviour in PiP,
+  external display, SDK ≥ 35. Ares keeps the game; the Ares pause message (built: Ares `stream_pause.h`, SDP
+  `x-ares-general.streamPause`, `Game.pauseHost()`) serves the screen-on background case; Wi-Fi may rest meanwhile
+  (stream/WifiLocks, setting "Let Wi-Fi rest while paused").
 - **Running-game reminder**: utils/RunningGameReminder: "<game> is still running" (Continue / Quit and start / Cancel);
   Continue from ShortcutTrampoline goes through Cocoon Imago (utils/CocoonLaunch, its patch "Launch a game for another
   app": net.d3adb5.cocoon.action.LAUNCH_GAME, signature-guarded), else resumes directly.
