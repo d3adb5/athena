@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.view.KeyEvent;
 import android.widget.Button;
 
 import com.limelight.R;
@@ -90,6 +91,24 @@ public class Dialog implements Runnable {
                 runOnDismiss.run();
 
                 HelpLauncher.launchTroubleshooting(activity);
+            }
+        });
+        // Not cancelable, so B (and the Back it falls back to) would do nothing: they answer as OK does
+        alert.setOnKeyListener(new DialogInterface.OnKeyListener() {
+            private boolean pressed; // a B held from before the dialog isn't an answer to it
+
+            @Override
+            public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+                if (keyCode != KeyEvent.KEYCODE_BUTTON_B && keyCode != KeyEvent.KEYCODE_BACK) {
+                    return false;
+                }
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    pressed |= event.getRepeatCount() == 0;
+                } else if (event.getAction() == KeyEvent.ACTION_UP && pressed && !event.isCanceled()) {
+                    pressed = false;
+                    alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                }
+                return true;
             }
         });
         alert.setOnShowListener(new DialogInterface.OnShowListener(){
