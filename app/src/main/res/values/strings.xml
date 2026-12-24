@@ -364,6 +364,13 @@
     <string name="suspend_game_gone">%1$s is no longer running on the host</string>
     <string name="suspend_other_game">%1$s can\'t continue: the host runs another game, or streams it to another device</string>
     <string name="suspend_cannot_continue">Can\'t continue</string>
+    <!-- The launch screen's answer when there is no game to continue -->
+    <string name="start_cannot_continue">%1$s can\'t continue</string>
+    <string name="start_gone_line">Start it again, or close and leave the host as it is</string>
+    <string name="start_other_line">The host runs another game, or streams it to another device</string>
+    <string name="start_close">Close</string>
+    <string name="start_it">Start it</string>
+    <string name="start_starting">Starting %1$s</string>
     <string name="running_game_title">%1$s is still running</string>
     <string name="running_game_continue">Continue %1$s</string>
     <string name="running_game_quit_and_start">Quit it and start %1$s</string>

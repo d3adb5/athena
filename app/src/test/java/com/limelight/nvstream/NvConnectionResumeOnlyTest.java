@@ -19,6 +19,7 @@ import com.limelight.nvstream.http.LimelightCryptoProvider;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.shadows.ShadowMoonBridge;
+import com.limelight.suspend.ResumeCheck;
 
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -68,6 +69,8 @@ public class NvConnectionResumeOnlyTest {
     private LimelightCryptoProvider crypto;
     private volatile String serverInfo;
     private volatile int resumeCode = 200;
+    private boolean keepOtherGame;
+    private ResumeCheck.Result refused;
 
     @Before
     public void setUp() throws Exception {
@@ -164,6 +167,27 @@ public class NvConnectionResumeOnlyTest {
         assertEquals(Arrays.asList("/serverinfo", "/cancel", "/serverinfo", "/launch"), asked);
     }
 
+    @Test
+    public void whatRefusedAResumeIsToldApart() throws Exception {
+        connectRefused(info(0, ""), R.string.suspend_game_gone);
+        assertEquals(ResumeCheck.Result.GONE, refused);
+        messages.clear();
+        connectRefused(info(9, "other-uuid"), R.string.suspend_other_game);
+        assertEquals(ResumeCheck.Result.OTHER, refused);
+    }
+
+    // "Start it": a launch, unless another game has started since it was offered
+    @Test
+    public void aStartThatKeepsOtherGamesNeverQuitsOne() throws Exception {
+        keepOtherGame = true;
+        assertTrue(connect(false, info(0, "")));
+        assertEquals(Arrays.asList("/serverinfo", "/launch"), asked);
+        asked.clear();
+        assertEquals(false, connect(false, info(9, "other-uuid")));
+        assertEquals(Collections.singletonList("/serverinfo"), asked);
+        assertEquals(ResumeCheck.Result.OTHER, refused);
+    }
+
     private void connectRefused(String info, int message) throws Exception {
         assertEquals(false, connect(true, info));
         assertEquals(Collections.singletonList(context.getString(message, "Game")), messages);
@@ -182,6 +206,7 @@ public class NvConnectionResumeOnlyTest {
                 new ComputerDetails.AddressTuple("127.0.0.1", server.getPort()), server.getPort(), "test-client", config,
                 crypto, cert);
         conn.setResumeOnly(resumeOnly);
+        conn.setKeepOtherGame(keepOtherGame);
         CountDownLatch over = new CountDownLatch(1);
         boolean[] completed = new boolean[1];
         NvConnectionListener listener = mock(NvConnectionListener.class);
@@ -197,6 +222,7 @@ public class NvConnectionResumeOnlyTest {
         }).when(listener).stageFailed(any(), anyInt(), anyInt());
         conn.start(mock(AudioRenderer.class), mock(VideoDecoderRenderer.class), listener);
         assertTrue("no answer: " + asked + messages, over.await(20, TimeUnit.SECONDS));
+        refused = conn.refusedGame();
         if (completed[0]) {
             conn.stop(); // gives the connection slot back
         }

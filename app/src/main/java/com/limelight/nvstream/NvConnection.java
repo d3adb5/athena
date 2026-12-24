@@ -242,6 +242,7 @@ public class NvConnection {
 
     boolean startApp() throws XmlPullParserException, IOException
     {
+        refusedGame = null;
         NvHTTP h = newHttp();
 
         String serverInfo = h.getServerInfo(true);
@@ -343,6 +344,8 @@ public class NvConnection {
                 } else if (Objects.equals(NvApp.REMOTE_INPUT_UUID, app.getAppUUID())) {
                     // When launching InputOnly, we shouldn't try terminating the current running app
                     return launchNotRunningApp(h, context);
+                } else if (keepOtherGame) {
+                    return refuse(ResumeCheck.Result.OTHER, app.getAppName());
                 } else {
                     return quitAndLaunch(h, context);
                 }
@@ -434,16 +437,34 @@ public class NvConnection {
         this.resumeOnly = resumeOnly;
     }
 
+    private volatile boolean keepOtherGame;
+    private volatile ResumeCheck.Result refusedGame;
+
+    /** A launch that never quits another game: one found running refuses it instead. */
+    public void setKeepOtherGame(boolean keepOtherGame) {
+        this.keepOtherGame = keepOtherGame;
+    }
+
+    /** GONE or OTHER when the last attempt was refused for what the host runs, else null. */
+    public ResumeCheck.Result refusedGame() {
+        return refusedGame;
+    }
+
+    private boolean refuse(ResumeCheck.Result game, String appName) {
+        refusedGame = game;
+        context.connListener.displayMessage(appContext.getString(game == ResumeCheck.Result.GONE
+                ? R.string.suspend_game_gone : R.string.suspend_other_game, appName));
+        return false;
+    }
+
     private boolean resumeOnly(NvHTTP h, String serverInfo, NvApp app) throws IOException, XmlPullParserException {
         String name = app.getAppName();
         switch (ResumeCheck.of(h.getCurrentGame(serverInfo), h.getCurrentGameUUID(serverInfo), app.getAppId(),
                 app.getAppUUID())) {
             case GONE:
-                context.connListener.displayMessage(appContext.getString(R.string.suspend_game_gone, name));
-                return false;
+                return refuse(ResumeCheck.Result.GONE, name);
             case OTHER:
-                context.connListener.displayMessage(appContext.getString(R.string.suspend_other_game, name));
-                return false;
+                return refuse(ResumeCheck.Result.OTHER, name);
             default:
                 break;
         }
@@ -453,8 +474,7 @@ public class NvConnection {
         try {
             Resume resumed = resumeApp(h, context, app, false);
             if (resumed == Resume.GONE) {
-                context.connListener.displayMessage(appContext.getString(R.string.suspend_game_gone, name));
-                return false;
+                return refuse(ResumeCheck.Result.GONE, name);
             }
             if (resumed != Resume.RESUMED) {
                 context.connListener.displayMessage("Failed to resume existing session");
@@ -462,8 +482,7 @@ public class NvConnection {
             }
         } catch (HostHttpResponseException e) {
             if (e.getErrorCode() == 470) {
-                context.connListener.displayMessage(appContext.getString(R.string.suspend_other_game, name));
-                return false;
+                return refuse(ResumeCheck.Result.OTHER, name);
             }
             throw e;
         }

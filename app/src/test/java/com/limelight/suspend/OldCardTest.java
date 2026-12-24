@@ -3,6 +3,8 @@ package com.limelight.suspend;
 import static com.limelight.stream.StreamLifecycle.Start.FRESH;
 import static com.limelight.stream.StreamLifecycle.Start.OLD_CARD;
 import static com.limelight.stream.StreamLifecycle.Start.SUSPENDED;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 
 import android.content.Intent;
@@ -38,5 +40,13 @@ public class OldCardTest {
     public void aCardWithoutAnAppHasNothingToResume() {
         assertEquals(FRESH, OldCard.start(false, HISTORY, NO_APP, false));
         assertEquals(FRESH, OldCard.start(true, 0, NO_APP, false));
+    }
+
+    @Test
+    public void startItAsksOnce() {
+        assertFalse(OldCard.takeStartAsked());
+        OldCard.askStart();
+        assertTrue(OldCard.takeStartAsked());
+        assertFalse(OldCard.takeStartAsked());
     }
 }

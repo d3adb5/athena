@@ -189,6 +189,17 @@ public class StreamLifecycleTest {
     }
 
     @Test
+    public void startItRecreatesARefusedResumeOnly() {
+        StreamLifecycle l = new StreamLifecycle(conditions, StreamLifecycle.Start.OLD_CARD);
+        assertTrue(l.startAsked().isEmpty()); // nothing has refused yet
+        l.networkReady();
+        l.connectionFailed();
+        assertEquals(Collections.singletonList(StreamLifecycle.Effect.RECREATE), l.startAsked());
+        assertTrue(l.recreating());
+        assertTrue(l.startAsked().isEmpty());
+    }
+
+    @Test
     public void endedForGood() {
         StreamLifecycle l = streaming();
         assertTrue(l.stopConnection(false));

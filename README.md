@@ -90,7 +90,7 @@ Its own:
   (Continue, Disconnect), and `suspend/SuspendedStream` records the stream with the boot count. Back in front, or
   restored after its process died, Game recreates itself, waits for a Wi-Fi or Ethernet address under the launch
   curtain (no limit; B leaves, the game stays on the host) and resumes only (`NvConnection.setResumeOnly`: never
-  launches or quits; a game gone or another one running ends with a message). The screen turning off or Home before
+  launches or quits; a game gone or another one running is said on the launch curtain). The screen turning off or Home before
   the resume is up leaves the stream suspended as it was, and the next return continues it. Not in PiP, on an
   external display or on Android 15+ (untested there): the stream ends as before. Retroid Tools' session is
   announced as `suspended` from the suspend until the resume is connected.
@@ -103,6 +103,9 @@ Its own:
 - A stream's card in recents that outlived its process (Android restores Game, or starts it over from recents) only
   resumes what the host still runs (`suspend/OldCard`): it never launches the game or quits another one. Leaving
   before that resume is up ends it, unless the stream was suspended.
+- When a resume finds the game gone, the launch curtain says so with "Close" (focused) and "Start it", which launches
+  it afresh (`suspend/StartQuestion`); it never quits a game started meanwhile (`NvConnection.setKeepOtherGame`). With
+  another game running there is only "Close". On an external display the old dialog stays.
 - Starting a stream while the host runs another game (shortcut launches through `ShortcutTrampoline`, the grid's
   "Quit and start") asks "<game> is still running": Continue it, Quit it and start the new one, or Cancel
   (`utils/RunningGameReminder`). From a shortcut, Continue goes through Cocoon Imago when it has the patch "Launch a game for another

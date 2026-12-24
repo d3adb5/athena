@@ -69,6 +69,8 @@ import com.limelight.stream.LaunchCurtain;
 import com.limelight.stream.StreamLifecycle;
 import com.limelight.stream.WifiLocks;
 import com.limelight.suspend.OldCard;
+import com.limelight.suspend.ResumeCheck;
+import com.limelight.suspend.StartQuestion;
 import com.limelight.suspend.Reconnect;
 import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.SuspendedStream;
@@ -228,6 +230,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Background, suspend at screen off, resume (StreamLifecycle); Game runs its effects (apply)
     private StreamLifecycle lifecycle;
     private ResumeWait resumeWait;
+    // The launch screen's "Close" / "Start it", and whether this instance is the one "Start it" asked for
+    private StartQuestion startQuestion;
+    private boolean startAsked;
     // This instance reconnects a lost stream; null otherwise
     private Reconnect.Attempt reconnect;
     private int lostError;
@@ -433,7 +438,14 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         quietLaunch = lifecycle.resumeOnly() || getIntent().getBooleanExtra(EXTRA_QUIET_LAUNCH, false);
         if (quietLaunch) {
             findViewById(R.id.launchCurtain).setVisibility(View.VISIBLE);
-            if (reconnect != null) {
+            if (startAsked) {
+                resumeWait.showCurtainText(getString(R.string.start_starting, resumeName));
+                for (int id : new int[] {R.id.launchCurtainRing, R.id.launchCurtainText}) {
+                    View view = findViewById(id);
+                    view.setAlpha(0f);
+                    view.animate().alpha(1f).setDuration(150);
+                }
+            } else if (reconnect != null) {
                 resumeWait.waitForHost(reconnect.until, this::reconnectTimedOut);
             } else if (lifecycle.resumeOnly()) {
                 resumeWait.showCurtainText(getString(R.string.suspend_continuing, resumeName));
@@ -840,6 +852,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
         conn.setResumeOnly(lifecycle.resumeOnly());
+        conn.setKeepOtherGame(startAsked); // another game may have started since "Start it" was offered
         announce(lifecycle.resumeOnly() ? StreamSession.SUSPENDED : StreamSession.STARTING); // until connected
         loadNoticeStyle();
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
@@ -1846,7 +1859,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         SuspendedStream record = SuspendedStream.load(this);
         boolean suspended = record != null
                 && record.resumes(this, i.getStringExtra(EXTRA_PC_UUID), i.getStringExtra(EXTRA_APP_UUID), id);
-        StreamLifecycle.Start start = OldCard.start(restored, i.getFlags(), id, suspended);
+        startAsked = OldCard.takeStartAsked() && restored;
+        StreamLifecycle.Start start = startAsked ? StreamLifecycle.Start.FRESH
+                : OldCard.start(restored, i.getFlags(), id, suspended);
         resumeName = i.getStringExtra(EXTRA_APP_NAME);
         Reconnect.Attempt attempt = Reconnect.INSTANCE.take();
         if (attempt != null && restored && start != StreamLifecycle.Start.FRESH) {
@@ -1898,7 +1913,38 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (startQuestion != null && startQuestion.takesKey(event)) {
+            return true;
+        }
         return resumeWait.takesKey(event) || super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (startQuestion != null && startQuestion.takesMotion(event)) {
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    // The game can't be resumed: asked on the launch screen itself
+    private void askToStart(boolean gone) {
+        View ring = findViewById(R.id.launchCurtainRing);
+        ring.animate().alpha(0f).setDuration(150).withEndAction(() -> ring.setVisibility(View.GONE));
+        resumeWait.showCurtainText(null);
+        startQuestion = new StartQuestion(findViewById(R.id.launchCurtain),
+                gone ? getString(R.string.suspend_game_gone, resumeName)
+                        : getString(R.string.start_cannot_continue, resumeName),
+                getString(gone ? R.string.start_gone_line : R.string.start_other_line),
+                this::finish, gone ? this::startIt : null);
+        startQuestion.show();
+    }
+
+    private void startIt() {
+        decoderRenderer.prepareForStop();
+        getIntent().putExtra(EXTRA_QUIET_LAUNCH, true);
+        OldCard.askStart();
+        apply(lifecycle.startAsked());
     }
 
     /** Whether this Game holds a stream (its task must stay): connected, suspended, or continuing a suspended one.
@@ -3932,7 +3978,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         dialogText += "\n\n" + getResources().getString(R.string.nettest_text_blocked);
                     }
 
-                    if (resumeFailure != null) {
+                    ResumeCheck.Result refused = conn.refusedGame();
+                    if (refused != null && quietLaunch && !prefConfig.enableFullExDisplay) {
+                        askToStart(refused == ResumeCheck.Result.GONE);
+                    } else if (resumeFailure != null) {
                         Dialog.displayDialog(Game.this, getString(R.string.suspend_cannot_continue), resumeFailure,
                                 true);
                     } else {
@@ -4185,7 +4234,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void displayMessage(final String message) {
-        if (lifecycle.resumeOnly()) {
+        if (lifecycle.resumeOnly() || conn.refusedGame() != null) {
             resumeFailure = message; // stageFailed's dialog says it
             return;
         }

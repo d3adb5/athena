@@ -12,6 +12,20 @@ import com.limelight.stream.StreamLifecycle.Start;
 public final class OldCard {
     private OldCard() {}
 
+    // "Start it" was pressed: the Game recreated next asks for the game afresh. Lost with the process, as it must be.
+    private static boolean startAsked;
+
+    public static void askStart() {
+        startAsked = true;
+    }
+
+    /** Once: whether the Game now being created is the one "Start it" asked for. */
+    public static boolean takeStartAsked() {
+        boolean asked = startAsked;
+        startAsked = false;
+        return asked;
+    }
+
     /**
      * How a Game being created starts. It comes from its card when Android restored it, or started it over from
      * recents with no state left (a crash, a force-stop, a reboot).

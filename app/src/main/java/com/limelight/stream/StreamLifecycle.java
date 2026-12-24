@@ -267,6 +267,15 @@ public final class StreamLifecycle {
                 Effect.DISCONNECT_KEEPING_GAME, Effect.RECONNECT);
     }
 
+    /** "Start it" under the launch screen's answer: a new instance asks for the game afresh. */
+    public List<Effect> startAsked() {
+        if (state != State.ENDED || conditions.finishing()) {
+            return NONE;
+        }
+        state = State.RECREATING;
+        return effects(Effect.RECREATE);
+    }
+
     /** RECONNECTING: the host didn't answer in time. CONTINUE tells the user what ended the stream. */
     public List<Effect> reconnectTimedOut() {
         if (state != State.WAITING_NETWORK || conditions.finishing()) {
