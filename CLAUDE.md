@@ -54,6 +54,89 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
 - Native: `app/src/main/jni/moonlight-core/moonlight-common-c` (our fork d3adb5/athena-core, branch `athena`),
   `app/src/main/webrtc-apm`, `app/src/main/deepfilter`.
 
+## Names that differ from the screen
+
+- The UI says Ares (d3adb5/ares; server_name Ares or Hermes accepted, wire unchanged).
+- Option "Request isolated session" = pref checkbox_use_virtual_display, wire virtualDisplay=1 (names kept).
+- Icon: store-assets/athena-icon.svg, scripts/render-athena-icon.sh.
+
+## How the stream works
+
+- **Life cycle**: stream/StreamLifecycle (states, effects run by Game.apply(); test resource
+  com/limelight/stream/lifecycle-table.txt pins every transition, LifecycleGame vs LegacyGame = Game of 8d19d962f).
+  stream/StreamRegistry = what code outside Game asks of the stream (main thread); utils/Cocoon (its packages, Athena's
+  intents), utils/Tasks (own tasks); preferences/*Setting out of StreamSettings, MicPreview (mic only while its row
+  shows).
+- **Background session** (setting checkbox_background_session, default on): Game is no longer noHistory; onStop keeps a
+  connected stream (StreamLifecycle.canKeepInBackground: not finishing, PiP or screen off), decoder park()/unpark()
+  (restart on the new surface via codec recovery, IDR), game audio muted, mic off, StreamSessionService (FGS
+  connectedDevice, connect to stopConnection, notification with Disconnect); Cocoon's root helper sees the live task and
+  offers Resume; relaunching the same game resumes, another ends it first (onNewIntent).
+- **Recents**: Game is excludeFromRecents and Android trims an excluded task behind Home once another app opens
+  (recent-task-trimmed): when Game roots its task, a connected stream clears the flag (AppTask.setExcludeFromRecents),
+  finish() sets it.
+- **Same stream**: StreamIdentity (app UUIDs when both have one; .art launches have id -1). Resume answered 503 (Ares
+  dropped a client that died silently) launches instead (NvConnection.resumeApp).
+- **Notification**: `NotificationAsk`: POST_NOTIFICATIONS asked once at the first background-session stream (or turning
+  the setting on); a grant re-posts the notification.
+- **Screen off**: suspend = disconnect without quit (state SUSPENDED; a stream suspended behind another app stays
+  through further screen-offs), task + StreamSessionService kept ("Suspended", Continue/Disconnect), Wi-Fi locks
+  released; record suspend/SuspendedStream (prefs suspended_stream, boot count); onResume → recreate() → curtain waits
+  for a network (suspend/NetworkWait, no limit, B leaves) → resume only (NvConnection.setResumeOnly,
+  suspend/ResumeCheck: never launches or quits). Setting checkbox_suspend_at_screen_off (default on, needs background
+  session); old behaviour in PiP, external display, SDK ≥ 35. Ares keeps the game; the Ares pause message (built: Ares
+  `stream_pause.h`, SDP `x-ares-general.streamPause`, `Game.pauseHost()`) serves the screen-on background case.
+- **Running-game reminder**: utils/RunningGameReminder: "<game> is still running" (Continue / Quit and start / Cancel);
+  Continue from ShortcutTrampoline goes through Cocoon Imago (utils/CocoonLaunch, its patch "Launch a game for another
+  app": net.d3adb5.cocoon.action.LAUNCH_GAME, signature-guarded), else resumes directly.
+- **Launch screen** (quiet launch from a shortcut): lifts when Ares says the picture is shown (control message 0x7A01,
+  athena-core LiGetHostStreamCurtain, asked per frame; pure stream/LaunchCurtain: host limit + 3 s if the word is lost,
+  the old 6 kB frame guess only for hosts without the message). Ares side: its notes isolated-sessions/steam-library.md
+  "The curtain per frame" (`steam-library-hide-steam-timeout`, default 7 s).
+- **Local fallback** (fd2c619e, ac7996df): ShortcutTrampoline, host offline only (never a host that answers), pref
+  list_local_fallback (off default = as before; only installed emulators listed). Home = SSID equals pref
+  local_fallback_home_wifi (needs ACCESS_FINE_LOCATION + location on; empty = never): there as before; elsewhere (Wi-Fi
+  on but unconnected: wait 20 s) a 5 s countdown to `LAUNCH_GAME` (com.droiddeck.launcher / app.gamenative, extras
+  app_id int, game_source STEAM) for .art [steamappid] in local_fallback_games, else "isn't installed locally";
+  unreadable SSID = ask only. Pure fallback/LocalFallback; setprop debug.athena.fallback_net home|away.
+- **Steam library shortcuts** (3f46c8fd): Ares apps.json "steam-library" installed|all on its Steam entry lists the
+  games (`<SteamAppId>`, stable UUID, cmd + steam://rungameid); Athena Settings > Host settings > Steam library
+  shortcuts folder keeps one .art per game there ([steamappid] first for Cocoon's art) and hides them from its grid;
+  refreshed as a stream starts and 3 s/15 s after it ends (Ares reloads its library only while no session streams; warm
+  ones don't count). Cocoon has no Athena player: import /sdcard/Download/athena-cocoon-platform.json (Daijisho format,
+  platform athena = ROMs/athena).
+- **A stream from adb**: `am start -n local.retroid.athena/com.limelight.ShortcutTrampoline -a
+  android.intent.action.VIEW -d file:///sdcard/ROMs/athena/<name>.art`.
+
+## Video
+
+- **Frame pacing**: "keep", the default (keep every frame at low latency); bench and results in Ares: tools/latency,
+  docs/latency-measurements.md.
+- **HDR**: sends the panel's luminance in clientHdrCapDisplayData (Display.HdrCapabilities; settings "HDR peak/average
+  brightness, black level" override it, empty = Android's; RP6 reports 420 nits for a 550-nit panel); Ares passes it to
+  Gamescope. Codec restarts (HDR metadata) need no choreographer quiesce with frame pacing "keep" (a5d13ba7).
+- **Decoder speed** (list_decoder_speed: 0 max, else x frame rate); KeepPacer (pure, tested) holds keep's arithmetic;
+  overlay/log "Decoder accepted: try N: keys".
+
+## Microphone and input
+
+- Mic on/off (538bc076f): game menu "Turn microphone on/off" and Retroid Tools' action "mic" (mic/MicActionsService,
+  MicSetting: sets checkbox_enable_microphone and an active profile's, live in a stream via MicSetting.Listener,
+  broadcasts ATHENA_MIC); with RECORD_AUDIO granted streams negotiate the mic channel even while off.
+- Retroid Tools v3 actions (MicActionsService on retroid-client's ShortcutActionsService, Retroid Tools' uid only): mic
+  (toggle), mic.echo, mic.noise, mic.device (choices), mic.boost (range 0-36 dB), stream.disconnect (enabled while
+  connected); capture settings restart a streaming capture (Game.applyCaptureSettings, MicSetting.CaptureListener),
+  boost changes live, host connection untouched.
+- Exported `local.retroid.athena.action.MICROPHONE_SETTINGS` (alias .MicrophoneSettings).
+- Mic noise suppression Off/Standard/DeepFilterNet3 (app/src/main/deepfilter: submodule v0.5.6 + Rust JNI bridge,
+  cargo-ndk, arm64 only, APK ~21 MB total; runs after AEC; Mumla's defaults 100 dB/0/-15/35/35; logs show 6-9 ms per 20
+  ms read, 30 ms delay).
+- Back paddles (core Paddles): xpad HAPPY5-8 = PADDLE1,3,2,4. M1/M2 of the built-in pad send nothing: M1/M2 as PADDLE2/1
+  is shelved on branch m1-m2-paddles with Ares' virtual Switch 2 Pro (Ares branch switch2-pro, libvirtualhid
+  feat/switch2-pro on d3adb5, no PR), 2026-12-11: Steam holds a libusb pad's exclusive claim, so games with Steam Input
+  off get nothing, and making Steam ignore the pad globally was rejected. Don't retry unless SDL reads Switch 2 pads
+  over hidraw (Ares' CLAUDE.md, "Shelved or dropped").
+
 ## Decided
 
 - Screen-off suspend and the Ares stream pause are built and in use; see README.md.
