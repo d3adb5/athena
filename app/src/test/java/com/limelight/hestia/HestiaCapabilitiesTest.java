@@ -99,4 +99,19 @@ public class HestiaCapabilitiesTest {
                 "\"limits\":{}", "\"limits\":{\"supported_fps\":[120,60,\"x\",59.5,144]}"));
         assertArrayEquals(new int[] {60, 120, 144}, custom.getSupportedFps());
     }
+
+    // Ares adds its own object beside "features"; nothing Athena reads today changes with it.
+    @Test public void readsTheReplyWithTheAresObject() {
+        String json = VALID.replace("\"server_name\":\"Hermes\"", "\"server_name\":\"Ares\"")
+                .replace("\"limits\":{}", "\"limits\":{},\"ares\":{\"version\":1,\"stream_pause\":1,"
+                        + "\"stream_curtain\":1,\"steam_library\":1}");
+        assertTrue(json.contains("\"ares\":{"));
+        HestiaCapabilities result = HestiaCapabilities.parse(json);
+        assertTrue(result.isSupported());
+        assertTrue(result.isHermes());
+        assertTrue(result.hasVirtualDisplay());
+        assertTrue(result.hasClipboardSync());
+        assertTrue(result.hasServerCommands());
+        assertFalse(result.hasDisplayRecovery());
+    }
 }
