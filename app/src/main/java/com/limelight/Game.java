@@ -1941,10 +1941,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void startIt() {
+        List<StreamLifecycle.Effect> effects = lifecycle.startAsked();
+        if (effects.isEmpty()) {
+            finish(); // nothing was refused: no start is left pending for a later card, no screen without a way on
+            return;
+        }
         decoderRenderer.prepareForStop();
         getIntent().putExtra(EXTRA_QUIET_LAUNCH, true);
         OldCard.askStart();
-        apply(lifecycle.startAsked());
+        apply(effects);
     }
 
     /** Whether this Game holds a stream (its task must stay): connected, suspended, or continuing a suspended one.
