@@ -6,15 +6,15 @@ import android.graphics.Paint;
 import android.view.View;
 
 /** A row's switch, 40 x 22 dp: it only shows the state, the row takes the press. */
-final class MenuSwitch extends View {
+public final class MenuSwitch extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean on;
 
-    MenuSwitch(Context context) {
+    public MenuSwitch(Context context) {
         super(context);
     }
 
-    void set(boolean state) {
+    public void set(boolean state) {
         on = state;
         invalidate();
     }

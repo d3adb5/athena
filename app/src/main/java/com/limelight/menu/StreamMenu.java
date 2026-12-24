@@ -36,6 +36,7 @@ import java.util.List;
  * The menu over the running stream: a sheet at the right edge, in a window of its own, so the game gets no input while
  * it is open. MenuNavigator decides, this draws and animates it. The focus is the navigator's, not Android's: nothing
  * here is focusable, which also keeps the first key after a touch from being spent on leaving touch mode.
+ * The host and game lists open the same sheet with a tile's actions ({@link #ofItem}).
  */
 public final class StreamMenu extends Dialog {
     /** The status line's numbers (MenuStatus), asked once a second while the menu shows. */
@@ -69,9 +70,21 @@ public final class StreamMenu extends Dialog {
     private int pressed = KeyEvent.KEYCODE_UNKNOWN;
     private boolean closing;
     private Runnable then;
+    private Runnable gone;
 
     public StreamMenu(Context context, MenuPage first, String title, String subtitle, Status status) {
-        super(context, R.style.StreamMenuTheme);
+        this(context, R.style.StreamMenuTheme, first, title, subtitle, status);
+    }
+
+    /** A list item's actions: a narrower sheet over a window with system bars, no picture, no status line. */
+    public static StreamMenu ofItem(Context context, MenuPage actions, String title, String subtitle, Runnable gone) {
+        StreamMenu menu = new StreamMenu(context, R.style.ItemSheetTheme, actions, title, subtitle, null);
+        menu.gone = gone;
+        return menu;
+    }
+
+    private StreamMenu(Context context, int theme, MenuPage first, String title, String subtitle, Status status) {
+        super(context, theme);
         navigator = new MenuNavigator(first);
         this.title = title;
         this.subtitle = subtitle;
@@ -94,13 +107,13 @@ public final class StreamMenu extends Dialog {
         // As Game: no system bar comes with the menu
         window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                | (inGame() ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0));
         setContentView(build());
         fill();
         reveal(false);
         shade.setAlpha(0f);
-        sheet.setTranslationX(dp(MenuLook.WIDTH));
+        sheet.setTranslationX(dp(width()));
         shade.animate().alpha(1f).setDuration(MenuLook.ENTER_MS).setInterpolator(MenuLook.EASE_OUT);
         sheet.animate().translationX(0f).setDuration(MenuLook.ENTER_MS).setInterpolator(MenuLook.SHEET_IN).withLayer();
         setOnDismissListener(dialog -> {
@@ -110,13 +123,26 @@ public final class StreamMenu extends Dialog {
             if (run != null) {
                 run.run();
             }
+            if (gone != null) {
+                gone.run();
+            }
         });
+    }
+
+    private boolean inGame() {
+        return status != null;
+    }
+
+    private int width() {
+        return inGame() ? MenuLook.WIDTH : MenuLook.ITEM_WIDTH;
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        tick();
+        if (inGame()) {
+            tick();
+        }
     }
 
     @Override
@@ -274,6 +300,23 @@ public final class StreamMenu extends Dialog {
         scroll.addView(list);
         sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
+        if (inGame()) {
+            sheet.addView(statusLine(),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
+        } else {
+            sheet.setOnApplyWindowInsetsListener((view, insets) -> {
+                view.setPadding(dp(10), dp(6) + insets.getSystemWindowInsetTop(), dp(10),
+                        dp(4) + insets.getSystemWindowInsetBottom());
+                return insets;
+            });
+        }
+        int width = Math.min(dp(width()), context.getResources().getDisplayMetrics().widthPixels);
+        root.addView(sheet, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT));
+        return root;
+    }
+
+    private View statusLine() {
+        Context context = getContext();
         LinearLayout line = new LinearLayout(context);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(dp(8), 0, dp(8), 0);
@@ -285,11 +328,7 @@ public final class StreamMenu extends Dialog {
             numbers[i].setSingleLine();
             line.addView(numbers[i]);
         }
-        sheet.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
-
-        int width = Math.min(dp(MenuLook.WIDTH), context.getResources().getDisplayMetrics().widthPixels);
-        root.addView(sheet, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT));
-        return root;
+        return line;
     }
 
     /** Draws the navigator's page. */
@@ -400,7 +439,23 @@ public final class StreamMenu extends Dialog {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), 0, dp(8), 0);
-        art = new ImageView(context);
+        if (inGame()) {
+            addPicture(row);
+        }
+        LinearLayout words = new LinearLayout(context);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(oneLine(MenuLook.medium(MenuLook.text(context, title, MenuLook.TITLE_SP, MenuLook.TEXT))));
+        if (subtitle != null) {
+            words.addView(oneLine(MenuLook.text(context, subtitle, MenuLook.NOTE_SP, MenuLook.TEXT_2)));
+        }
+        LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        rest.setMarginStart(inGame() ? dp(12) : 0);
+        row.addView(words, rest);
+        return row;
+    }
+
+    private void addPicture(LinearLayout row) {
+        art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setClipToOutline(true);
         art.setOutlineProvider(new ViewOutlineProvider() {
@@ -415,16 +470,6 @@ public final class StreamMenu extends Dialog {
             art.setImageResource(R.mipmap.ic_launcher);
         }
         row.addView(art, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        LinearLayout words = new LinearLayout(context);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(oneLine(MenuLook.medium(MenuLook.text(context, title, MenuLook.TITLE_SP, MenuLook.TEXT))));
-        if (subtitle != null) {
-            words.addView(oneLine(MenuLook.text(context, subtitle, MenuLook.NOTE_SP, MenuLook.TEXT_2)));
-        }
-        LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        rest.setMarginStart(dp(12));
-        row.addView(words, rest);
-        return row;
     }
 
     private View chip(MenuPage page) {

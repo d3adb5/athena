@@ -72,13 +72,15 @@ abstract class MenuEntry extends LinearLayout {
 
         Row(Context context, MenuItem item) {
             super(context, item);
-            boolean red = item.kind == MenuItem.Kind.QUESTION;
+            boolean red = item.red;
             setGravity(Gravity.CENTER_VERTICAL);
             setMinimumHeight(MenuLook.dp(this, MenuLook.ROW_HEIGHT));
             setPadding(MenuLook.dp(this, 12), MenuLook.dp(this, 4), MenuLook.dp(this, 12), MenuLook.dp(this, 4));
-            int icon = MenuLook.dp(this, 22);
-            addView(MenuLook.icon(context, item.icon, red ? MenuLook.RED_TEXT : MenuLook.TEXT_2),
-                    new LayoutParams(icon, icon));
+            if (item.icon != 0) {
+                int icon = MenuLook.dp(this, 22);
+                addView(MenuLook.icon(context, item.icon, red ? MenuLook.RED_TEXT : MenuLook.TEXT_2),
+                        new LayoutParams(icon, icon));
+            }
             LinearLayout words = new LinearLayout(context);
             words.setOrientation(VERTICAL);
             words.addView(MenuLook.text(context, item.label, MenuLook.TITLE_SP,
@@ -87,7 +89,7 @@ abstract class MenuEntry extends LinearLayout {
                 words.addView(MenuLook.text(context, item.note, MenuLook.NOTE_SP, MenuLook.TEXT_2));
             }
             LayoutParams middle = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-            middle.setMarginStart(MenuLook.dp(this, 14));
+            middle.setMarginStart(item.icon != 0 ? MenuLook.dp(this, 14) : 0);
             addView(words, middle);
             if (item.value != null) {
                 value = MenuLook.text(context, "", MenuLook.VALUE_SP, MenuLook.TEXT_2);

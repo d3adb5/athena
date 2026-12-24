@@ -145,7 +145,7 @@ public final class MenuNavigator {
      * Where a list scrolled to {@code scroll} goes so that top..bottom is in view with {@code margin} around it. The
      * first entries bring the list's own top back ({@code head}: how far down that counts).
      */
-    static int reveal(int scroll, int height, int content, int top, int bottom, int margin, int head) {
+    public static int reveal(int scroll, int height, int content, int top, int bottom, int margin, int head) {
         int to = scroll;
         if (top < to + margin) {
             to = top - margin;

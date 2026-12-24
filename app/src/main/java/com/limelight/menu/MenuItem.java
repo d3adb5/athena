@@ -25,6 +25,7 @@ public final class MenuItem {
     }
 
     public final Kind kind;
+    /** 0: none. */
     public final int icon;
     public final String label;
     public final State state;
@@ -34,6 +35,9 @@ public final class MenuItem {
     /** The second line, the text at the right end: null for none. */
     public String note;
     public Value value;
+
+    /** Drawn as a warning: it ends or removes something. */
+    public boolean red;
 
     /** A QUESTION's words. */
     public String question;
@@ -73,6 +77,7 @@ public final class MenuItem {
         item.warning = warning;
         item.stay = stay;
         item.go = go;
+        item.red = true;
         return item;
     }
 

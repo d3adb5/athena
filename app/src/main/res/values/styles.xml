@@ -83,6 +83,11 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
 
+    <!-- The same sheet with a list item's actions, over a window that shows the system bars -->
+    <style name="ItemSheetTheme" parent="StreamMenuTheme">
+        <item name="android:windowFullscreen">false</item>
+    </style>
+
     <style name="SettingsTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
