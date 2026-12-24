@@ -1,10 +1,14 @@
 package com.limelight;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
+import android.content.res.TypedArray;
+import android.graphics.Color;
+import android.view.View;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
@@ -79,5 +83,55 @@ public class ShortcutTrampolineTest {
         PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext()).edit()
                 .putString("list_local_fallback", "gamenative").commit();
         assertPolls(launch(GAME));
+    }
+
+    // Android draws no starting window for a translucent or preview-less theme: the frontend would show meanwhile.
+    private static void assertCoversTheFrontend(android.app.Activity activity) {
+        int[] attrs = {android.R.attr.windowIsTranslucent, android.R.attr.windowDisablePreview,
+                android.R.attr.windowSplashScreenBackground};
+        for (int i = 0; i < attrs.length; i++) {
+            TypedArray value = activity.obtainStyledAttributes(new int[]{attrs[i]});
+            if (i == 2) {
+                assertEquals(Color.BLACK, value.getColor(0, Color.RED));
+            } else {
+                assertFalse(value.getBoolean(0, false));
+            }
+            value.recycle();
+        }
+    }
+
+    @Test
+    public void theFrontendIsCoveredFromTheStart() {
+        ShortcutTrampoline trampoline = launch(OTHER);
+        assertCoversTheFrontend(trampoline);
+        assertCoversTheFrontend(game);
+        TypedArray background = trampoline.obtainStyledAttributes(new int[]{android.R.attr.windowBackground});
+        assertEquals(Color.BLACK, background.getColor(0, Color.RED));
+        background.recycle();
+    }
+
+    @Test
+    public void theLogoWaitsAndLeavesForADialog() {
+        ShortcutTrampoline trampoline = launch(OTHER);
+        View logo = trampoline.findViewById(R.id.launchCurtainLogo);
+        assertEquals(View.VISIBLE, logo.getVisibility());
+        assertEquals(0f, logo.getAlpha(), 0f);
+        trampoline.onWindowFocusChanged(false);
+        assertEquals(View.INVISIBLE, logo.getVisibility());
+        trampoline.onWindowFocusChanged(true);
+        assertEquals(View.VISIBLE, logo.getVisibility());
+        trampoline.finish();
+        trampoline.onWindowFocusChanged(false);
+        assertEquals("Kept until Game has drawn", View.VISIBLE, logo.getVisibility());
+    }
+
+    @Test
+    public void theLogoSettingOffLeavesBlackAlone() {
+        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext()).edit()
+                .putBoolean("checkbox_launch_animation", false).commit();
+        ShortcutTrampoline trampoline = launch(OTHER);
+        trampoline.onWindowFocusChanged(true);
+        assertEquals(View.GONE, trampoline.findViewById(R.id.launchCurtainLogo).getVisibility());
+        assertEquals(View.GONE, trampoline.findViewById(R.id.launchCurtainRing).getVisibility());
     }
 }

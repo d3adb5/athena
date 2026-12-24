@@ -29,6 +29,7 @@ import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.stream.StreamRegistry;
+import com.limelight.ui.LaunchScreen;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.RunningGameReminder;
@@ -60,6 +61,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
     private int wakeHostTries = 10;
     private ComputerDetails computer;
     private SpinnerDialog blockingLoadSpinner;
+    private LaunchScreen launchScreen;
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
 
@@ -643,14 +645,26 @@ public class ShortcutTrampoline extends AppCompatActivity {
         if (returnToLiveStream()) {
             return;
         }
+        if (app != null) {
+            launchScreen = new LaunchScreen(this);
+        }
         DecoderChoice.warmUp();
 
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
                 Service.BIND_AUTO_CREATE);
 
-        // No "Establishing connection" box and no window (LaunchTheme): the frontend stays until the stream's black
-        // launch screen takes over. Errors still come as dialogs.
+        // No "Establishing connection" box: black (LaunchTheme) until the stream's own launch screen takes over.
+        // Errors still come as dialogs.
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Finishing: Game is coming, keep what shows until it has drawn
+        if (launchScreen != null && !isFinishing()) {
+            launchScreen.onFocus(hasFocus);
+        }
     }
 
     @Override
