@@ -67,6 +67,11 @@ Its own:
   its next background or screen off, and `stream.disconnect`, which ends the stream as the menu's Disconnect does,
   while one runs). Changes Retroid Tools
   didn't make are announced with `local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED`.
+- Settings in two panes for a controller: the categories at the left (L1/R1 from anywhere, B from the page), one
+  category's settings beside them, each with its value; the focused row shows its whole explanation, after a touch all
+  rows do. Y searches; Help is the last entry. A profile's editor keeps the one list with folding categories.
+- Host and game lists name their buttons in a line at the bottom (its hints can be tapped): X or a long press slides in
+  the tile's actions, Start opens the settings, Y adds a host. Each host says what it plays, or whether it is ready.
 - Settings > Host ports (below).
 - The stream stays connected behind other apps (Settings, next to Picture-in-Picture: "Keep the stream in the
   background", on by default). Going Home, opening another app or a full-screen video parks the video decoder, mutes
@@ -121,7 +126,7 @@ Its own:
   stream's view tree at the top edge, 2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
-- Local fallback for Steam library shortcuts (Settings > Host settings > Play locally when away from home, Home
+- Local fallback for Steam library shortcuts (Settings > Host > Play locally when away from home, Home
   Wi-Fi name, Games installed locally): on the home Wi-Fi shortcuts behave as before. Elsewhere (another Wi-Fi, no
   network, Wi-Fi off; Wi-Fi still connecting gets 20 s), a host that doesn't answer brings a notice naming the
   reason that counts down 5 s to the game in DroidDeck or GameNative (Play, Stream, Cancel), or says the game isn't

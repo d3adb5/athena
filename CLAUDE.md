@@ -48,6 +48,9 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
 - `hestia/` (Ares API; `hestia/AresHost.java` gates what only an Ares host gets).
 - `menu/` (the menu over the stream: `MenuNavigator` = pages, focus, question, tested; `StreamMenu` draws it;
   `MenuLook` = every colour, size and time); `GameMenu.java` fills it.
+- `lists/` (the host and game lists: `ListScreen` = hint line, X's sheet of the tile's context menu, Start, the slide;
+  the tiles draw their own focus) and `preferences/SettingsPanes.java` (the settings in two panes: `SettingsRows` = one
+  category's rows, `SettingValue` = what a row shows; a profile's editor keeps the one list); `ui/HintLine.java`.
 - `mic/` (actions for Retroid Tools), `fallback/` (local play), `preferences/` (settings, host ports).
 - `utils/`: Cocoon integration, running-game reminder, Steam library shortcuts.
 - `binding/video/` decoder (`DecoderChoice.java` keeps the chosen codecs).
