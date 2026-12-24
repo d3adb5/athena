@@ -8,6 +8,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.Manifest;
 import android.app.Application;
 import android.os.Looper;
+import android.view.KeyEvent;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -68,9 +69,9 @@ public class MicPreviewTest {
         settle();
         assertTrue("back in front, the row still shown", preview.listening());
 
-        fragment.getListView().scrollToPosition(0);
+        controller.get().dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_R1));
         settle();
-        assertFalse("scrolled away", preview.listening());
+        assertFalse("another category", preview.listening());
         controller.pause().stop().destroy();
     }
 

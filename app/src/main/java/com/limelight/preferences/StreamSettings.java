@@ -27,6 +27,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult;
@@ -40,6 +41,7 @@ import android.util.Log;
 import android.util.Range;
 import android.view.Display;
 import android.view.DisplayCutout;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -74,6 +76,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
     private int previousDisplayPixelCount;
 
     private SettingsFragment prefsFragment;
+    SettingsPanes panes;
 
     // HACK for Android 9
     static DisplayCutout displayCutoutP;
@@ -94,8 +97,12 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
 
     @Override
     public void onSearchResultClicked(SearchPreferenceResult result) {
-        result.closeSearchPage(this);
-        result.highlight(prefsFragment);
+        panes.openResult(result);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        return panes != null && panes.onKey(event) || super.dispatchKeyEvent(event);
     }
 
     @Override
@@ -108,6 +115,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         UiHelper.setLocale(this);
 
         setContentView(R.layout.activity_stream_settings);
+        panes = new SettingsPanes(this);
 
         UiHelper.notifyNewRootView(this);
     }
@@ -133,6 +141,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        panes.fit();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Display.Mode mode = getActiveDisplay(StreamSettings.this, previousPrefs).getMode();
@@ -351,6 +360,23 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             SearchConfiguration config = searchPreference.getSearchConfiguration();
             config.setActivity((AppCompatActivity) requireActivity());
             config.index(R.xml.preferences);
+        }
+
+        // One category at a time beside the list of them; a profile's editor keeps the one list
+        @NonNull
+        @Override
+        protected RecyclerView.Adapter<?> onCreateAdapter(@NonNull PreferenceScreen screen) {
+            SettingsPanes panes = SettingsPanes.of(getActivity());
+            return panes != null ? panes.rows(this, screen) : super.onCreateAdapter(screen);
+        }
+
+        @Override
+        public void scrollToPreference(@NonNull String key) {
+            SettingsPanes panes = SettingsPanes.of(getActivity());
+            if (panes != null) {
+                panes.open(key);
+            }
+            super.scrollToPreference(key);
         }
 
         // A luminance override: its summary names what Android reports when it is left empty.

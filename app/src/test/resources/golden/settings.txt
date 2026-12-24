@@ -1,6 +1,6 @@
 PreferenceScreen null title=null summary=null
   SearchPreference searchPreference title=null summary=null
-  CollapsiblePreferenceCategory category_video_settings title=Video Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_video_settings title=Video summary=null disabled unselectable
     ListPreference list_resolution title=Video resolution summary=Increase to improve image clarity. Decrease for better performance on lower end devices and slower networks. value=1280x720 entries=[360p, 480p, 720p, 1080p, 1440p, 4K, Native (470x320)] values=[640x360, 854x480, 1280x720, 1920x1080, 2560x1440, 3840x2160, 470x320]
     ListPreference list_fps title=Video frame rate summary=Increase for a smoother video stream. Decrease for better performance on lower end devices. value=60 entries=[30 FPS, 60 FPS] values=[30, 60]
     SeekBarPreference seekbar_bitrate_kbps title=Video bitrate summary=Increase for better image quality. Decrease to improve performance on slower connections.
@@ -33,7 +33,7 @@ Can exceed the maximum range of the seekbar.
 Required by some systems (such as ColorOS) to set refresh rate/resolution properly.
 Do not enable on ChromeCast 4K as it might lead to bugs.
     CheckBoxPreference checkbox_enable_fullexdisplay title=Fully External Display Mode (Beta) summary=Allows full immersive secondary screen mode with automatically matched refresh rate and resolution. Manual settings won't apply in this mode.
-  CollapsiblePreferenceCategory null title=Audio Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory null title=Audio summary=null disabled unselectable
     ListPreference list_audio_config title=Surround sound configuration summary=Enable 5.1 or 7.1 surround sound for home-theater systems value=2 entries=[Stereo, 5.1 Surround Sound, 7.1 Surround Sound] values=[2, 51, 71]
     CheckBoxPreference checkbox_enable_audiofx title=Enable system equalizer support summary=Allows audio effects to function while streaming, but may increase audio latency
     CheckBoxPreference checkbox_enable_microphone title=Enable microphone streaming summary=Streams your microphone audio to the host PC when the host supports microphone passthrough.
@@ -50,7 +50,7 @@ No microphone input detected yet. unselectable
     SeekBarPreference seekbar_mic_df_max_erb_db title=DeepFilterNet3 clean-speech threshold summary=Frames with a local SNR above this are passed through untouched. 35 dB (highest) always processes hidden disabled
     SeekBarPreference seekbar_mic_df_max_df_db title=DeepFilterNet3 deep filter threshold summary=Above this local SNR, only the coarse (ERB) stage runs, saving CPU. 35 dB (highest) always runs the deep filter hidden disabled
     CheckBoxPreference checkbox_mic_auto_gain title=Microphone automatic gain summary=Platform effect with Platform echo cancellation, WebRTC otherwise disabled
-  CollapsiblePreferenceCategory category_gamepad_settings title=Gamepad Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_gamepad_settings title=Gamepad summary=null disabled unselectable
     SeekBarPreference seekbar_deadzone title=Adjust analog stick deadzone summary=Positive values set a normal dead zone, negative values apply dead zone compensation. Ensure your controller can adjust dead zones when using dead zone compensation, or centering may be difficult.
     CollapseActionPreference category_gamepad_settings_collapse title=Show fewer options summary=null hidden
     CheckBoxPreference checkbox_multi_controller title=Automatic gamepad presence detection summary=Unchecking this option forces a gamepad to always be present
@@ -66,7 +66,7 @@ No microphone input detected yet. unselectable
 Disable this option might help if you experience stutter with touch screen/touch pad/stylus/mouse input occasionally.
     CheckBoxPreference checkbox_enable_device_rumble title=Force vibration on device summary=If you are not satisfied with the vibration of the connected gamepad, you can enable this option.
 Invalid for forced use of Athena's built-in USB driver
-  CollapsiblePreferenceCategory category_input_settings title=Input Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_input_settings title=Input summary=null disabled unselectable
     ListPreference mouse_mode_list title=Touchscreen Mode summary=Select between MultiTouch/SingleTouch/Trackpad/Disabled mode.
 Pen/Stylus are still usable when Disabled is selected.
 Forced to Track Pad(Natural) mode when useing external display. value=0 entries=[Multi touch, Absolute touch, Track pad(Natural/Double tap to drag), Track pad(Gaming/Long press to drag), Disabled, Absolute touch (left/right click swapped)] values=[0, 1, 2, 3, 4, 5]
@@ -89,7 +89,7 @@ Turn off if you want to use a different keyboard layout.
     CheckBoxPreference checkbox_ignore_synth_events title=Ignore synthetic events summary=Ignore synthetic events sent by the Android system. This may resolve issues where mouse clicks trigger other unexpected keys on certain devices.
 Enabling this option will cause the system's soft keyboard to stop working.
     CheckBoxPreference checkbox_enable_commit_text title=Enable commit-text input (swipe/voice) summary=Forward multi-character text from soft keyboards (gesture typing, predictions, voice dictation). May break games that rely on key-by-key input.
-  CollapsiblePreferenceCategory null title=Host Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory null title=Host summary=null disabled unselectable
     CheckBoxPreference checkbox_enable_sops title=Optimize game settings summary=Allow GFE to modify game settings for optimal streaming
     CheckBoxPreference checkbox_host_audio title=Play audio on PC summary=Play audio from the computer and this device
     Preference steam_library_folder title=Steam library shortcuts folder summary=Ares hosts with the Steam library on send every Steam game; Athena keeps one .art file per game here (e.g. ROMs/moonlight for Cocoon), refreshed when it loads the host's app list. Not set.
@@ -97,11 +97,11 @@ Enabling this option will cause the system's soft keyboard to stop working.
     ListPreference list_local_fallback title=Play locally when away from home summary=Not set up: install DroidDeck or GameNative to play shortcuts' Steam games on this device when away from home. disabled value=off entries=[Off] values=[off]
     EditTextPreference local_fallback_home_wifi title=Home Wi-Fi name summary=Not set: Athena can't tell home from away, so nothing plays locally. hidden
     MultiSelectListPreference local_fallback_games title=Games installed locally summary=No Steam library games yet: open the host's app list once. hidden disabled values=[] entries=[]
-  CollapsiblePreferenceCategory null title=General Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory null title=General summary=null disabled unselectable
     CheckBoxPreference checkbox_smart_clipboard_sync title=Smart Clipboard Sync (Experimental) summary=Automatically upload clipboard content to server when the stream starts/resumes, download clipboard from server when losing focus(requires Apollo)
     CheckBoxPreference checkbox_smart_clipboard_sync_toast title=Clipboard Sync Toast summary=Show toast for clipboard sync result
     CheckBoxPreference checkbox_hide_clipboard_content title=Hide clipboard content summary=Mark remote clipboard as sensitive information
-  CollapsiblePreferenceCategory category_ui_settings title=UI Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_ui_settings title=Interface summary=null disabled unselectable
     CheckBoxPreference checkbox_resume_without_confirm title=Quick Resume summary=Do not show resume menu when clicking resume button, resume the app immediately.
     CheckBoxPreference checkbox_enable_quit_dialog title=Back Menu summary=When enabled, clicking the physical back button on the streaming interface will show related options!
 Soft keyboard, performance information, touch mode switching, send special keys
@@ -122,10 +122,10 @@ Soft keyboard, performance information, touch mode switching, send special keys
     ListPreference list_background_pause title=Pause the stream in the background after summary=30 s value=30 entries=[Off, 10 s, 30 s, 1 min, 5 min] values=[0, 10, 30, 60, 300]
     CheckBoxPreference checkbox_reconnect_when_lost title=Reconnect after a lost connection summary=When the connection drops, continue the same game as soon as the host answers again. Behind another app, the stream waits until you come back. Off: a lost connection ends the stream
     ListPreference list_reconnect_limit title=Stop trying to reconnect after summary=10 s value=10 entries=[10 s, 15 s, 30 s] values=[10, 15, 30]
-  CollapsiblePreferenceCategory category_special_key_layout title=Special Key Layout summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_special_key_layout title=Special keys summary=null disabled unselectable
     CheckBoxPreference checkbox_enable_clear_default_special_button title=Disable default Special Keys summary=If you feel the built-in commands in the Back Menu are useless, you can disable them and use your imported ones.
     CollapseActionPreference category_special_key_layout_collapse title=Show fewer options summary=null hidden
-  CollapsiblePreferenceCategory category_virtual_trackpad_settings title=Virtual Trackpad Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_virtual_trackpad_settings title=Virtual trackpad summary=null disabled unselectable
     CheckBoxPreference checkbox_enable_touch_sensitivity title=Touch Screen Sensitivity summary=When enabled, you can manually adjust the touch sensitivity.
     CollapseActionPreference category_virtual_trackpad_settings_collapse title=Show fewer options summary=null hidden
     CheckBoxPreference checkbox_enable_global_touch_sensitivity title=Touch Screen Sensitivity Global Effect summary=By default not selected, only effective on the right half of the screen (suitable for playing Genshin Impact), selected to be effective within the full screen range. disabled
@@ -150,13 +150,13 @@ Does anyone use both together?
     EditTextPreference port_audio title=Audio (UDP) summary=Automatic (default 48000)
     EditTextPreference port_mic title=Microphone (UDP) summary=Automatic (default 47996)
     EditTextPreference ports_wol title=Wake-on-LAN (UDP) summary=9, 47009
-  CollapsiblePreferenceCategory category_advanced_settings title=Advanced Settings summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_advanced_settings title=Advanced summary=null disabled unselectable
     CheckBoxPreference checkbox_unlock_fps title=Unlock all possible frame rates summary=Streaming at 90 or 120 FPS may reduce latency on high-end devices but can cause lag or instability on devices that can't support it
     CollapseActionPreference category_advanced_settings_collapse title=Show fewer options summary=null hidden
     CheckBoxPreference checkbox_reduce_refresh_rate title=Allow refresh rate reduction summary=Lower display refresh rates can save power at the expense of some additional video latency
     CheckBoxPreference checkbox_full_range title=Force full range video (Experimental) summary=This will cause loss of detail in light and dark areas if your device doesn't properly display full range video content.
     ListPreference video_format title=Change codec settings summary=Newer codecs can lower video bandwidth requirements if your device supports them. Codec selections may be ignored if not supported by the host software or GPU. value=auto entries=[Automatic (Recommended), Prefer AV1 (Experimental), Prefer HEVC, Prefer H.264] values=[auto, forceav1, forceh265, neverh265]
-  CollapsiblePreferenceCategory category_settings_misc title=MISC summary=null disabled unselectable
+  CollapsiblePreferenceCategory category_settings_misc title=Misc summary=null disabled unselectable
     LanguagePreference list_languages title=Language summary=Language to use for Athena value=default entries=[Default, English, Italiano, 日本語, Русский, Nederlands, 中文(简体), 中文(繁體), 한국어, Español, Français, Deutsch, Română, Українська, Norsk bokmål, Tiếng Việt, Magyar, Ελληνικά, Português do Brasil, Čeština, עִבְרִית, Svenska, Indonesia] values=[default, en, it, ja, ru, nl, zh-CN, zh-TW, ko, es, fr, de, ro, uk, nb-NO, vi, hu, el, pt-BR, cs, iw, sv, in]
     CollapseActionPreference category_settings_misc_collapse title=Show fewer options summary=null hidden
     Preference import_special_button_file title=Import Custom Keys summary=Available in Back Menu and special keys.

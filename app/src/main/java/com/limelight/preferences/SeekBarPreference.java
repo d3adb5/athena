@@ -191,6 +191,12 @@ public class SeekBarPreference extends Preference
         return currentValue + minValue;
     }
 
+    /** What is saved, with its unit, for the settings' row. */
+    String valueText() {
+        return SettingValue.number(shouldPersist() ? getPersistedInt(defaultValue) : currentValue, divisor, suffix,
+                PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING.equals(getKey()));
+    }
+
     public void showDialog() {
         AlertDialog dialog = getDialog();
         if (shouldPersist()) {
