@@ -18,10 +18,13 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
 public class LaunchScreenTest {
+    private final List<String> did = new ArrayList<>();
     private Activity activity;
     private View curtain;
     private LaunchScreen screen;
@@ -79,5 +82,24 @@ public class LaunchScreenTest {
         pass(LaunchCurtain.MAX_MS + 1000);
         assertEquals(View.VISIBLE, next.getVisibility());
         assertEquals(1f, next.getAlpha(), 0f);
+    }
+
+    @Test
+    public void whatLiesUnderItWaitsForTheLift() {
+        screen.onceLifted(() -> did.add("info"));
+        pass(7000);
+        assertEquals("[]", did.toString());
+        screen.lift();
+        pass(500);
+        assertEquals("[info]", did.toString());
+        screen.onceLifted(() -> did.add("later"));
+        assertEquals("[info, later]", did.toString());
+    }
+
+    @Test
+    public void withoutTheScreenItShowsAtOnce() {
+        curtain.setVisibility(View.GONE);
+        screen.onceLifted(() -> did.add("info"));
+        assertEquals("[info]", did.toString());
     }
 }

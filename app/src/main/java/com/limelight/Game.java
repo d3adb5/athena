@@ -1989,6 +1989,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
+    /** Runs {@code show} once nothing of the launch screen covers the stream; not at all if the stream ends before. */
+    public void onceLaunchScreenLifted(Runnable show) {
+        launchScreen.onceLifted(show);
+    }
+
     // The session information as a notice card; false with the style off (StreamHost draws its own box)
     public boolean sessionNotice(String text) {
         NoticeStyle style = noticeStyle;

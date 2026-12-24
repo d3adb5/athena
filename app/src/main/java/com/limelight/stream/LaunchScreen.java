@@ -4,6 +4,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The launch screen's lift for one Game and its one stream. It keeps its own view: a recreated activity takes the
  * window over, so looking the view up later finds the next instance's launch screen. Main thread, but lift().
@@ -14,6 +17,7 @@ public final class LaunchScreen {
     private final View curtain;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable lift = this::liftNow;
+    private final List<Runnable> onceLifted = new ArrayList<>();
     private boolean lifting;
     private boolean over;
 
@@ -35,6 +39,16 @@ public final class LaunchScreen {
     public void streamOver() {
         over = true;
         main.removeCallbacks(lift);
+        onceLifted.clear();
+    }
+
+    /** Runs {@code show} now, or as the screen lifts; not at all if the stream is over before. */
+    public void onceLifted(Runnable show) {
+        if (curtain.getVisibility() != View.VISIBLE || lifting) {
+            show.run();
+        } else if (!over) {
+            onceLifted.add(show);
+        }
     }
 
     private void liftNow() {
@@ -44,5 +58,9 @@ public final class LaunchScreen {
         lifting = true;
         main.removeCallbacks(lift);
         curtain.animate().alpha(0f).setDuration(FADE_MS).withEndAction(() -> curtain.setVisibility(View.GONE));
+        for (Runnable show : onceLifted) {
+            show.run();
+        }
+        onceLifted.clear();
     }
 }

@@ -224,7 +224,11 @@ public final class StreamHost {
             Toast.makeText(game, text, Toast.LENGTH_LONG).show();
             return;
         }
-        final FrameLayout root = (FrameLayout) rootView;
+        // Unlike the notice, the box would lie under the launch screen
+        game.onceLaunchScreenLifted(() -> showStreamInfoBox((FrameLayout) rootView, text));
+    }
+
+    private void showStreamInfoBox(FrameLayout root, String text) {
         final float density = game.getResources().getDisplayMetrics().density;
         final TextView view = new TextView(game);
         view.setText(text);
