@@ -117,6 +117,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private VideoStats activeWindowVideoStats;
     private VideoStats lastWindowVideoStats;
     private VideoStats globalVideoStats;
+    // For the stream's menu, renewed with the windows
+    private volatile StreamStats streamStats;
+    private long windowBytes;
 
     private long lastTimestampUs;
     private int lastFrameNumber;
@@ -1685,11 +1688,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     minDecodeTimeFullLog = fullLog;
                 }
             }
+            streamStats = StreamStats.of(lastWindowVideoStats, activeWindowVideoStats, windowBytes,
+                    SystemClock.uptimeMillis());
+            windowBytes = 0;
             globalVideoStats.add(activeWindowVideoStats);
             lastWindowVideoStats.copy(activeWindowVideoStats);
             activeWindowVideoStats.clear();
             activeWindowVideoStats.measurementStartTimestamp = SystemClock.uptimeMillis();
         }
+
+        windowBytes += decodeUnitLength;
 
         boolean csdSubmittedForThisFrame = false;
 
@@ -2032,6 +2040,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             return 0;
         }
         return (int)(globalVideoStats.totalTimeMs / globalVideoStats.totalFramesReceived);
+    }
+
+    /** The last second's numbers; null before the first. */
+    public StreamStats getStreamStats() {
+        return streamStats;
     }
 
     public int getAverageDecoderLatency() {
