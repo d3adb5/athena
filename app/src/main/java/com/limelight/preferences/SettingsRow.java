@@ -98,6 +98,8 @@ public final class SettingsRow extends LinearLayout {
     void show(Object preference, SettingValue setting, boolean enabled) {
         boolean same = preference == shown;
         boolean flipped = same && current != null && current.on != setting.on;
+        // The same setting going dim or lit fades there
+        float from = same && available != enabled ? enabled ? DISABLED : 1f : -1f;
         shown = preference;
         current = setting;
         available = enabled;
@@ -115,7 +117,13 @@ public final class SettingsRow extends LinearLayout {
         }
         for (int i = 0; i < getChildCount(); i++) {
             if (getChildAt(i) != toggle || !flipped) {
-                getChildAt(i).setAlpha(enabled ? 1f : DISABLED);
+                View child = getChildAt(i);
+                child.animate().cancel();
+                child.setAlpha(from >= 0 ? from : enabled ? 1f : DISABLED);
+                if (from >= 0) {
+                    child.animate().alpha(enabled ? 1f : DISABLED).setDuration(MenuLook.SWITCH_MS)
+                            .setInterpolator(MenuLook.EASE_OUT);
+                }
             }
         }
         refresh();

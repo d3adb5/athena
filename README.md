@@ -115,8 +115,8 @@ Its own:
   once. Coming back resumes it before the decoder restarts (the host sends an IDR). Other hosts: as before.
 - While the host is paused Wi-Fi may rest: Game lets go of its Wi-Fi locks (`stream/WifiLocks`) and pauses with a
   keepalive of 10 s, which slows the control pings (Ares then waits 30 s for a silent client instead of 10); coming
-  back takes the locks again before the resume. Preference `checkbox_rest_wifi_while_paused`, on by default, has no
-  row in the settings yet; off keeps the locks and the pings as they were.
+  back takes the locks again before the resume. Settings "Let Wi-Fi rest while paused" (on by default, dimmed
+  while nothing pauses); off keeps the locks and the pings as they were.
 - Retroid Tools' session record (retroid-client's docs/SESSIONS.md): its `SessionAnnouncer` announces the `stream`
   session (`sessions/StreamSession`: starting, active, paused in the background, suspended at screen off; host label,
   game title, fps, mic), closed when the stream ends; nothing happens without Retroid Tools.

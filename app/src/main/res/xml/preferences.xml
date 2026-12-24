@@ -769,6 +769,12 @@
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
             android:defaultValue="true"
+            android:key="checkbox_rest_wifi_while_paused"
+            android:summary="@string/summary_checkbox_rest_wifi_while_paused"
+            android:title="@string/title_checkbox_rest_wifi_while_paused"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="true"
             android:key="checkbox_reconnect_when_lost"
             android:summary="@string/summary_checkbox_reconnect_when_lost"
             android:title="@string/title_checkbox_reconnect_when_lost"

@@ -342,6 +342,8 @@
     <string name="background_session_ended">%1$s: the stream ended while in the background</string>
     <string name="title_checkbox_suspend_at_screen_off">Continue the stream after the screen was off</string>
     <string name="summary_checkbox_suspend_at_screen_off">Turning the screen off disconnects without quitting: the game keeps running on the host and the device can sleep. Coming back continues the same game once Wi-Fi is up. Off: the screen turning off ends the stream</string>
+    <string name="title_checkbox_rest_wifi_while_paused">Let Wi-Fi rest while paused</string>
+    <string name="summary_checkbox_rest_wifi_while_paused">While the stream is paused in the background, Wi-Fi may save power. Coming back can take a moment longer. Off: Wi-Fi stays at full speed the whole time</string>
     <string name="title_list_background_pause">Pause the stream in the background after</string>
     <string name="background_pause_off">Off</string>
     <string name="background_pause_10s">10 s</string>
