@@ -59,6 +59,7 @@ public class CocoonLaunchTest {
             shadowOf(app.getPackageManager()).addIntentFilterForActivity(activity, filter);
         }
         Intent request = CocoonLaunch.request(app, FOLDER, "Portal 2.art");
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION, request.getFlags());
         assertEquals("rip.moth.cocoonshell.imago", request.getPackage());
         assertEquals(Cocoon.LAUNCH_GAME, request.getAction());
         assertEquals(FOLDER.toString(), request.getStringExtra("folder"));

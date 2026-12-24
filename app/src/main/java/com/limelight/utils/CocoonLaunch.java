@@ -108,8 +108,9 @@ public final class CocoonLaunch {
         for (String cocoon : Cocoon.PACKAGES) {
             Intent launch = new Intent(Cocoon.LAUNCH_GAME).setPackage(cocoon);
             if (pm.resolveActivity(launch, 0) != null) {
+                // No animation: Cocoon's step is black like the launch screens around it, nothing slides between them
                 return launch.putExtra("folder", folder.toString()).putExtra("path", file)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             }
         }
         return null;
