@@ -1,0 +1,30 @@
+## style off (Toasts and the old overlay)
+Mouse emulation is: ON
+Mouse emulation is: OFF
+Slow connection to PC\nReduce your bitrate
+Poor connection to PC
+## session information
+TextView gravity=31 margins=20,32 corner=16.0 padding=16,8 colour=FFE6E1E5 size=15 "Ares ✓ Isolated session\n1920×1080 at 120 FPS · HEVC · NVENC\nNetwork latency 4 ms" [0-6 FFD0BCFF] [24-80 FFCAC4D0] [24-80 14sp]
+visible before 4 s: true
+visible after 4 s: false
+## mouse on
+TextView gravity=31 margins=20,32 corner=64.0 padding=16,8 colour=FFE6E1E5 size=15 "Controller works as a mouse"
+## mouse off
+TextView gravity=31 margins=20,32 corner=64.0 padding=16,8 colour=FFE6E1E5 size=15 "Controller works as a gamepad"
+## warning
+LinearLayout gravity=35 margins=10,10 corner=16.0 padding=16,8
+  ImageView
+  TextView colour=FFE6E1E5 size=15 "Slow connection to the host\nReduce your bitrate" [28-47 FFCAC4D0] [28-47 14sp]
+## warning after 3.5 s
+LinearLayout gravity=35 margins=10,10 corner=64.0 padding=8,8
+  ImageView
+  TextView gone
+stays small when reported again: true
+## in picture-in-picture
+LinearLayout gone
+## connection good again
+LinearLayout gone
+## poor, nothing to reduce
+LinearLayout gravity=35 margins=10,10 corner=16.0 padding=16,8
+  ImageView
+  TextView colour=FFE6E1E5 size=15 "Poor connection to the host"

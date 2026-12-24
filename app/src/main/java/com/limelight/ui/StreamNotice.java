@@ -4,6 +4,10 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -20,6 +24,8 @@ import local.retroid.client.protocol.NoticeStyle;
 public final class StreamNotice {
     public static final long SHORT_MS = 2000;
     public static final long LONG_MS = 3500;
+    /** A notice of several lines (the session information). */
+    public static final long CARD_MS = 4000;
     private static final int TOP_MARGIN_DP = 20;
 
     private final FrameLayout root;
@@ -45,9 +51,35 @@ public final class StreamNotice {
     }
 
     public void show(NoticeStyle style, CharSequence text, boolean longer) {
+        show(style, text, false, longer ? LONG_MS : SHORT_MS);
+    }
+
+    /** Several lines for {@link #CARD_MS}: corners instead of a pill, what follows the first line dimmer. */
+    public void showCard(NoticeStyle style, String text) {
+        show(style, card(style, text), true, CARD_MS);
+    }
+
+    private static final String ARES_MARK = "Ares \u2713";
+
+    static CharSequence card(NoticeStyle style, String text) {
+        SpannableString card = new SpannableString(text);
+        if (text.startsWith(ARES_MARK)) {
+            card.setSpan(new ForegroundColorSpan(style.accent), 0, ARES_MARK.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        int second = text.indexOf('\n') + 1;
+        if (second > 0) {
+            card.setSpan(new ForegroundColorSpan(style.textSecondary), second, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            card.setSpan(new AbsoluteSizeSpan(style.textSp - 1, true), second, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return card;
+    }
+
+    private void show(NoticeStyle style, CharSequence text, boolean card, long ms) {
         if (view == null) {
             view = new TextView(root.getContext());
-            view.setMaxLines(3);
             view.setGravity(Gravity.CENTER);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -60,7 +92,8 @@ public final class StreamNotice {
         GradientDrawable pill = new GradientDrawable();
         pill.setColor(style.backgroundArgb());
         // A pill's radius rounds its ends fully (one line); taller notices use corner_dp
-        pill.setCornerRadius(style.pill ? dp(64) : dp(style.cornerDp));
+        pill.setCornerRadius(style.pill && !card ? dp(64) : dp(style.cornerDp));
+        view.setMaxLines(card ? 6 : 3);
         view.setBackground(pill);
         view.setElevation(dp(style.elevationDp));
         view.setTranslationZ(dp(10000)); // over the launch curtain and the overlays
@@ -73,7 +106,7 @@ public final class StreamNotice {
         view.setVisibility(View.VISIBLE);
         view.animate().alpha(1f).setDuration(120).start();
         main.removeCallbacks(hide);
-        main.postDelayed(hide, longer ? LONG_MS : SHORT_MS);
+        main.postDelayed(hide, ms);
     }
 
     public void hide() {

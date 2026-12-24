@@ -61,6 +61,7 @@ import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.StreamIdentity;
 import com.limelight.utils.Tasks;
 import com.limelight.sessions.StreamSession;
+import com.limelight.ui.ConnectionWarning;
 import com.limelight.ui.StreamNotice;
 import local.retroid.client.SessionAnnouncer;
 import local.retroid.client.protocol.NoticeStyle;
@@ -241,6 +242,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Retroid Tools' notice style (its notice provider), asked at stream start and on resume; null: Toasts as before
     private volatile NoticeStyle noticeStyle;
     private StreamNotice streamNotice;
+    private ConnectionWarning connectionWarning;
     // StreamLifecycle.connected(), set beside its two changes: for upstream's code and StreamRegistry
     public boolean connected = false;
     private boolean autoEnterPip = false;
@@ -1116,6 +1118,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 performanceOverlayView.setVisibility(View.GONE);
                 notificationOverlayView.setVisibility(View.GONE);
+                if (connectionWarning != null) {
+                    connectionWarning.setHidden(true);
+                }
 
                 // Disable sensors while in PiP mode
                 controllerHandler.disableSensors();
@@ -1141,6 +1146,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 }
 
                 notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+                if (connectionWarning != null) {
+                    connectionWarning.setHidden(false);
+                }
 
                 // Enable sensors again after exiting PiP
                 controllerHandler.enableSensors();
@@ -1930,6 +1938,45 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             streamNotice.show(style, text, longer);
         } else {
             Toast.makeText(this, text, longer ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // The session information as a notice card; false with the style off (StreamHost draws its own box)
+    public boolean sessionNotice(String text) {
+        NoticeStyle style = noticeStyle;
+        if (style == null || lifecycle.behind() || isFinishing() || !(rootView instanceof FrameLayout)) {
+            return false;
+        }
+        if (streamNotice == null) {
+            streamNotice = new StreamNotice((FrameLayout) rootView);
+        }
+        streamNotice.showCard(style, text);
+        return true;
+    }
+
+    @Override
+    public void mouseEmulationChanged(boolean active) {
+        runOnUiThread(() -> notice(getString(noticeStyle != null
+                ? active ? R.string.notice_mouse_on : R.string.notice_mouse_off
+                : active ? R.string.mouse_emulation_on : R.string.mouse_emulation_off), false));
+    }
+
+    // With the style on, the warning is a card at the top right that shrinks to its icon
+    private void styledConnectionWarning(NoticeStyle style, int connectionStatus) {
+        notificationOverlayView.setVisibility(View.GONE);
+        requestedNotificationOverlayVisibility = View.GONE;
+        if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
+            if (connectionWarning == null) {
+                connectionWarning = new ConnectionWarning((FrameLayout) rootView);
+                connectionWarning.setHidden(isHidingOverlays);
+            }
+            boolean reducible = prefConfig.bitrate > 5000;
+            connectionWarning.show(style,
+                    getString(reducible ? R.string.notice_slow_connection : R.string.notice_poor_connection),
+                    reducible ? getString(R.string.notice_reduce_bitrate) : null);
+        }
+        else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY && connectionWarning != null) {
+            connectionWarning.clear();
         }
     }
 
@@ -4014,6 +4061,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             public void run() {
                 if (prefConfig.disableWarnings) {
                     return;
+                }
+
+                NoticeStyle style = noticeStyle;
+                if (style != null && rootView instanceof FrameLayout) {
+                    styledConnectionWarning(style, connectionStatus);
+                    return;
+                }
+                if (connectionWarning != null) {
+                    connectionWarning.clear();
                 }
 
                 if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {

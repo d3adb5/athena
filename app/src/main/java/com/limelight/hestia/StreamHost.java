@@ -217,6 +217,9 @@ public final class StreamHost {
      * no touches, so input goes on reaching the stream beneath it.
      */
     private void showStreamInfoOverlay(String text) {
+        if (game.sessionNotice(text)) {
+            return;
+        }
         if (!(rootView instanceof FrameLayout)) {
             Toast.makeText(game, text, Toast.LENGTH_LONG).show();
             return;

@@ -118,6 +118,14 @@
     <string name="delete_pc_msg">Are you sure you want to delete this PC?</string>
     <string name="slow_connection_msg">Slow connection to PC\nReduce your bitrate</string>
     <string name="poor_connection_msg">Poor connection to PC</string>
+    <!-- In-stream messages: the Toast's wording, then the notice style's -->
+    <string name="mouse_emulation_on">Mouse emulation is: ON</string>
+    <string name="mouse_emulation_off">Mouse emulation is: OFF</string>
+    <string name="notice_mouse_on">Controller works as a mouse</string>
+    <string name="notice_mouse_off">Controller works as a gamepad</string>
+    <string name="notice_slow_connection">Slow connection to the host</string>
+    <string name="notice_poor_connection">Poor connection to the host</string>
+    <string name="notice_reduce_bitrate">Reduce your bitrate</string>
     <string name="perf_overlay_streamdetails">Video stream: %1$s %2$.2f FPS</string>
     <string name="perf_overlay_decoder">Decoder: %1$s</string>
     <string name="perf_overlay_incomingfps">Incoming frame rate from network: %1$.2f FPS</string>

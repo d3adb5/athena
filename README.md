@@ -120,10 +120,11 @@ Its own:
 - Retroid Tools' session record (retroid-client's docs/SESSIONS.md): its `SessionAnnouncer` announces the `stream`
   session (`sessions/StreamSession`: starting, active, paused in the background, suspended at screen off; host label,
   game title, fps, mic), closed when the stream ends; nothing happens without Retroid Tools.
-- In-stream notices (connection warnings, microphone, clipboard, pan/zoom) as Retroid Tools' pills when its
+- In-stream notices (session information, controller as a mouse, connection warnings, microphone, clipboard,
+  pan/zoom; the slow-connection warning sits at the top right and shrinks to its icon) as Retroid Tools' pills when its
   style says `enabled = true` (retroid-client's `NoticeStyleClient`: the docs/NOTICE_STYLE.md text from Retroid
   Tools' provider `local.retroid.tools.notice`, asked at stream start and on resume, no polling): drawn in the
-  stream's view tree at the top edge, 2 or 3.5 s. No Retroid Tools, a failed call or off: Toasts as before.
+  stream's view tree at the top edge, 2 or 3.5 s (session information 4 s). No Retroid Tools, a failed call or off: Toasts as before.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host > Play locally when away from home, Home
