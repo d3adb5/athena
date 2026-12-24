@@ -2,7 +2,6 @@ package com.limelight.preferences;
 
 import static com.limelight.utils.ServerHelper.getActiveDisplay;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -56,7 +55,6 @@ import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
-import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
@@ -175,17 +173,12 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
         private static final int READ_REQUEST_SPECIAL_CODE = 1002;
-        private static final int RECORD_AUDIO_PERMISSION_REQUEST_CODE = 1003;
 
         private int nativeResolutionStartIndex = Integer.MAX_VALUE;
         private boolean nativeFramerateShown = false;
 
         private PreferenceConfiguration prevPrefConfig;
-        private CheckBoxPreference microphoneEnablePreference;
-        private ListPreference microphoneDevicePreference;
-        private MicrophonePreviewPreference microphonePreviewPreference;
-        MicPreview micPreview; // package-private for its test
-        private boolean pendingMicrophoneEnableAfterPermission;
+        final MicrophoneSetting microphone = new MicrophoneSetting(this); // package-private for its test
         private final SteamLibraryFolderSetting steamLibraryFolder = new SteamLibraryFolderSetting(this);
         private final LocalFallbackSetting localFallback = new LocalFallbackSetting(this);
 
@@ -461,7 +454,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                 category.removePreference(findPreference("checkbox_enable_pip"));
             }
 
-            initializeMicrophonePreferences(screen);
+            microphone.setUp(screen);
 
             // Fire TV apps are not allowed to use WebViews or browsers, so hide the Help category
             /*if (getActivity().getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
@@ -1000,149 +993,6 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             }
         }
 
-        private void initializeMicrophonePreferences(PreferenceScreen screen) {
-            microphoneEnablePreference = findPreference(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING);
-            microphoneDevicePreference = findPreference(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING);
-            microphonePreviewPreference = findPreference("microphone_preview");
-            micPreview = new MicPreview(this, microphonePreviewPreference);
-
-            if (microphoneEnablePreference != null) {
-                microphoneEnablePreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                    boolean enableMicrophone = (Boolean) newValue;
-
-                    if (enableMicrophone &&
-                            !MicrophoneCaptureManager.hasRecordAudioPermission(requireContext())) {
-                        pendingMicrophoneEnableAfterPermission = true;
-                        requestPermissions(
-                                new String[] { Manifest.permission.RECORD_AUDIO },
-                                RECORD_AUDIO_PERMISSION_REQUEST_CODE);
-                        return false;
-                    }
-
-                    pendingMicrophoneEnableAfterPermission = false;
-                    getPrefs().edit()
-                            .putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, enableMicrophone)
-                            .apply();
-                    microphoneEnablePreference.setChecked(enableMicrophone);
-
-                    if (isResumed()) {
-                        micPreview.refresh();
-                    }
-                    return false;
-                });
-            }
-
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                getPrefs().edit()
-                        .putString(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "0")
-                        .apply();
-                screen.removePreferenceRecursively(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING);
-                microphoneDevicePreference = null;
-            }
-            else {
-                populateMicrophoneDevicePreference();
-
-                if (microphoneDevicePreference != null) {
-                    microphoneDevicePreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                        String selectedDeviceId = (String) newValue;
-                        getPrefs().edit()
-                                .putString(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, selectedDeviceId)
-                                .apply();
-                        microphoneDevicePreference.setValue(selectedDeviceId);
-
-                        if (isResumed()) {
-                            micPreview.refresh();
-                        }
-                        return false;
-                    });
-                }
-            }
-
-            Preference usbBoostPreference = findPreference(PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING);
-            if (usbBoostPreference != null) {
-                usbBoostPreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                    if (isResumed()) {
-                        micPreview.refresh(); // the test hears what the stream will send
-                    }
-                    return true;
-                });
-            }
-
-            ListPreference noisePreference = findPreference(PreferenceConfiguration.MIC_NOISE_SUPPRESS_PREF_STRING);
-            if (noisePreference != null) {
-                showDeepFilterPreferences(noisePreference.getValue());
-                noisePreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                    showDeepFilterPreferences((String) newValue);
-                    return true;
-                });
-            }
-
-            if (microphonePreviewPreference != null) {
-                int statusResId = MicrophoneCaptureManager.hasRecordAudioPermission(requireContext()) ?
-                        R.string.microphone_preview_inactive :
-                        R.string.microphone_preview_permission_required;
-                microphonePreviewPreference.updatePreviewState(getString(statusResId), 0.0, false);
-            }
-        }
-
-        // The DeepFilterNet3 settings, shown only while it is the noise suppressor
-        private void showDeepFilterPreferences(String noiseSuppress) {
-            boolean shown = PreferenceConfiguration.MIC_NOISE_SUPPRESS_DEEPFILTER.equals(noiseSuppress);
-            for (String key : new String[] {
-                    PreferenceConfiguration.MIC_DF_ATTEN_LIMIT_PREF_STRING,
-                    PreferenceConfiguration.MIC_DF_POST_FILTER_PREF_STRING,
-                    PreferenceConfiguration.MIC_DF_MIN_DB_PREF_STRING,
-                    PreferenceConfiguration.MIC_DF_MAX_ERB_DB_PREF_STRING,
-                    PreferenceConfiguration.MIC_DF_MAX_DF_DB_PREF_STRING}) {
-                Preference preference = findPreference(key);
-                if (preference != null) {
-                    preference.setVisible(shown);
-                }
-            }
-        }
-
-        private void populateMicrophoneDevicePreference() {
-            if (microphoneDevicePreference == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                return;
-            }
-
-            java.util.List<MicrophoneCaptureManager.InputDeviceEntry> deviceEntries =
-                    MicrophoneCaptureManager.getAvailableInputDevices(requireContext());
-            CharSequence[] labels = new CharSequence[deviceEntries.size() + 1];
-            CharSequence[] values = new CharSequence[deviceEntries.size() + 1];
-
-            labels[0] = getString(R.string.microphone_device_default);
-            values[0] = "0";
-
-            String selectedValue = getPrefs().getString(
-                    PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, "0");
-            boolean hasSelectedDevice = "0".equals(selectedValue);
-
-            for (int i = 0; i < deviceEntries.size(); i++) {
-                MicrophoneCaptureManager.InputDeviceEntry deviceEntry = deviceEntries.get(i);
-                labels[i + 1] = deviceEntry.label;
-                values[i + 1] = Integer.toString(deviceEntry.id);
-                if (values[i + 1].equals(selectedValue)) {
-                    hasSelectedDevice = true;
-                }
-            }
-
-            if (!hasSelectedDevice) {
-                selectedValue = "0";
-                getPrefs().edit()
-                        .putString(PreferenceConfiguration.MICROPHONE_DEVICE_PREF_STRING, selectedValue)
-                        .apply();
-                if (microphonePreviewPreference != null) {
-                    microphonePreviewPreference.updatePreviewState(
-                            getString(R.string.microphone_preview_selected_missing), 0.0, false);
-                }
-            }
-
-            microphoneDevicePreference.setEntries(labels);
-            microphoneDevicePreference.setEntryValues(values);
-            microphoneDevicePreference.setValue(selectedValue);
-        }
-
         private void removeEntryFromListAndSetValue(String resolutionPrefString, String entryToRemove, String nextDefault) {
             removeValue(resolutionPrefString, entryToRemove, new Runnable() {
                 @Override
@@ -1180,21 +1030,19 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
         @Override
         public void onResume() {
             super.onResume();
-            micPreview.resume();
+            microphone.resume();
             localFallback.refreshHomeWifiSummary();
         }
 
         @Override
         public void onPause() {
-            micPreview.pause();
+            microphone.pause();
             super.onPause();
         }
 
         @Override
         public void onDestroy() {
-            if (micPreview != null) {
-                micPreview.destroy();
-            }
+            microphone.destroy();
             super.onDestroy();
         }
 
@@ -1231,36 +1079,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
                 return;
             }
 
-            if (requestCode != RECORD_AUDIO_PERMISSION_REQUEST_CODE) {
-                return;
-            }
-
-            boolean granted = grantResults.length > 0 &&
-                    grantResults[0] == PackageManager.PERMISSION_GRANTED;
-
-            if (granted) {
-                if (pendingMicrophoneEnableAfterPermission && microphoneEnablePreference != null) {
-                    getPrefs().edit()
-                            .putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, true)
-                            .apply();
-                    microphoneEnablePreference.setChecked(true);
-                }
-                pendingMicrophoneEnableAfterPermission = false;
-                if (isResumed()) {
-                    micPreview.refresh();
-                }
-                return;
-            }
-
-            pendingMicrophoneEnableAfterPermission = false;
-            if (microphoneEnablePreference != null) {
-                microphoneEnablePreference.setChecked(false);
-            }
-            getPrefs().edit()
-                    .putBoolean(PreferenceConfiguration.ENABLE_MICROPHONE_PREF_STRING, false)
-                    .apply();
-            Toast.makeText(requireContext(), R.string.microphone_permission_denied, Toast.LENGTH_SHORT).show();
-            micPreview.showPermissionRequired();
+            microphone.onRequestPermissionsResult(requestCode, grantResults);
         }
 
         //获取所有设置项配置文件

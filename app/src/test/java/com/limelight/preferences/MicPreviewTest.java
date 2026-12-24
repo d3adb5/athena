@@ -55,7 +55,7 @@ public class MicPreviewTest {
         ActivityController<StreamSettings> controller = Robolectric.buildActivity(StreamSettings.class).setup();
         settle();
         StreamSettings.SettingsFragment fragment = fragment(controller.get());
-        MicPreview preview = fragment.micPreview;
+        MicPreview preview = fragment.microphone.preview;
         assertFalse("the top of the settings: no microphone", preview.listening());
 
         fragment.scrollToPreference("microphone_preview");
@@ -86,13 +86,13 @@ public class MicPreviewTest {
                 Robolectric.buildActivity(EditProfileActivity.class).setup();
         settle();
         StreamSettings.SettingsFragment fragment = fragment(controller.get());
-        assertFalse("the top of the profile: no microphone", fragment.micPreview.listening());
+        assertFalse("the top of the profile: no microphone", fragment.microphone.preview.listening());
 
         fragment.scrollToPreference("microphone_preview");
         settle();
-        assertTrue("its row on screen", fragment.micPreview.listening());
+        assertTrue("its row on screen", fragment.microphone.preview.listening());
         controller.pause().stop().destroy();
-        assertFalse(fragment.micPreview.listening());
+        assertFalse(fragment.microphone.preview.listening());
     }
 
     @Test
@@ -106,7 +106,7 @@ public class MicPreviewTest {
 
         fragment.scrollToPreference("microphone_preview");
         settle();
-        assertFalse(fragment.micPreview.listening());
+        assertFalse(fragment.microphone.preview.listening());
         String summary = String.valueOf(fragment.findPreference("microphone_preview").getSummary());
         assertEquals(app.getString(R.string.microphone_preview_permission_required), summary.split("\n")[0]);
         controller.pause().stop().destroy();
