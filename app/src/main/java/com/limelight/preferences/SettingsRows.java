@@ -15,8 +15,11 @@ import com.limelight.R;
 /** One category's settings as the rows of its page. The category is the adapter's root, so its heading isn't a row. */
 @SuppressLint("RestrictedApi") // Public, but the library's own
 final class SettingsRows extends PreferenceGroupAdapter {
-    SettingsRows(PreferenceGroup category) {
+    private final Explanations explanations;
+
+    SettingsRows(PreferenceGroup category, Explanations explanations) {
         super(prepared(category));
+        this.explanations = explanations;
     }
 
     // Before the superclass sorts the rows into view types by their layouts
@@ -41,7 +44,8 @@ final class SettingsRows extends PreferenceGroupAdapter {
         }
         // A dimmed row takes the focus too, or its explanation could not be read; A does nothing on it
         enable(holder.itemView);
-        ((SettingsRow) holder.itemView).show(preference, SettingValue.of(preference), preference.isEnabled());
+        ((SettingsRow) holder.itemView).show(preference, explanations, SettingValue.of(preference),
+                preference.isEnabled());
     }
 
     private static void enable(View row) {

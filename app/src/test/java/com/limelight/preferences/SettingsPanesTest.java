@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -118,6 +119,45 @@ public class SettingsPanesTest {
         assertFalse(list.getChildAt(0).isFocused());
         assertTrue(summary(list.getChildAt(0)).getMaxLines() > 1);
         assertTrue(summary(list.getChildAt(1)).getMaxLines() > 1);
+    }
+
+    @Test
+    public void aTouchAfterThePadMovesNoRow() {
+        press(KeyEvent.KEYCODE_DPAD_DOWN);
+        String before = layout();
+        finger();
+        assertFalse(focused() instanceof SettingsRow);
+        assertEquals(before, layout());
+
+        press(KeyEvent.KEYCODE_BUTTON_R1);
+        press(KeyEvent.KEYCODE_BUTTON_B);
+        before = layout();
+        finger();
+        assertEquals("from the categories too", before, layout());
+    }
+
+    // The open window goes into touch mode, as at a finger's down; the next press() leaves it
+    private void finger() {
+        touchMode(true);
+        assertTrue(activity.getWindow().getDecorView().isInTouchMode());
+        settle();
+    }
+
+    private void touchMode(boolean on) {
+        ReflectionHelpers.callInstanceMethod(activity.getWindow().getDecorView().getParent(), "ensureTouchMode",
+                ReflectionHelpers.ClassParameter.from(boolean.class, on));
+    }
+
+    // Each row's place and how far its explanation is open
+    private String layout() {
+        RecyclerView list = fragment(activity).getListView();
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            rows.append(row.getTop()).append('-').append(row.getBottom()).append(' ')
+                    .append(summary(row).getMaxLines()).append('\n');
+        }
+        return rows.toString();
     }
 
     @Test
@@ -220,6 +260,10 @@ public class SettingsPanesTest {
 
     // As a window does it: the activity first, then the D-pad's search for the next view
     private void press(int code) {
+        if (activity.getWindow().getDecorView().isInTouchMode()) {
+            touchMode(false);
+            settle();
+        }
         if (!activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code))
                 && (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
             int direction = code == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN;

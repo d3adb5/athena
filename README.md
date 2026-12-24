@@ -68,8 +68,9 @@ Its own:
   while one runs). Changes Retroid Tools
   didn't make are announced with `local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED`.
 - Settings in two panes for a controller: the categories at the left (L1/R1 from anywhere, B from the page), one
-  category's settings beside them, each with its value; the focused row shows its whole explanation, after a touch all
-  rows do. Y searches; Help is the last entry. A profile's editor keeps the one list with folding categories.
+  category's settings beside them, each with its value; the focused row shows its whole explanation, and a touch moves no
+  row (a page only touched has them all open). Y searches; Help is the last entry. A profile's editor keeps the one
+  list with folding categories.
 - Host and game lists name their buttons in a line at the bottom (its hints can be tapped): X or a long press slides in
   the tile's actions, Start opens the settings, Y adds a host. Each host says what it plays, or whether it is ready.
 - Settings > Host ports (below).

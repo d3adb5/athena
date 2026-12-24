@@ -76,6 +76,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     private List<PreferenceCategory> categories = new ArrayList<>();
     private int category;
     private SettingsRows rows;
+    private final Explanations explanations = new Explanations();
     private RecyclerView list;
     // The row that gets the focus once it is laid out: by key, or the page's first
     private boolean placing;
@@ -221,7 +222,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     }
 
     private SettingsRows makeRows() {
-        rows = new SettingsRows(categories.get(category));
+        rows = new SettingsRows(categories.get(category), explanations);
         rows.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
             @Override
             public void onChanged() {
@@ -289,6 +290,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
             return;
         }
         category = index;
+        explanations.page(root.isInTouchMode());
         list.setAdapter(makeRows());
         showCategory();
         placeAt(null);
@@ -492,12 +494,16 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     }
 
     private void focusMoved(View now) {
+        String key = null;
         if (now instanceof SettingsRow && onPage()) {
             int position = list.getChildAdapterPosition(now);
             if (position != RecyclerView.NO_POSITION && rows.getItem(position) != null) {
-                lastRow = rows.getItem(position).getKey();
+                key = lastRow = rows.getItem(position).getKey();
             }
             now.post(() -> revealRow(now)); // it is taller with its whole explanation
+        }
+        if (now != null) {
+            explanations.focused(key, root.isInTouchMode());
         }
         back.setEnabled(onPage());
         showHints();

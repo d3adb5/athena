@@ -13,13 +13,15 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.preference.Preference;
+
 import com.limelight.R;
 import com.limelight.menu.MenuLook;
 import com.limelight.menu.MenuSwitch;
 
 /**
  * A setting's row in the two panes: title, explanation, value. The explanation takes one line and opens in full while
- * the row has the focus; after a touch, when no row has it, every explanation is open as in the old list.
+ * the row has the focus; after a touch, Explanations says which stay open.
  */
 public final class SettingsRow extends LinearLayout {
     private static final float DISABLED = .45f;
@@ -29,7 +31,8 @@ public final class SettingsRow extends LinearLayout {
     private final TextView field;
     private final TextView value;
     private final MenuSwitch toggle;
-    private Object shown;
+    private Preference shown;
+    private Explanations explanations;
     private SettingValue current;
     private boolean available = true;
 
@@ -95,7 +98,8 @@ public final class SettingsRow extends LinearLayout {
     }
 
     /** {@code preference}: whose row this is now, so that only a change of the same setting stands out. */
-    void show(Object preference, SettingValue setting, boolean enabled) {
+    void show(Preference preference, Explanations open, SettingValue setting, boolean enabled) {
+        explanations = open;
         boolean same = preference == shown;
         boolean flipped = same && current != null && current.on != setting.on;
         // The same setting going dim or lit fades there
@@ -131,7 +135,8 @@ public final class SettingsRow extends LinearLayout {
 
     /** One line or the whole explanation, and the focus' frame. */
     void refresh() {
-        boolean open = isFocused() || !isFocusable() || isInTouchMode();
+        boolean open = explanations != null
+                && explanations.open(shown.getKey(), isFocused(), isFocusable(), isInTouchMode());
         int lines = open ? Integer.MAX_VALUE : 1;
         if (explanation.getMaxLines() != lines) {
             explanation.setMaxLines(lines);
