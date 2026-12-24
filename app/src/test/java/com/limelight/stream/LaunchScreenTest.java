@@ -5,7 +5,9 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import com.limelight.R;
 
@@ -82,6 +84,21 @@ public class LaunchScreenTest {
         pass(LaunchCurtain.MAX_MS + 1000);
         assertEquals(View.VISIBLE, next.getVisibility());
         assertEquals(1f, next.getAlpha(), 0f);
+    }
+
+    @Test
+    public void behindAFailuresDialogNothingWaitsOrOffersB() {
+        ViewGroup group = (ViewGroup) curtain;
+        View ring = new View(activity);
+        ring.setId(R.id.launchCurtainRing);
+        View text = new TextView(activity);
+        text.setId(R.id.launchCurtainText);
+        group.addView(ring);
+        group.addView(text);
+        screen.failed();
+        assertEquals(View.GONE, ring.getVisibility());
+        assertEquals(View.GONE, text.getVisibility());
+        assertEquals(View.VISIBLE, curtain.getVisibility()); // the black stays under the dialog
     }
 
     @Test

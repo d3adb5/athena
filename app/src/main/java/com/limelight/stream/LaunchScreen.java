@@ -4,6 +4,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
+import com.limelight.R;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,6 +42,16 @@ public final class LaunchScreen {
         over = true;
         main.removeCallbacks(lift);
         onceLifted.clear();
+    }
+
+    /** A dialog says why the stream ended: nothing on the screen behind it still waits or offers B. */
+    public void failed() {
+        for (int id : new int[] {R.id.launchCurtainRing, R.id.launchCurtainText}) {
+            View view = curtain.findViewById(id);
+            if (view != null) {
+                view.setVisibility(View.GONE);
+            }
+        }
     }
 
     /** Runs {@code show} now, or as the screen lifts; not at all if the stream is over before. */

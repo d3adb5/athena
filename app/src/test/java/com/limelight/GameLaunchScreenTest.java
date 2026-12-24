@@ -14,6 +14,8 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.widget.FrameLayout;
 
+import com.limelight.binding.input.ControllerHandler;
+import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.mic.StreamMicrophone;
 import com.limelight.shadows.ShadowMoonBridge;
 import com.limelight.stream.LaunchScreen;
@@ -29,6 +31,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -89,6 +92,25 @@ public class GameLaunchScreenTest {
         when(wait.takesKey(any())).thenReturn(true);
         press(KeyEvent.KEYCODE_BUTTON_B);
         verify(wait, times(2)).takesKey(any());
+    }
+
+    @Test
+    public void aReconnectGivenUpLosesItsHintBeforeTheDialog() {
+        LaunchScreen screen = mock(LaunchScreen.class);
+        StreamLifecycle lifecycle = mock(StreamLifecycle.class);
+        when(lifecycle.connectionLost()).thenReturn(List.of(StreamLifecycle.Effect.CONTINUE)); // it ends
+        ReflectionHelpers.setField(game, "launchScreen", screen);
+        ReflectionHelpers.setField(game, "lifecycle", lifecycle);
+        ReflectionHelpers.setField(game, "microphone", mock(StreamMicrophone.class));
+        ReflectionHelpers.setField(game, "controllerHandler", mock(ControllerHandler.class));
+        ReflectionHelpers.setField(game, "inputCaptureProvider", mock(InputCaptureProvider.class));
+        ShadowDialog.reset();
+
+        game.connectionTerminated(-1);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        verify(screen).failed();
+        assertTrue(ShadowDialog.getLatestDialog().isShowing());
     }
 
     @Test

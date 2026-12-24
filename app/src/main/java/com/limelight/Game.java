@@ -3998,11 +3998,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     if (refused != null && quietLaunch && !prefConfig.enableFullExDisplay) {
                         askToStart(refused == ResumeCheck.Result.GONE);
                     } else if (resumeFailure != null) {
-                        Dialog.displayDialog(Game.this, getString(R.string.suspend_cannot_continue), resumeFailure,
-                                true);
+                        showEndDialog(getString(R.string.suspend_cannot_continue), resumeFailure);
                     } else {
-                        Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title),
-                                dialogText, true);
+                        showEndDialog(getResources().getString(R.string.conn_error_title), dialogText);
                     }
                     finishSecondScreen();
                 }
@@ -4010,6 +4008,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         });
 
         return false;
+    }
+
+    // The stream is over and the activity goes with the dialog
+    private void showEndDialog(String title, String message) {
+        launchScreen.failed();
+        Dialog.displayDialog(this, title, message, true);
     }
 
     private void finishSecondScreen() {
@@ -4108,8 +4112,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                     MoonBridge.stringifyPortFlags(portFlags, "\n");
                         }
 
-                        Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_terminated_title),
-                                message, true);
+                        showEndDialog(getResources().getString(R.string.conn_terminated_title), message);
                     }
                     else {
                         finish();
