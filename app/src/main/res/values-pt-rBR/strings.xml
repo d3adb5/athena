@@ -247,8 +247,6 @@
     <string name="mic_action_on">Microfone ligado</string>
     <string name="mic_action_off">Microfone desligado</string>
     <string name="mic_action_no_permission">O Athena precisa de acesso ao microfone: ligue o microfone nas configurações dele</string>
-    <string name="game_menu_mic_on">Ligar o microfone</string>
-    <string name="game_menu_mic_off">Desligar o microfone</string>
     <string name="microphone_stream_start_failed">Não foi possível iniciar a captura local do microfone; continuando sem a entrada do microfone</string>
     <string name="title_full_range">Forçar vídeo de gama completa de cores (Experimental)</string>
     <string name="frame_conversion_error">O PC host relatou um erro fatal de codificação de vídeo.

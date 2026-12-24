@@ -194,6 +194,9 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
 
     @Override
     protected void onDestroy() {
+        if (gameMenu != null) {
+            gameMenu.hideMenu();
+        }
         super.onDestroy();
         instance = null;
     }

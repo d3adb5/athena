@@ -46,6 +46,8 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
   `stream/LaunchCurtain.java` is the launch screen.
 - `StreamSessionService.java` (background session), `suspend/` (screen off), `sessions/` (session announcements).
 - `hestia/` (Ares API; `hestia/AresHost.java` gates what only an Ares host gets).
+- `menu/` (the menu over the stream: `MenuNavigator` = pages, focus, question, tested; `StreamMenu` draws it;
+  `MenuLook` = every colour, size and time); `GameMenu.java` fills it.
 - `mic/` (actions for Retroid Tools), `fallback/` (local play), `preferences/` (settings, host ports).
 - `utils/`: Cocoon integration, running-game reminder, Steam library shortcuts.
 - `binding/video/` decoder (`DecoderChoice.java` keeps the chosen codecs).
@@ -120,7 +122,7 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
 
 ## Microphone and input
 
-- Mic on/off (538bc076f): game menu "Turn microphone on/off" and Retroid Tools' action "mic" (mic/MicActionsService,
+- Mic on/off (538bc076f): the game menu's Microphone switch and Retroid Tools' action "mic" (mic/MicActionsService,
   MicSetting: sets checkbox_enable_microphone and an active profile's, live in a stream via MicSetting.Listener,
   broadcasts ATHENA_MIC); with RECORD_AUDIO granted streams negotiate the mic channel even while off.
 - Retroid Tools v3 actions (MicActionsService on retroid-client's ShortcutActionsService, Retroid Tools' uid only): mic

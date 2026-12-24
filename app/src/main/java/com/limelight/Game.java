@@ -30,6 +30,8 @@ import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.binding.video.PerfOverlayListener;
+import com.limelight.binding.video.StreamStats;
+import com.limelight.grid.assets.DiskAssetLoader;
 import com.limelight.hestia.StreamHost;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.NvConnectionListener;
@@ -143,6 +145,7 @@ import java.util.Queue;
 import java.util.ArrayDeque;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.cert.CertificateFactory;
@@ -1582,6 +1585,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
+        hideGameMenu();
         resumeWait.cancel();
         if (isFinishing() && !lifecycle.recreating()) {
             // Ended for good (Disconnect, swiped away, another stream): a recreate() isn't
@@ -4583,19 +4587,74 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     if (selected.index == -1) {
                         toggleMouseLocalCursor();
                     } else {
-                        applyMouseMode(selected.index);
-                        ProfilesManager.getInstance().getOverlayingSharedPreferences(this)
-                                .edit()
-                                .putString("mouse_mode_list", String.valueOf(selected.index))
-                                .apply();
+                        setMouseMode(selected.index);
                     }
                 })
                 .create()
                 .show();
     }
 
+    // What the stream's menu (GameMenu) shows and changes
+    private int mouseMode;
+
+    int getMouseMode() {
+        return mouseMode;
+    }
+
+    void setMouseMode(int mode) {
+        applyMouseMode(mode);
+        ProfilesManager.getInstance().getOverlayingSharedPreferences(this)
+                .edit()
+                .putString("mouse_mode_list", String.valueOf(mode))
+                .apply();
+    }
+
+    boolean isLocalCursorShown() {
+        return cursorVisible;
+    }
+
+    boolean isHudShown() {
+        return prefConfig.enablePerfOverlay;
+    }
+
+    boolean isFloatingButtonShown() {
+        return floatingMenuButton != null && floatingMenuButton.getVisibility() == View.VISIBLE;
+    }
+
+    boolean isTouchSensitivityOn() {
+        return prefConfig.enableTouchSensitivity;
+    }
+
+    String getAppName() {
+        return appName;
+    }
+
+    String getPcName() {
+        return pcName;
+    }
+
+    // The app list's cached picture of the game; it may not exist
+    File getBoxArt() {
+        String host = getIntent().getStringExtra(EXTRA_PC_UUID);
+        return host == null || app == null ? null : new DiskAssetLoader(this).getFile(host, app.getAppId());
+    }
+
+    GameInputDevice firstPad() {
+        return controllerHandler != null ? controllerHandler.firstPad() : null;
+    }
+
+    StreamStats getStreamStats() {
+        return connected && decoderRenderer != null ? decoderRenderer.getStreamStats() : null;
+    }
+
+    // Quit in the menu, which asked already
+    void quitNow() {
+        quitOnStop = true;
+        finish();
+    }
+
     //本地鼠标光标切换
-    private void toggleMouseLocalCursor(){
+    void toggleMouseLocalCursor(){
         if (!grabbedInput) {
             inputCaptureProvider.enableCapture();
             grabbedInput = true;
@@ -4609,6 +4668,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void applyMouseMode(int mode) {
+        mouseMode = mode;
         switch (mode) {
             case 0: // Multi-touch
             prefConfig.enableMultiTouchScreen = true;

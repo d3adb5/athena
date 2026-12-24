@@ -1,0 +1,88 @@
+package com.limelight.menu;
+
+/** One entry of the stream's menu: what it says and what A does on it. No views here. */
+public final class MenuItem {
+    /** Asked each time it is drawn: the menu stays open while states change. */
+    public interface State {
+        boolean on();
+    }
+
+    public interface Value {
+        String get();
+    }
+
+    public enum Kind {
+        /** Closes the menu, then runs. */
+        ACTION,
+        /** Changes and stays, showing its state. */
+        SWITCH,
+        /** One of a page's choices: as a switch, drawn with a tick. */
+        CHOICE,
+        /** Opens a page in place. */
+        PAGE,
+        /** Asks in place first, then as an action. */
+        QUESTION
+    }
+
+    public final Kind kind;
+    public final int icon;
+    public final String label;
+    public final State state;
+    public final MenuPage page;
+    final Runnable run;
+
+    /** The second line, the text at the right end: null for none. */
+    public String note;
+    public Value value;
+
+    /** A QUESTION's words. */
+    public String question;
+    public String warning;
+    public String stay;
+    public String go;
+
+    private MenuItem(Kind kind, int icon, String label, State state, MenuPage page, Runnable run) {
+        this.kind = kind;
+        this.icon = icon;
+        this.label = label;
+        this.state = state;
+        this.page = page;
+        this.run = run;
+    }
+
+    public static MenuItem action(int icon, String label, Runnable run) {
+        return new MenuItem(Kind.ACTION, icon, label, null, null, run);
+    }
+
+    public static MenuItem toggle(int icon, String label, State state, Runnable run) {
+        return new MenuItem(Kind.SWITCH, icon, label, state, null, run);
+    }
+
+    public static MenuItem choice(int icon, String label, State state, Runnable run) {
+        return new MenuItem(Kind.CHOICE, icon, label, state, null, run);
+    }
+
+    public static MenuItem page(int icon, String label, MenuPage page) {
+        return new MenuItem(Kind.PAGE, icon, label, null, page, null);
+    }
+
+    public static MenuItem question(int icon, String label, String question, String warning, String stay, String go,
+                                    Runnable run) {
+        MenuItem item = new MenuItem(Kind.QUESTION, icon, label, null, null, run);
+        item.question = question;
+        item.warning = warning;
+        item.stay = stay;
+        item.go = go;
+        return item;
+    }
+
+    public MenuItem note(String text) {
+        note = text;
+        return this;
+    }
+
+    public MenuItem value(Value text) {
+        value = text;
+        return this;
+    }
+}

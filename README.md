@@ -47,9 +47,12 @@ Its own:
 - The Retroid Pocket's built-in gamepad counts as internal, so its Back button opens the game menu.
 - Microphone echo cancellation, noise suppression (Standard or DeepFilterNet3) and gain control; a microphone
   quality setting (24-128 kbps). It never captures from `UNPROCESSED`, which the RP6 routes to an unwired mic.
-- The game menu turns the microphone on or off ("Turn microphone on/off"): the setting itself, so it lasts, and at
-  once in the stream. Retroid Tools does the same from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and
-  controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService` on retroid-client's
+- The game menu is a sheet at the right edge, over the game, made for the controller: round switches for the
+  microphone, the statistics, the keyboard and zoom, pages that open in place (B goes back one level), "Quit the game"
+  asked in its place, and a status line (frame rate, network latency, decode time, bitrate). Switches show their state
+  and leave it open; the game gets no input meanwhile.
+- Its microphone switch changes the setting itself, so it lasts, and at once in the stream. Retroid Tools does the same
+  from its Quick Panel (a switch beside Wi-Fi and Bluetooth) and controller shortcuts, through the shortcut action "mic" (`mic/MicActionsService` on retroid-client's
   `ShortcutActionsService`; its docs/SHORTCUT_ACTIONS.md; only Retroid Tools can bind it, and only messages from its
   uid are answered); Athena tells it every change (broadcast `local.retroid.tools.action.ATHENA_MIC`, its
   signature permission). With the microphone permission granted, a stream sets up the mic channel even while the

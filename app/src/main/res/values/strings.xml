@@ -250,8 +250,6 @@
     <string name="stream_action_disconnect_summary">Ends the stream; the game keeps running on the host</string>
     <string name="stream_action_disconnected">Disconnected</string>
     <string name="stream_action_no_stream">No stream is running</string>
-    <string name="game_menu_mic_on">Turn microphone on</string>
-    <string name="game_menu_mic_off">Turn microphone off</string>
     <string name="microphone_stream_start_failed">Unable to start local microphone capture; continuing without microphone input</string>
     <string name="title_list_mic_bitrate">Microphone quality</string>
     <string name="mic_bitrate_24">24 kbps (low data)</string>
@@ -505,7 +503,7 @@
     <string name="game_menu_select_mouse_mode">Select Mouse mode</string>
     <string name="game_menu_enable_zoom_mode">Enable Pan/Zoom</string>
     <string name="game_menu_disable_zoom_mode">Disable Pan/Zoom</string>
-    <string name="game_menu_rotate_screen">Rotate Screen</string>
+    <string name="game_menu_rotate_screen">Rotate the screen</string>
     <string name="game_menu_switch_touch_sensitivity_model">Switch touch sensitivity</string>
 
 
@@ -513,23 +511,23 @@
     <string name="game_menu_toggle_mouse_off">Disable Controller Mouse Emulation</string>
     <string name="game_menu_disconnect">Disconnect</string>
     <string name="game_menu_cancel">Cancel</string>
-    <string name="game_menu_task_manager">Open Task Manager</string>
-    <string name="game_menu_send_keys">Send special keys</string>
-    <string name="game_menu_send_keys_esc">ESC</string>
+    <string name="game_menu_task_manager">Open the Task Manager</string>
+    <string name="game_menu_send_keys">Send keys</string>
+    <string name="game_menu_send_keys_esc">Esc</string>
     <string name="game_menu_send_keys_f11">F11</string>
     <string name="game_menu_send_keys_alt_f4">Alt + F4</string>
     <string name="game_menu_send_keys_ctrl_v">Ctrl + V</string>
     <string name="game_menu_send_keys_win">Win (Meta)</string>
     <string name="game_menu_send_keys_win_d">Win + D</string>
-    <string name="game_menu_send_keys_alt_b">ALT + B</string>
+    <string name="game_menu_send_keys_alt_b">Win + Alt + B</string>
     <string name="game_menu_send_keys_win_g">Win + G (Xbox Game Bar)</string>
     <string name="game_menu_send_keys_ctrl_alt_tab">Ctrl + Alt + Tab</string>
-    <string name="game_menu_send_keys_shift_tab">Shift + Tab (Steam Overlay)</string>
+    <string name="game_menu_send_keys_shift_tab">Shift + Tab (Steam overlay)</string>
     <string name="game_menu_send_keys_alt_enter">Alt + Enter</string>
-    <string name="game_menu_send_keys_win_shift_left">Win + shift + left (Move app between Desktops)</string>
+    <string name="game_menu_send_keys_win_shift_left">Win + Shift + Left (move between desktops)</string>
     <string name="game_menu_send_keys_ctrl_alt_shift_q">Ctrl+Alt+Shift+Q (PC Exit Streaming)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl+Alt+Shift+F1 (Switch Monitor)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl+Alt+Shift+F12 (Switch Monitor)</string>
+    <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl + Alt + Shift + F1 (switch monitor)</string>
+    <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl + Alt + Shift + F12 (switch monitor)</string>
 
     <string name="toggle_pan_zoom_mode">Toggle Pan/Zoom Mode</string>
     <string name="pan_zoom_mode_enabled">Pan/Zoom Mode Enabled</string>
@@ -711,9 +709,9 @@
     <string name="game_dialog_title_quit_confirm">Really want to quit?</string>
     <string name="game_dialog_message_quit_confirm">Please make sure you have no unsaved progress. Quitting the session will terminate your current running application.</string>
     <string name="game_menu_quit_session">Quit Session</string>
-    <string name="game_menu_server_cmd">Server Commands</string>
-    <string name="game_menu_fetch_clipboard">Fetch Clipboard</string>
-    <string name="game_menu_upload_clipboard">Upload Clipboard</string>
+    <string name="game_menu_server_cmd">Server commands</string>
+    <string name="game_menu_fetch_clipboard">Get from the host</string>
+    <string name="game_menu_upload_clipboard">Send to the host</string>
     <string name="game_dialog_title_server_cmd_empty">No Server Commands</string>
     <string name="game_dialog_message_server_cmd_empty">Please make sure you\'re using Apollo as server software and has been granted this client with "Server Command" permission.</string>
     <string name="vdisplay_not_ready">The host reports that its display driver isn\'t ready, so an isolated session may not start. On Windows, make sure the SudoVDA driver is installed and enabled.</string>

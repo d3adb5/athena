@@ -1,29 +1,33 @@
 package com.limelight;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
-import android.view.ContextThemeWrapper;
-import android.view.View;
-import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.binding.video.StreamStats;
+import com.limelight.grid.assets.DiskAssetLoader;
+import com.limelight.menu.MenuItem;
+import com.limelight.menu.MenuPage;
+import com.limelight.menu.MenuStatus;
+import com.limelight.menu.StreamMenu;
+import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.KeyConfigHelper;
 import com.limelight.utils.KeyMapper;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Locale;
 
 /**
  * Provide options for ongoing Game Stream.
@@ -34,6 +38,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
     public static final long KEY_UP_DELAY = 25;
     private static final long TEST_GAME_FOCUS_DELAY = 10;
+    private static final int PICTURE_PX = 96; // at least; the header's picture is 32 dp
 
     public static final String PREF_NAME = "specialPrefs"; // SharedPreferences的名称
 
@@ -43,6 +48,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
         private final String label;
         private final boolean withGameFocus;
         private final Runnable runnable;
+        // Not null: a switch, which shows its state and leaves the menu open
+        private MenuItem.State state;
 
         public MenuOption(String label, boolean withGameFocus, Runnable runnable) {
             this.label = label;
@@ -53,12 +60,17 @@ public class GameMenu implements Game.GameMenuCallbacks {
         public MenuOption(String label, Runnable runnable) {
             this(label, false, runnable);
         }
+
+        public MenuOption(String label, MenuItem.State state, Runnable runnable) {
+            this(label, false, runnable);
+            this.state = state;
+        }
     }
 
     private final Game game;
     private final Context dialogScreenContext;
 
-    private AlertDialog currentDialog;
+    private StreamMenu menu;
 
     public GameMenu(Game game, Context dialogScreenContext) {
         this.game = game;
@@ -105,53 +117,27 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
     }
 
-    private void showMenuDialog(String title, MenuOption[] options) {
-        int themeResId = game.getApplicationInfo().theme;
-        Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
-        AlertDialog.Builder builder = new AlertDialog.Builder(themedContext);
-        builder.setTitle(title);
+    private MenuItem item(int icon, MenuOption option) {
+        return option.state != null ? MenuItem.toggle(icon, option.label, option.state, option.runnable)
+                : MenuItem.action(icon, option.label, () -> run(option));
+    }
 
-        final ArrayAdapter<String> actions = new ArrayAdapter<>(themedContext, android.R.layout.simple_list_item_1);
+    private MenuItem item(int icon, int label, boolean withGameFocus, Runnable runnable) {
+        return item(icon, new MenuOption(getString(label), withGameFocus, runnable));
+    }
 
-        builder.setAdapter(actions, (dialog, which) -> {
-            String label = actions.getItem(which);
-            for (MenuOption option : options) {
-                if (label != null && label.equals(option.label)) {
-                    run(option);
-                    break;
-                }
-            }
-        });
+    private MenuItem toggle(int icon, int label, MenuItem.State state, Runnable runnable) {
+        return item(icon, new MenuOption(getString(label), state, runnable));
+    }
 
-        builder.setOnCancelListener(dialog -> hideMenu());
-
-        if (currentDialog != null) {
-            currentDialog.dismiss();
-        }
-        currentDialog = builder.show();
-
-        Window window = currentDialog.getWindow();
-
-        if (window != null) {
-            View decorView = window.getDecorView();
-            decorView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override
-                public void onGlobalLayout() {
-
-                    decorView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        for (MenuOption option : options) {
-                            actions.add(option.label);
-                        }
-                        actions.notifyDataSetChanged();
-                    });
-                }
-            });
+    /** A page's row, unless there is nothing on it. */
+    private void addPage(MenuPage to, int icon, MenuPage page) {
+        if (!page.isEmpty()) {
+            to.add(MenuItem.page(icon, page.title, page));
         }
     }
 
-    private void showSpecialKeysMenu() {
+    private MenuPage specialKeys() {
         List<MenuOption> options = new ArrayList<>();
 
         if(!PreferenceConfiguration.readPreferences(game).disableDefaultExtraKeys){
@@ -236,111 +222,152 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 Toast.makeText(game,getString(R.string.wrong_import_format),Toast.LENGTH_SHORT).show();
             }
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
 
-        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
+        MenuPage page = new MenuPage(getString(R.string.game_menu_send_keys));
+        for (MenuOption option : options) {
+            page.add(item(R.drawable.ic_stream_menu_keyboard, option));
+        }
+        return page;
     }
 
-    private void showAdvancedMenu(GameInputDevice device) {
-        List<MenuOption> options = new ArrayList<>();
+    private MenuPage clipboard() {
+        return new MenuPage(getString(R.string.stream_menu_clipboard))
+                .add(item(R.drawable.ic_stream_menu_clipboard, R.string.game_menu_upload_clipboard, true,
+                        () -> game.sendClipboard(true)))
+                .add(item(R.drawable.ic_stream_menu_clipboard, R.string.game_menu_fetch_clipboard, true,
+                        () -> game.getClipboard(0)));
+    }
 
+    private MenuPage serverCommands() {
+        MenuPage page = new MenuPage(getString(R.string.game_menu_server_cmd));
+        List<String> commands = game.getServerCmds();
+        for (int i = 0; commands != null && i < commands.size(); i++) {
+            final int index = i;
+            page.add(item(R.drawable.ic_stream_menu_command, new MenuOption(commands.get(i), true,
+                    () -> game.sendExecServerCmd(index))));
+        }
+        return page;
+    }
+
+    private MenuPage touchModes() {
+        String[] names = game.getResources().getStringArray(R.array.stream_menu_touch_modes);
+        String[] notes = game.getResources().getStringArray(R.array.stream_menu_touch_mode_notes);
+        MenuPage page = new MenuPage(getString(R.string.stream_menu_touch_mode));
+        for (int i = 0; i < names.length; i++) {
+            final int mode = i;
+            // As Game.selectMouseMode: touchpad or nothing on an external display
+            if (!game.isOnExternalDisplay() || (mode >= 2 && mode <= 4)) {
+                page.add(MenuItem.choice(R.drawable.ic_stream_menu_mouse, names[i], () -> game.getMouseMode() == mode,
+                        () -> game.setMouseMode(mode)).note(TextUtils.isEmpty(notes[i]) ? null : notes[i]));
+            }
+        }
+        return page.add(toggle(R.drawable.ic_stream_menu_mouse, R.string.stream_menu_local_cursor,
+                game::isLocalCursorShown, game::toggleMouseLocalCursor)
+                .note(getString(R.string.stream_menu_local_cursor_note)));
+    }
+
+    private MenuPage more(GameInputDevice device) {
+        MenuPage page = new MenuPage(getString(R.string.stream_menu_more));
         if (game.allowChangeMouseMode) {
-            options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
+            String[] names = game.getResources().getStringArray(R.array.stream_menu_touch_modes);
+            MenuPage modes = touchModes();
+            page.add(MenuItem.page(R.drawable.ic_stream_menu_mouse, modes.title, modes).value(() -> {
+                int mode = game.getMouseMode();
+                return mode >= 0 && mode < names.length ? names[mode] : "";
+            }));
         }
-        
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
-        options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
-
-        // **FIXED:** This is a UI navigation action, so it should not use withGameFocus.
-        options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
-            hideMenu();
-            showSpecialKeysMenu();
-        }));
-
-        options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
         if (device != null) {
-            options.addAll(device.getGameMenuOptions());
+            for (MenuOption option : device.getGameMenuOptions()) {
+                page.add(item(R.drawable.ic_stream_menu_pad, option));
+            }
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
+        page.add(toggle(R.drawable.ic_stream_menu_touch, R.string.stream_menu_floating_button,
+                game::isFloatingButtonShown, game::toggleFloatingButtonVisibility));
+        page.add(toggle(R.drawable.ic_stream_menu_touch, R.string.stream_menu_touch_sensitivity,
+                game::isTouchSensitivityOn, game::switchTouchSensitivity));
+        if (dialogScreenContext == game) {
+            page.add(item(R.drawable.ic_stream_menu_rotate, R.string.game_menu_rotate_screen, true,
+                    game::rotateScreen));
+        }
+        return page.add(item(R.drawable.ic_stream_menu_stats, R.string.game_menu_task_manager, true,
+                () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT,
+                        KeyboardTranslator.VK_ESCAPE})));
     }
 
-    private void showServerCmd(ArrayList<String> serverCmds) {
-        List<MenuOption> options = new ArrayList<>();
+    MenuPage firstPage(GameInputDevice device) {
+        MenuPage page = new MenuPage(null);
+        page.rounds.add(toggle(R.drawable.ic_stream_menu_mic, R.string.stream_menu_microphone,
+                game::isMicrophoneOn, game::toggleMicrophone));
+        page.rounds.add(toggle(R.drawable.ic_stream_menu_stats, R.string.stream_menu_statistics,
+                game::isHudShown, game::toggleHUD));
+        page.rounds.add(item(R.drawable.ic_stream_menu_keyboard, R.string.stream_menu_keyboard, true,
+                game::toggleKeyboard));
+        page.rounds.add(toggle(R.drawable.ic_stream_menu_zoom, R.string.stream_menu_zoom,
+                game::isZoomModeEnabled, game::toggleZoomMode));
 
-        AtomicInteger index = new AtomicInteger(0);
-        for (String str : serverCmds) {
-            final int finalI = index.getAndIncrement();
-            options.add(new MenuOption("> " + str, true, () -> game.sendExecServerCmd(finalI)));
-        };
+        addPage(page, R.drawable.ic_stream_menu_clipboard, clipboard());
+        addPage(page, R.drawable.ic_stream_menu_keyboard, specialKeys());
+        addPage(page, R.drawable.ic_stream_menu_command, serverCommands());
+        addPage(page, R.drawable.ic_stream_menu_more, more(device));
 
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_server_cmd), options.toArray(new MenuOption[options.size()]));
+        page.last.add(item(R.drawable.ic_stream_menu_disconnect, R.string.game_menu_disconnect, false,
+                game::disconnect).note(getString(R.string.stream_menu_disconnect_note)));
+        String name = game.getAppName();
+        page.last.add(MenuItem.question(R.drawable.ic_stream_menu_quit, getString(R.string.stream_menu_quit),
+                name != null ? game.getString(R.string.stream_menu_quit_question, name)
+                        : getString(R.string.stream_menu_quit_question_no_name),
+                getString(R.string.stream_menu_quit_warning), getString(R.string.stream_menu_quit_stay),
+                getString(R.string.stream_menu_quit_go), game::quitNow));
+        return page;
     }
 
     public void showMenu(GameInputDevice device) {
-        List<MenuOption> options = new ArrayList<>();
-
-        options.add(new MenuOption(getString(R.string.game_menu_disconnect), game::disconnect));
-
-        options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));
-
-        options.add(new MenuOption(getString(R.string.game_menu_upload_clipboard), true,
-                () -> game.sendClipboard(true)));
-
-        options.add(new MenuOption(getString(R.string.game_menu_fetch_clipboard), true,
-                () -> game.getClipboard(0)));
-
-        options.add(new MenuOption(getString(R.string.game_menu_server_cmd), true,
-                () -> {
-                    ArrayList<String> serverCmds = game.getServerCmds();
-                    if (serverCmds.isEmpty()) {
-                        int themeResId = game.getApplicationInfo().theme;
-                        Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
-                        new AlertDialog.Builder(themedContext)
-                                .setTitle(R.string.game_dialog_title_server_cmd_empty)
-                                .setMessage(R.string.game_dialog_message_server_cmd_empty)
-                                .show();
-                    } else {
-                        hideMenu();
-                        this.showServerCmd(serverCmds);
-                    }
-                }));
-
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true,
-                game::toggleKeyboard));
-
-        options.add(new MenuOption(getString(game.isMicrophoneOn() ? R.string.game_menu_mic_off
-                : R.string.game_menu_mic_on), game::toggleMicrophone));
-
-        options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
-                game::toggleZoomMode));
-
-        if (dialogScreenContext == game) {
-            options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
-                    game::rotateScreen));
+        if (isMenuOpen() || game.isFinishing()) {
+            return;
         }
+        hideMenu(); // one still sliding out
 
-        options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
-                () -> showAdvancedMenu(device)));
+        String name = game.getAppName();
+        String host = game.getPcName();
+        String from = host != null ? game.getString(R.string.stream_menu_streaming_from, host) : null;
+        StreamMenu opened = new StreamMenu(dialogScreenContext, firstPage(device != null ? device : game.firstPad()),
+                name != null ? name : getString(R.string.app_label), from, () -> {
+            StreamStats stats = game.getStreamStats();
+            return MenuStatus.numbers(Locale.getDefault(), stats,
+                    stats != null ? MoonBridge.getEstimatedRttInfo() : -1, SystemClock.uptimeMillis());
+        });
+        menu = opened;
+        opened.show();
+        loadPicture(game.getBoxArt(), opened);
+    }
 
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.quick_menu_title), options.toArray(new MenuOption[options.size()]));
+    private void loadPicture(File file, StreamMenu into) {
+        if (file == null) {
+            return;
+        }
+        new Thread(() -> {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), options);
+            options.inSampleSize = DiskAssetLoader.calculateInSampleSize(options, PICTURE_PX, PICTURE_PX);
+            options.inJustDecodeBounds = false;
+            Bitmap picture = BitmapFactory.decodeFile(file.getPath(), options);
+            if (picture != null) {
+                game.runOnUiThread(() -> into.setPicture(picture));
+            }
+        }).start();
     }
 
     @Override
     public void hideMenu() {
-        if (currentDialog != null && currentDialog.isShowing()) {
-            currentDialog.dismiss();
+        if (menu != null) {
+            menu.drop();
         }
-        currentDialog = null;
+        menu = null;
     }
 
     @Override
     public boolean isMenuOpen() {
-        return currentDialog != null && currentDialog.isShowing();
+        return menu != null && menu.isOpen();
     }
 }

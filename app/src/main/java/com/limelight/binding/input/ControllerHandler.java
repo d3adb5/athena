@@ -273,6 +273,23 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         deviceVibrator.cancel();
     }
 
+    /** The pad whose options the stream's menu shows when no pad opened it: player 1's, or null. */
+    public GameInputDevice firstPad() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext context = inputDeviceContexts.valueAt(i);
+            if (context.assignedControllerNumber && context.controllerNumber == 0) {
+                return context;
+            }
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext context = usbDeviceContexts.valueAt(i);
+            if (context.assignedControllerNumber && context.controllerNumber == 0) {
+                return context;
+            }
+        }
+        return null;
+    }
+
     public void destroy() {
         if (!stopped) {
             stop();
@@ -3032,9 +3049,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         @Override
         public List<GameMenu.MenuOption> getGameMenuOptions() {
             List<GameMenu.MenuOption> options = new ArrayList<>();
-            options.add(new GameMenu.MenuOption(activityContext.getString(mouseEmulationActive ?
-                    R.string.game_menu_toggle_mouse_off : R.string.game_menu_toggle_mouse_on),
-                    true, () -> toggleMouseEmulation()));
+            options.add(new GameMenu.MenuOption(activityContext.getString(R.string.stream_menu_controller_mouse),
+                    () -> mouseEmulationActive, () -> toggleMouseEmulation()));
 
             return options;
         }

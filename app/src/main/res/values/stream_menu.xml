@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu over the running stream (com.limelight.menu); the entries it kept are game_menu_* in strings.xml -->
+<resources>
+    <string name="stream_menu_streaming_from">Streaming from %s</string>
+    <string name="stream_menu_microphone">Microphone</string>
+    <string name="stream_menu_statistics">Statistics</string>
+    <string name="stream_menu_keyboard">Keyboard</string>
+    <string name="stream_menu_zoom">Zoom</string>
+    <string name="stream_menu_clipboard">Clipboard</string>
+    <string name="stream_menu_more">More</string>
+    <string name="stream_menu_disconnect_note">The game keeps running on the host</string>
+    <string name="stream_menu_quit">Quit the game</string>
+    <string name="stream_menu_quit_question">Quit %s?</string>
+    <string name="stream_menu_quit_question_no_name">Quit the game?</string>
+    <string name="stream_menu_quit_warning">It closes on the host. Unsaved progress is lost.</string>
+    <string name="stream_menu_quit_stay">Keep playing</string>
+    <string name="stream_menu_quit_go">Quit</string>
+    <string name="stream_menu_touch_mode">Touch screen works as</string>
+    <string name="stream_menu_controller_mouse">Controller as mouse</string>
+    <string name="stream_menu_floating_button">Floating button</string>
+    <string name="stream_menu_touch_sensitivity">Touch sensitivity</string>
+    <string name="stream_menu_local_cursor">Local mouse cursor</string>
+    <string name="stream_menu_local_cursor_note">Needs a physical mouse</string>
+    <string name="stream_menu_fps">%s fps</string>
+    <string name="stream_menu_network">%s ms network</string>
+    <string name="stream_menu_decode">%s ms decode</string>
+    <string name="stream_menu_bitrate">%s Mbps</string>
+    <string name="stream_menu_on">On</string>
+    <string name="stream_menu_off">Off</string>
+
+    <!-- mouse_mode_names in few words, and what tells them apart: same order -->
+    <string-array name="stream_menu_touch_modes">
+        <item>Multi touch</item>
+        <item>Mouse</item>
+        <item>Touchpad</item>
+        <item>Game touchpad</item>
+        <item>Off</item>
+        <item>Swapped mouse</item>
+    </string-array>
+    <string-array name="stream_menu_touch_mode_notes">
+        <item>Every finger reaches the game</item>
+        <item>The pointer goes where you touch</item>
+        <item>Double tap to drag</item>
+        <item>Long press to drag</item>
+        <item />
+        <item>A tap is a right click</item>
+    </string-array>
+</resources>
