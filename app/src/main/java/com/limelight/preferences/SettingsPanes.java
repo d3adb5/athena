@@ -41,10 +41,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The settings screen for a controller: the categories at the left, the chosen one's settings beside them. L1 and R1
- * change the category from anywhere, B goes from the page to the categories, Y searches. The settings stay the ones of
- * preferences.xml; the fragment's list gets an adapter over one category at a time (SettingsRows). A profile's editor
- * uses the same fragment without this, as one list.
+ * The settings for a controller: categories at the left, one's rows (SettingsRows over preferences.xml) beside them.
+ * L1/R1 change the category, B goes back to the categories, Y searches. A profile's editor keeps the one list.
  */
 final class SettingsPanes implements DefaultLifecycleObserver {
     private static final String SEARCH_PAGE = "SearchPreferenceFragment"; // the library's tag for it

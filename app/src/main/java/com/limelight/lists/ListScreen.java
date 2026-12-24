@@ -32,9 +32,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * What the host list (PcView) and the game list (AppView) share: the line that names the buttons, X for the tile's
- * actions on a sheet in place of the popup, Start for the settings, and the slide from one list to the other. The
- * tiles' focus is drawn by their layouts (state_selected).
+ * What the host list (PcView) and the game list (AppView) share: the hint line, X for the tile's actions on a sheet,
+ * Start for the settings, the slide from one list to the other. The tiles' layouts draw the focus (state_selected).
  */
 public final class ListScreen implements DefaultLifecycleObserver {
     private static final long SLIDE_WAIT_MS = 300;

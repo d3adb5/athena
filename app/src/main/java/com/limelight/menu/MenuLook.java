@@ -12,9 +12,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 /**
- * The stream menu's colours, sizes (dp, text in sp) and times, all of them here: Retroid Tools' Quick Panel's defaults,
- * so both sheets look like one console. The panel's own key is named where one fits. The settings and the host and game
- * lists draw with them too.
+ * Every colour, size (dp, text in sp) and time of the stream's menu, the settings and the lists: the Quick Panel's
+ * defaults in Retroid Tools, so they look like one console. The panel's own key is named where one fits.
  */
 public final class MenuLook {
     public static final int BACKGROUND = 0xFF1C1B1F; // panel.background, panel.opacity
