@@ -270,7 +270,7 @@
             android:entries="@array/mic_bitrate_names"
             android:entryValues="@array/mic_bitrate_values"
             android:key="list_mic_bitrate"
-            android:summary="%s"
+            app:useSimpleSummaryProvider="true"
             android:title="@string/title_list_mic_bitrate"
             app:iconSpaceReserved="false" />
         <ListPreference
@@ -764,7 +764,7 @@
             android:entries="@array/background_pause_names"
             android:entryValues="@array/background_pause_values"
             android:key="list_background_pause"
-            android:summary="%s"
+            app:useSimpleSummaryProvider="true"
             android:title="@string/title_list_background_pause"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
@@ -779,7 +779,7 @@
             android:entries="@array/reconnect_limit_names"
             android:entryValues="@array/reconnect_limit_values"
             android:key="list_reconnect_limit"
-            android:summary="%s"
+            app:useSimpleSummaryProvider="true"
             android:title="@string/title_list_reconnect_limit"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
