@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.os.Looper;
 import android.view.KeyEvent;
+import android.view.View;
 
 import com.limelight.R;
 
@@ -27,6 +28,7 @@ import java.util.List;
 public class StreamMenuTest {
     private final List<String> ran = new ArrayList<>();
     private boolean mic;
+    private int asked;
     private StreamMenu menu;
 
     @Before
@@ -40,7 +42,10 @@ public class StreamMenuTest {
                 "Quit", () -> ran.add("quit")));
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         menu = new StreamMenu(activity, first, "Game", "Streaming from PC",
-                () -> new String[]{"120.0", "4", "2.1", "48"});
+                () -> {
+                    asked++;
+                    return new String[]{"120.0", "4", "2.1", "48"};
+                });
         menu.show();
         settle();
     }
@@ -105,6 +110,24 @@ public class StreamMenuTest {
         settle();
         assertFalse(menu.isShowing());
         assertTrue(ran.isEmpty());
+    }
+
+    @Test
+    public void theStatusLineIsReadOnlyWhileTheMenuCanBeSeen() {
+        int before = asked;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertTrue(asked >= before + 2);
+
+        // Behind another app, the stream kept there
+        menu.getWindow().getDecorView().dispatchWindowVisibilityChanged(View.GONE);
+        before = asked;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5));
+        assertEquals(before, asked);
+
+        menu.getWindow().getDecorView().dispatchWindowVisibilityChanged(View.VISIBLE);
+        assertEquals(before + 1, asked);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertTrue(asked >= before + 3);
     }
 
     private void press(int code) {

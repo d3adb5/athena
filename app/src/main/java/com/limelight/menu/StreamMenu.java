@@ -33,10 +33,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The menu over the running stream: a sheet at the right edge, in a window of its own, so the game gets no input while
- * it is open. MenuNavigator decides, this draws and animates it. The focus is the navigator's, not Android's: nothing
- * here is focusable, which also keeps the first key after a touch from being spent on leaving touch mode.
- * The host and game lists open the same sheet with a tile's actions ({@link #ofItem}).
+ * The menu over the stream: a sheet at the right edge in its own window, so the game gets no input meanwhile. It draws
+ * what MenuNavigator decides; nothing is focusable (no key spent on leaving touch mode). {@link #ofItem}: the lists'.
  */
 public final class StreamMenu extends Dialog {
     /** The status line's numbers (MenuStatus), asked once a second while the menu shows. */
@@ -141,6 +139,14 @@ public final class StreamMenu extends Dialog {
     protected void onStart() {
         super.onStart();
         if (inGame()) {
+            tick();
+        }
+    }
+
+    // The status line is read only while it can be seen: not behind another app, with the stream kept there
+    private void watch(boolean seen) {
+        main.removeCallbacks(tick);
+        if (seen && inGame() && !closing) {
             tick();
         }
     }
@@ -271,7 +277,13 @@ public final class StreamMenu extends Dialog {
 
     private View build() {
         Context context = getContext();
-        FrameLayout root = new FrameLayout(context);
+        FrameLayout root = new FrameLayout(context) {
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                super.onWindowVisibilityChanged(visibility);
+                watch(visibility == View.VISIBLE);
+            }
+        };
         root.setMotionEventSplittingEnabled(false);
         shade = new View(context);
         shade.setBackgroundColor(MenuLook.SHADE);
