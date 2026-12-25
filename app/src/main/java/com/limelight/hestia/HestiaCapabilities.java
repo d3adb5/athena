@@ -103,10 +103,9 @@ public final class HestiaCapabilities {
             if (!"Apollo".equals(obj.get("base").getAsString())) {
                 return incompatible;
             }
-            if (protocol == null || protocol != CLIENT_PROTOCOL
-                    || minimum == null || maximum == null
-                    || minimum > CLIENT_PROTOCOL || maximum < CLIENT_PROTOCOL
-                    || minimum > maximum) {
+            // Only the accepted range decides: a newer host that still takes this client works as before.
+            if (protocol == null || minimum == null || maximum == null
+                    || minimum > CLIENT_PROTOCOL || maximum < CLIENT_PROTOCOL) {
                 return incompatible;
             }
 

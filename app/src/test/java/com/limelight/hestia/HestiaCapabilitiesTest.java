@@ -33,8 +33,6 @@ public class HestiaCapabilitiesTest {
 
     @Test public void rejectsUnsupportedVersionsAndInvalidTypes() {
         assertFalse(HestiaCapabilities.parse(VALID.replace(
-                "\"hestia_protocol\":1", "\"hestia_protocol\":2")).isSupported());
-        assertFalse(HestiaCapabilities.parse(VALID.replace(
                 "\"min_client_protocol\":1", "\"min_client_protocol\":2")).isSupported());
         assertFalse(HestiaCapabilities.parse(VALID.replace(
                 "\"max_client_protocol\":1", "\"max_client_protocol\":0")).isSupported());
@@ -42,6 +40,21 @@ public class HestiaCapabilitiesTest {
                 "\"ok\":true", "\"ok\":\"true\"")).isSupported());
         assertFalse(HestiaCapabilities.parse(VALID.replace(
                 "\"max_client_protocol\":1", "\"max_client_protocol\":1.5")).isSupported());
+    }
+
+    @Test public void aNewerHostThatStillTakesThisClientWorks() {
+        HestiaCapabilities newer = HestiaCapabilities.parse(VALID
+                .replace("\"hestia_protocol\":1", "\"hestia_protocol\":2")
+                .replace("\"max_client_protocol\":1", "\"max_client_protocol\":2"));
+        assertTrue(newer.isSupported());
+        assertFalse(newer.isIncompatibleHermes());
+        assertEquals(2, newer.getServerProtocol());
+        assertTrue(newer.hasVirtualDisplay());
+    }
+
+    @Test public void aHostWithoutAProtocolNumberIsIncompatible() {
+        assertTrue(HestiaCapabilities.parse(VALID.replace(
+                "\"hestia_protocol\":1,", "")).isIncompatibleHermes());
     }
 
     @Test public void rejectsWrongHandshakeIdentity() {
