@@ -113,6 +113,12 @@ Its own:
   app" and the game's .art (the Steam library folder's file, else "<name>.art" there): Cocoon launches it like its
   tile (`net.d3adb5.cocoon.action.LAUNCH_GAME`, permission `net.d3adb5.cocoon.permission.LAUNCH_GAME`, same key), so
   its activity log counts it; when it can't, it sends back Athena's direct resume (`utils/CocoonLaunch`).
+- Another game picked while a stream runs or is suspended (`stream/GameSwitch`): that question is the only one, asked
+  only when the host still runs the other game; then the old stream ends and the new one starts under the black launch
+  screen. Athena declares the capability `switch-game:1`, so a Cocoon Imago that knows it skips its own "Close and
+  launch" (which force-stops Athena) and adds a PendingIntent, extra `net.d3adb5.cocoon.extra.KEPT`: Athena sends it
+  when the picked game doesn't start (Cancel, an unreachable host), and Cocoon stops tracking that game. Cancel then
+  leaves the stream as it was, behind Cocoon. The official Cocoon and older builds do as before.
 - Settings "Pause the stream in the background after" (Off, 10 s, 30 s default, 1 min, 5 min; needs the background
   session): an Ares host advertising its stream pause (`x-ares-general.streamPause`, athena-core
   `LiSetStreamPaused`) stops sending video and audio after that long behind another app; the AudioTrack pauses at

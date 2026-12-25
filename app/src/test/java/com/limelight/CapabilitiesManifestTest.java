@@ -25,7 +25,8 @@ public class CapabilitiesManifestTest {
         Capabilities declared = PeerCapabilities.of(context.getPackageManager(), context.getPackageName());
         Capabilities expected = Capabilities.parse(
                 Capabilities.SHORTCUT_ACTIONS + ":" + ActionProtocol.VERSION + " "
-                + Capabilities.NOTICE_STYLE_READER + ":" + NoticeStyle.VERSION);
+                + Capabilities.NOTICE_STYLE_READER + ":" + NoticeStyle.VERSION
+                + " switch-game:1"); // Cocoon leaves a switch of games to ShortcutTrampoline
         assertEquals(expected.toString(), declared.toString());
     }
 }

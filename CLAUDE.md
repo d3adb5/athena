@@ -98,7 +98,8 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
   (stream/WifiLocks, setting "Let Wi-Fi rest while paused").
 - **Running-game reminder**: utils/RunningGameReminder: "<game> is still running" (Continue / Quit and start / Cancel);
   Continue from ShortcutTrampoline goes through Cocoon Imago (utils/CocoonLaunch, its patch "Launch a game for another
-  app": net.d3adb5.cocoon.action.LAUNCH_GAME, signature-guarded), else resumes directly.
+  app": net.d3adb5.cocoon.action.LAUNCH_GAME, signature-guarded), else resumes directly. Switching games from Cocoon:
+  pure stream/GameSwitch, capability switch-game:1, extra net.d3adb5.cocoon.extra.KEPT (README.md).
 - **Launch screen** (quiet launch from a shortcut): lifts when Ares says the picture is shown (control message 0x7A01,
   athena-core LiGetHostStreamCurtain, asked per frame; pure stream/LaunchCurtain: host limit + 3 s if the word is lost,
   the old 6 kB frame guess only for hosts without the message). Ares side: its notes isolated-sessions/steam-library.md

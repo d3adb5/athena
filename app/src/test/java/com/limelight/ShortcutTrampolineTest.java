@@ -5,15 +5,21 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Application;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.os.Looper;
 import android.view.View;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.computers.ComputerManagerService;
+import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.stream.GameSwitch;
+import com.limelight.utils.Cocoon;
 
 import org.junit.After;
 import org.junit.Before;
@@ -22,7 +28,11 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+
+import java.lang.reflect.Field;
+import java.time.Duration;
 
 /** Whether a game's shortcut asks the host (binds the computer manager) or goes straight back to its live stream. */
 @RunWith(RobolectricTestRunner.class)
@@ -83,6 +93,80 @@ public class ShortcutTrampolineTest {
         PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext()).edit()
                 .putString("list_local_fallback", "gamenative").commit();
         assertPolls(launch(GAME));
+    }
+
+    /** A launch of {@code app} by a launcher of package {@code creator} that adds Cocoon's "kept" intent. */
+    private static ActivityController<ShortcutTrampoline> launchFrom(String creator, String app) {
+        Application context = ApplicationProvider.getApplicationContext();
+        PendingIntent kept = PendingIntent.getBroadcast(context, 0, new Intent("kept"), PendingIntent.FLAG_IMMUTABLE);
+        Shadows.shadowOf(kept).setCreatorPackage(creator);
+        return Robolectric.buildActivity(ShortcutTrampoline.class, new Intent().putExtra(AppView.UUID_EXTRA, PC)
+                .putExtra(Game.EXTRA_APP_UUID, app).putExtra(Cocoon.EXTRA_KEPT, kept)).create();
+    }
+
+    // Never created here, as in the other tests: only what Disconnect reads
+    private void liveStreamCanEnd() throws Exception {
+        Field prefs = Game.class.getDeclaredField("prefConfig");
+        prefs.setAccessible(true);
+        prefs.set(game, PreferenceConfiguration.readPreferences(game));
+    }
+
+    private static long toldKept() {
+        Application context = ApplicationProvider.getApplicationContext();
+        return Shadows.shadowOf(context).getBroadcastIntents().stream()
+                .filter(i -> "kept".equals(i.getAction())).count();
+    }
+
+    @Test
+    public void cocoonHearsWhenThePickedGameDoesNotStart() {
+        ActivityController<ShortcutTrampoline> launch = launchFrom(Cocoon.PACKAGES.get(0), OTHER);
+        launch.get().cancelled();
+        assertTrue(launch.get().isFinishing());
+        assertFalse("The stream stays as it was", game.isFinishing());
+        launch.destroy();
+        assertEquals(1, toldKept());
+    }
+
+    @Test
+    public void cocoonHearsNothingOnceAGameIsInFront() {
+        launchFrom(Cocoon.PACKAGES.get(0), GAME).destroy(); // back to its live stream
+        assertEquals(0, toldKept());
+    }
+
+    @Test
+    public void onlyACocoonIsTold() {
+        ActivityController<ShortcutTrampoline> launch = launchFrom("com.example.other", OTHER);
+        launch.get().cancelled();
+        launch.destroy();
+        assertEquals(0, toldKept());
+    }
+
+    @Test
+    public void theOtherStreamEndsBeforeTheNewGameStarts() throws Exception {
+        liveStreamCanEnd();
+        ActivityController<ShortcutTrampoline> launch = launchFrom(Cocoon.PACKAGES.get(0), OTHER);
+        launch.get().startGame(GameSwitch.Step.END_STREAM_FIRST, new Intent(launch.get(), Game.class));
+        assertTrue(game.isFinishing());
+        assertFalse("Black until it is gone", launch.get().isFinishing());
+        assertNull(Shadows.shadowOf(launch.get()).getNextStartedActivity());
+        Game.instance = null;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        assertEquals(Game.class.getName(),
+                Shadows.shadowOf(launch.get()).getNextStartedActivity().getComponent().getClassName());
+        assertTrue(launch.get().isFinishing());
+        launch.destroy();
+        assertEquals(0, toldKept());
+    }
+
+    @Test
+    public void aStreamThatDoesNotEndHoldsNothingUpForLong() throws Exception {
+        liveStreamCanEnd();
+        ActivityController<ShortcutTrampoline> launch = launchFrom(Cocoon.PACKAGES.get(0), OTHER);
+        launch.get().startGame(GameSwitch.Step.END_STREAM_FIRST, new Intent(launch.get(), Game.class));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
+        assertTrue(launch.get().isFinishing());
+        assertEquals(Game.class.getName(),
+                Shadows.shadowOf(launch.get()).getNextStartedActivity().getComponent().getClassName());
     }
 
     // Android draws no starting window for a translucent or preview-less theme: the frontend would show meanwhile.

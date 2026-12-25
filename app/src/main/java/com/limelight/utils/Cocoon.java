@@ -1,5 +1,8 @@
 package com.limelight.utils;
 
+import android.app.PendingIntent;
+import android.content.Intent;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +17,17 @@ public final class Cocoon {
     /** Activity: launch a game's .art as its tile would (CocoonLaunch), with this permission. */
     public static final String LAUNCH_GAME = "net.d3adb5.cocoon.action.LAUNCH_GAME";
     public static final String LAUNCH_GAME_PERMISSION = "net.d3adb5.cocoon.permission.LAUNCH_GAME";
+    /**
+     * PendingIntent in a launch by a Cocoon that leaves a switch of games to Athena (Athena declares the capability
+     * switch-game): sent when the launched game doesn't start after all, so Cocoon stops tracking it.
+     */
+    public static final String EXTRA_KEPT = "net.d3adb5.cocoon.extra.KEPT";
 
     private Cocoon() {}
+
+    /** The launch's {@link #EXTRA_KEPT}, if a Cocoon made it; else null (the official Cocoon, older builds). */
+    public static PendingIntent kept(Intent launch) {
+        PendingIntent kept = launch == null ? null : launch.getParcelableExtra(EXTRA_KEPT);
+        return kept != null && PACKAGES.contains(kept.getCreatorPackage()) ? kept : null;
+    }
 }

@@ -3,13 +3,17 @@ package com.limelight;
 import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -28,9 +32,11 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.stream.GameSwitch;
 import com.limelight.stream.StreamRegistry;
 import com.limelight.ui.LaunchScreen;
 import com.limelight.utils.CacheHelper;
+import com.limelight.utils.Cocoon;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.RunningGameReminder;
 import com.limelight.utils.ServerHelper;
@@ -49,7 +55,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 public class ShortcutTrampoline extends AppCompatActivity {
@@ -74,6 +79,11 @@ public class ShortcutTrampoline extends AppCompatActivity {
     private volatile boolean waitingForNetwork;
     private boolean waitedForNetwork;
     private volatile boolean fallbackShown;
+
+    // The other game's stream gets this long to end before the new one starts anyway (Game then ends it itself)
+    private static final long STREAM_END_MS = 3_000;
+    // The launch went on to a stream (this game's, or Continue): else Cocoon hears that nothing changed
+    private boolean started;
 
     private static final String TAG = "ShortcutTrampoline";
     private static final String KEY_STEAM_APP_ID = "steamappid";
@@ -174,15 +184,10 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                             
                                             // Launch game if provided app ID, otherwise launch app view
                                             if (app != null) {
-                                                if (details.runningGameId == 0 || details.runningGameId == app.getAppId() || Objects.equals(details.runningGameUUID, app.getAppUUID())) {
-                                                    intentStack.add(quiet(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay)));
-
-                                                    // Close this activity
-                                                    finish();
-
-                                                    // Now start the activities; the stream takes over the black launch screen in place
-                                                    startActivities(intentStack.toArray(new Intent[]{}));
-                                                    overridePendingTransition(0, 0);
+                                                GameSwitch.Step step = GameSwitch.onHostAnswer(details.runningGameId, details.runningGameUUID,
+                                                        app.getAppId(), app.getAppUUID(), otherStream() != null);
+                                                if (step != GameSwitch.Step.ASK) {
+                                                    startGame(step, quiet(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay)));
                                                 } else {
                                                     // Create the start intent immediately, so we can safely unbind the managerBinder
                                                     // below before we return.
@@ -198,23 +203,22 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                             RunningGameReminder.name(ShortcutTrampoline.this, running),
                                                             RunningGameReminder.name(ShortcutTrampoline.this, app),
                                                             () -> {
+                                                                started = true;
                                                                 finish();
                                                                 if (!RunningGameReminder.continueThroughCocoon(ShortcutTrampoline.this,
                                                                         details.uuid, details.name, running, continueIntent)) {
+                                                                    tellCocoonKept();
                                                                     intentStack.add(continueIntent);
                                                                     startActivities(intentStack.toArray(new Intent[]{}));
                                                                     overridePendingTransition(0, 0);
                                                                 }
                                                             },
-                                                            () -> {
-                                                                intentStack.add(startIntent);
-                                                                finish();
-                                                                startActivities(intentStack.toArray(new Intent[]{}));
-                                                            },
-                                                            ShortcutTrampoline.this::finish);
+                                                            () -> startGame(GameSwitch.confirmed(otherStream() != null), startIntent),
+                                                            ShortcutTrampoline.this::cancelled);
                                                 }
                                             } else {
                                                 // Close this activity
+                                                started = true;
                                                 finish();
 
                                                 // Add the PC view at the back (and clear the task)
@@ -337,6 +341,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
         String host = computer != null && computer.name != null ? computer.name : getString(R.string.local_fallback_host);
         final Intent again = new Intent(getIntent());
         Runnable retry = () -> {
+            started = true; // the next one tells Cocoon
             finish();
             startActivity(again);
         };
@@ -473,10 +478,82 @@ public class ShortcutTrampoline extends AppCompatActivity {
             return false;
         }
         LimeLog.info("Shortcut: its stream is running, back to it");
+        started = true;
         finish();
         startActivity(quiet(new Intent(this, Game.class).putExtra(Game.EXTRA_RETURN_TO_STREAM, true)));
         overridePendingTransition(0, 0);
         return true;
+    }
+
+    // The stream of another game (connected, connecting or suspended); null without one. On an external display Game
+    // ends it itself (onNewIntent), as before.
+    private StreamRegistry.Stream otherStream() {
+        StreamRegistry.Stream stream = StreamRegistry.current();
+        return stream == null || prefConfig.enableFullExDisplay
+                || stream.shows(uuidString, app.getAppUUID(), app.getAppId()) ? null : stream;
+    }
+
+    // Starts the game; the stream takes over the black launch screen in place. Another game's stream ends first, under
+    // it: neither the launcher nor the old picture shows in between.
+    void startGame(GameSwitch.Step step, Intent start) {
+        StreamRegistry.Stream other = step == GameSwitch.Step.END_STREAM_FIRST ? otherStream() : null;
+        if (other == null) {
+            startNow(start);
+            return;
+        }
+        LimeLog.info("Shortcut: ending the other game's stream first");
+        other.disconnect();
+        startOnceEnded(start, SystemClock.uptimeMillis() + STREAM_END_MS);
+    }
+
+    private void startOnceEnded(Intent start, long deadline) {
+        if (isFinishing()) {
+            return; // left meanwhile
+        }
+        if (StreamRegistry.current() == null || SystemClock.uptimeMillis() >= deadline) {
+            startNow(start);
+        } else {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> startOnceEnded(start, deadline), 30);
+        }
+    }
+
+    private void startNow(Intent start) {
+        started = true;
+        intentStack.add(start);
+        finish();
+        startActivities(intentStack.toArray(new Intent[]{}));
+        overridePendingTransition(0, 0);
+    }
+
+    // Back to where the game was picked. A Cocoon that left the stream alone finds it as it was, not in front.
+    void cancelled() {
+        StreamRegistry.Stream stream = StreamRegistry.current();
+        int streamTask = stream != null ? stream.taskId() : -1;
+        if (GameSwitch.goesBehind(Cocoon.kept(getIntent()) != null, streamTask, getTaskId())) {
+            moveTaskToBack(true);
+        }
+        finish();
+    }
+
+    // Cocoon tracks the picked game since it launched it: it hears when that game didn't start after all.
+    private void tellCocoonKept() {
+        PendingIntent kept = Cocoon.kept(getIntent());
+        if (kept == null) {
+            return;
+        }
+        try {
+            kept.send();
+        } catch (PendingIntent.CanceledException e) {
+            LimeLog.info("Cocoon launched something else meanwhile");
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isFinishing() && !started) {
+            tellCocoonKept();
+        }
     }
 
     @Override
