@@ -126,5 +126,30 @@ public class HestiaCapabilitiesTest {
         assertTrue(result.hasClipboardSync());
         assertTrue(result.hasServerCommands());
         assertFalse(result.hasDisplayRecovery());
+        assertEquals("1.0.0", result.getStreamProtocol()); // an Ares from before the version
+
+        HestiaCapabilities newer = HestiaCapabilities.parse(json.replace("\"stream_pause\":1",
+                "\"protocol\":\"1.99.0\",\"something_new\":{\"a\":[1]},\"stream_pause\":1"));
+        assertEquals("1.99.0", newer.getStreamProtocol());
+        assertEquals(StreamProtocol.Match.COMPATIBLE, newer.streamMatch());
+        assertTrue(newer.isSupported());
+    }
+
+    @Test public void theStreamProtocolIsReadFromAnUnsupportedHestiaRangeToo() {
+        HestiaCapabilities caps = HestiaCapabilities.parse(VALID
+                .replace("\"min_client_protocol\":1", "\"min_client_protocol\":2")
+                .replace("\"limits\":{}", "\"limits\":{},\"ares\":{\"protocol\":\"2.0.0\"}"));
+        assertTrue(caps.isIncompatibleHermes());
+        assertEquals(StreamProtocol.Match.UPDATE_CLIENT, caps.streamMatch());
+    }
+
+    @Test public void aStreamProtocolOfTheWrongTypeCountsAsNone() {
+        for (String ares : new String[] {"[]", "\"2.0.0\"", "{\"protocol\":2}", "{\"protocol\":null}"}) {
+            HestiaCapabilities caps = HestiaCapabilities.parse(
+                    VALID.replace("\"limits\":{}", "\"limits\":{},\"ares\":" + ares));
+            assertEquals(ares, "1.0.0", caps.getStreamProtocol());
+            assertTrue(ares, caps.isSupported());
+        }
+        assertEquals(StreamProtocol.Match.COMPATIBLE, HestiaCapabilities.unsupported().streamMatch());
     }
 }

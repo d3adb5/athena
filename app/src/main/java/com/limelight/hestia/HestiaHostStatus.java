@@ -27,6 +27,8 @@ public final class HestiaHostStatus {
         READY,
         /** Hermes speaks a Hestia protocol range this client does not. */
         PROTOCOL_INCOMPATIBLE,
+        /** Another major version of the stream protocol: no stream starts until one side is updated. */
+        STREAM_PROTOCOL_INCOMPATIBLE,
         /** The host was Hermes, but its HTTPS API cannot be reached now. */
         API_UNREACHABLE,
         /** The API answered with an error; detail carries the host's message. */
@@ -167,6 +169,10 @@ public final class HestiaHostStatus {
         }
 
         Builder builder = new Builder(caps, now);
+        if (caps.streamMatch() != StreamProtocol.Match.COMPATIBLE) {
+            builder.add(Level.ERROR, Code.STREAM_PROTOCOL_INCOMPATIBLE, null, caps.getStreamProtocol());
+            return builder.build();
+        }
         if (caps.isIncompatibleHermes()) {
             builder.add(Level.ERROR, Code.PROTOCOL_INCOMPATIBLE, null,
                     caps.getMinClientProtocol() + "-" + caps.getMaxClientProtocol());

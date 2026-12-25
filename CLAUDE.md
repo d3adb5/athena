@@ -45,7 +45,9 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
   emits effects, which `Game` applies. `stream/StreamRegistry.java` is what code outside `Game` may ask of a stream;
   `stream/LaunchCurtain.java` is the launch screen.
 - `StreamSessionService.java` (background session), `suspend/` (screen off), `sessions/` (session announcements).
-- `hestia/` (Ares API; `hestia/AresHost.java` gates what only an Ares host gets).
+- `hestia/` (Ares API; `hestia/AresHost.java` gates what only an Ares host gets; `hestia/StreamProtocol.java` =
+  the stream protocol's semantic version, bumped with every wire change together with Ares and retroid-client's
+  CONTRACTS.md, never sent in session/prepare, whose keys Ares checks exactly).
 - `menu/` (the menu over the stream: `MenuNavigator` = pages, focus, question, tested; `StreamMenu` draws it;
   `MenuLook` = fixed sizes and drawables); `GameMenu.java` fills it.
 - `look/` (Settings > Look and following Retroid Tools' Quick Panel: `Look` = every colour, corner and time resolved,

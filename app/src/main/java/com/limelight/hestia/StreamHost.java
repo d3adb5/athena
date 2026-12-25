@@ -21,9 +21,16 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 /** What Game asks of a Hermes or Ares host beyond GameStream: a prepared session, and how it serves the stream. */
 public final class StreamHost {
-    /** On the main thread, with the notice to show or null; the launch goes on either way. */
+    /** On the main thread, with the notice to show or null; without {@code starts} the notice says why no stream can. */
     public interface Prepared {
-        void run(String notice);
+        void run(String notice, boolean starts);
+    }
+
+    /** The host speaks another major version of the stream protocol; the message says which side to update. */
+    private static final class Incompatible extends Exception {
+        Incompatible(String message) {
+            super(message);
+        }
     }
 
     private final Game game;
@@ -62,14 +69,28 @@ public final class StreamHost {
         hestiaPrepareHdr = hdr;
     }
 
-    /** Prepares the session off the main thread; needs httpConn. */
-    public void prepare(Prepared prepared) {
+    /** Whether {@link #prepare} has anything to ask: with no isolated session, only a known host's protocol. */
+    public boolean asks(boolean isolated) {
+        return httpConn != null && (isolated || aresHost.isFamily());
+    }
+
+    /** Checks the host's protocol and, for an isolated session, prepares it, off the main thread; needs httpConn. */
+    public void prepare(boolean isolated, Prepared prepared) {
         final boolean hestiaKnown = game.getIntent().getBooleanExtra(EXTRA_HESTIA_KNOWN, false);
         new Thread(() -> {
             String notice = null;
+            boolean starts = true;
             try {
-                notice = prepareHestiaSession(hestiaPrepareWidth, hestiaPrepareHeight, hestiaPrepareFps,
-                        hestiaPrepareBitrate, hestiaPrepareHdr, hestiaPrepareRefreshRate);
+                if (isolated) {
+                    notice = prepareHestiaSession(hestiaPrepareWidth, hestiaPrepareHeight, hestiaPrepareFps,
+                            hestiaPrepareBitrate, hestiaPrepareHdr, hestiaPrepareRefreshRate);
+                } else {
+                    checkStream(aresHost.streamCheck(httpConn));
+                }
+            } catch (Incompatible e) {
+                LimeLog.warning(e.getMessage());
+                notice = e.getMessage();
+                starts = false;
             } catch (java.io.IOException e) {
                 LimeLog.info("Hestia API unavailable; using GameStream launch: "
                         + e.getClass().getSimpleName());
@@ -78,8 +99,15 @@ public final class StreamHost {
                 }
             }
             final String finalNotice = notice;
-            game.runOnUiThread(() -> prepared.run(finalNotice));
+            final boolean finalStarts = starts;
+            game.runOnUiThread(() -> prepared.run(finalNotice, finalStarts));
         }, "HestiaSessionPrepare").start();
+    }
+
+    private void checkStream(HestiaCapabilities caps) throws Incompatible {
+        if (caps != null && caps.streamMatch() != StreamProtocol.Match.COMPATIBLE) {
+            throw new Incompatible(HestiaStatusUi.streamIncompatible(game, caps.getStreamProtocol()));
+        }
     }
 
     /**
@@ -88,9 +116,10 @@ public final class StreamHost {
      * host is simply not Hermes. Runs off the UI thread.
      */
     private String prepareHestiaSession(int width, int height, int fps, int bitrateKbps,
-            boolean hdr, int refreshRate) throws java.io.IOException {
+            boolean hdr, int refreshRate) throws java.io.IOException, Incompatible {
         HestiaCapabilities caps = aresHost.capabilities(httpConn);
         AresHost.remember(game, game.getIntent().getStringExtra(EXTRA_PC_UUID), caps.isHermes());
+        checkStream(caps);
         if (caps.isIncompatibleHermes()) {
             LimeLog.warning("Hermes protocol is incompatible; using GameStream launch");
             return game.getString(R.string.hestia_prepare_incompatible);

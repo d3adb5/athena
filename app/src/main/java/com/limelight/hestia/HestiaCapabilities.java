@@ -27,7 +27,7 @@ public final class HestiaCapabilities {
 
     private static final HestiaCapabilities UNSUPPORTED = new HestiaCapabilities(
             false, false, "", 0, 0, 0, false, false, false, false, false,
-            DEFAULT_SUPPORTED_FPS);
+            DEFAULT_SUPPORTED_FPS, StreamProtocol.UNANNOUNCED);
 
     private final boolean supported;
     private final boolean hermes;
@@ -41,12 +41,13 @@ public final class HestiaCapabilities {
     private final boolean displayRecovery;
     private final boolean gamescopeSession;
     private final int[] supportedFps;
+    private final String streamProtocol;
 
     private HestiaCapabilities(boolean supported, boolean hermes, String serverVersion,
             int serverProtocol, int minClientProtocol, int maxClientProtocol,
             boolean virtualDisplay, boolean clipboardSync,
             boolean serverCommands, boolean displayRecovery, boolean gamescopeSession,
-            int[] supportedFps) {
+            int[] supportedFps, String streamProtocol) {
         this.supported = supported;
         this.hermes = hermes;
         this.serverVersion = serverVersion;
@@ -59,6 +60,7 @@ public final class HestiaCapabilities {
         this.displayRecovery = displayRecovery;
         this.gamescopeSession = gamescopeSession;
         this.supportedFps = supportedFps;
+        this.streamProtocol = streamProtocol;
     }
 
     public static HestiaCapabilities unsupported() {
@@ -87,11 +89,14 @@ public final class HestiaCapabilities {
             Integer protocol = integer(obj, "hestia_protocol");
             Integer minimum = integer(obj, "min_client_protocol");
             Integer maximum = integer(obj, "max_client_protocol");
+            // Ares' own object: absent on Hermes and on an Ares from before it
+            String streamProtocol = StreamProtocol.announced(isObject(obj, "ares")
+                    ? string(obj.getAsJsonObject("ares"), "protocol") : null);
             HestiaCapabilities incompatible = new HestiaCapabilities(false, true, version,
                     protocol != null ? protocol : 0,
                     minimum != null ? minimum : 0,
                     maximum != null ? maximum : 0,
-                    false, false, false, false, false, DEFAULT_SUPPORTED_FPS);
+                    false, false, false, false, false, DEFAULT_SUPPORTED_FPS, streamProtocol);
 
             if (!isString(obj, "server_version") || !isString(obj, "base")
                     || !isObject(obj, "features") || !isObject(obj, "compatibility")
@@ -118,7 +123,7 @@ public final class HestiaCapabilities {
                     isTrue(features, "server_commands"),
                     isTrue(features, "display_recovery"),
                     isTrue(features, "gamescope_session"),
-                    fps);
+                    fps, streamProtocol);
         } catch (IllegalStateException | NumberFormatException | JsonSyntaxException ex) {
             return unsupported();
         }
@@ -208,6 +213,12 @@ public final class HestiaCapabilities {
     /** True for a Hermes host whose protocol range does not include this client. */
     public boolean isIncompatibleHermes() { return hermes && !supported; }
     public String getServerVersion() { return serverVersion; }
+    /** The stream protocol's version (MAJOR.MINOR.PATCH), {@link StreamProtocol#UNANNOUNCED} when the host says none. */
+    public String getStreamProtocol() { return streamProtocol; }
+    /** Whether a stream can work at all; always, for a host not of Ares' family. */
+    public StreamProtocol.Match streamMatch() {
+        return hermes ? StreamProtocol.match(StreamProtocol.VERSION, streamProtocol) : StreamProtocol.Match.COMPATIBLE;
+    }
     public int getServerProtocol() { return serverProtocol; }
     public int getMinClientProtocol() { return minClientProtocol; }
     public int getMaxClientProtocol() { return maxClientProtocol; }

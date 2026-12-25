@@ -51,7 +51,23 @@ public final class AresHost {
 
     /** Asked before the launch: an unknown host gets {@link #UNKNOWN_WAIT_MS} to answer. */
     public HestiaCapabilities capabilities(NvHTTP http) throws IOException {
-        HestiaCapabilities caps = http.getHestiaCapabilities(family ? 0 : UNKNOWN_WAIT_MS);
+        return capabilities(http, family ? 0 : UNKNOWN_WAIT_MS);
+    }
+
+    /**
+     * Asked before a launch that prepares no session, only of a host of the family: null for any other, or without an
+     * answer within {@link #UNKNOWN_WAIT_MS} (the launch goes on then).
+     */
+    public HestiaCapabilities streamCheck(NvHTTP http) {
+        try {
+            return family ? capabilities(http, UNKNOWN_WAIT_MS) : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private HestiaCapabilities capabilities(NvHTTP http, int timeoutMs) throws IOException {
+        HestiaCapabilities caps = http.getHestiaCapabilities(timeoutMs);
         family |= caps.isHermes();
         return caps;
     }

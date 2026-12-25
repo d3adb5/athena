@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.limelight.R;
+import com.limelight.hestia.StreamProtocol;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.LimelightCryptoProvider;
@@ -106,6 +107,21 @@ public class NvConnectionResumeTest {
 
         assertTrue(connection(false).startApp());
         assertEquals(List.of("serverinfo", "resume", "serverinfo", "launch"), requests());
+    }
+
+    @Test
+    public void resumeAndLaunchNameTheStreamProtocol() throws Exception {
+        serverInfo(GAME, UUID);
+        refuseResume("No running app to resume");
+        serverInfo(0, "");
+        answer("<gamesession>1</gamesession>");
+        assertTrue(connection(false).startApp());
+
+        for (String path : List.of("serverinfo", "resume", "serverinfo", "launch")) {
+            HttpUrl url = server.takeRequest().getRequestUrl();
+            assertEquals(path, url.encodedPathSegments().get(0));
+            assertEquals(path.equals("serverinfo") ? null : StreamProtocol.VERSION, url.queryParameter("aresProtocol"));
+        }
     }
 
     @Test

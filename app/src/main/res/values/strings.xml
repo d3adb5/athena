@@ -888,6 +888,8 @@
     <string name="hestia_prepare_ok">Ares: session prepared for %1$d×%2$d at %3$d FPS.</string>
     <string name="hestia_prepare_unreachable">The Ares API isn\'t responding, so the session settings weren\'t sent. Launching with default settings.</string>
     <string name="hestia_prepare_incompatible">This Ares version is incompatible with Athena. Launching with default settings.</string>
+    <string name="hestia_stream_update_ares">This Ares is incompatible with Athena: it speaks stream protocol %2$s, this app %1$s. Update Ares.</string>
+    <string name="hestia_stream_update_athena">This Ares is incompatible with Athena: it speaks stream protocol %2$s, this app %1$s. Update Athena.</string>
     <string name="hestia_prepare_no_virtual_display">Ares isn\'t offering isolated sessions to this device. Launching with default settings.</string>
     <string name="hestia_prepare_no_launch">Ares: this device lacks the “Launch Apps” permission, so no isolated session was requested. Grant it in the Ares web UI under PIN → Device Management.</string>
     <string name="hestia_prepare_fps_unsupported">Ares doesn\'t accept %1$d FPS (supported: %2$s). Launching with default settings.</string>

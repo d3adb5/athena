@@ -150,6 +150,16 @@ public class HestiaHostStatusTest {
         assertEquals("No privileged endpoint may be called", 1, host.requests);
     }
 
+    @Test public void anotherMajorOfTheStreamProtocolIsAnErrorAndStopsProbing() {
+        FakeHost host = FakeHost.healthy().respond(HestiaApi.CAPABILITIES, 200,
+                CAPS.replace("\"limits\":", "\"ares\":{\"protocol\":\"2.1.0\"},\"limits\":"));
+        HestiaHostStatus status = HestiaHostStatus.probe(host, false);
+        assertEquals(HestiaHostStatus.Level.ERROR, status.getLevel());
+        assertEquals(HestiaHostStatus.Code.STREAM_PROTOCOL_INCOMPATIBLE, status.getHeadline().code);
+        assertEquals("2.1.0", status.getHeadline().detail);
+        assertEquals("No privileged endpoint may be called", 1, host.requests);
+    }
+
     @Test public void rejectedCertificateAsksForRepair() {
         HestiaHostStatus status = HestiaHostStatus.probe(FakeHost.healthy().respond(
                 HestiaApi.CLIENT_PERMISSIONS, 401,

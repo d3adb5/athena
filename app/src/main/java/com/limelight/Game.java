@@ -4011,6 +4011,18 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         return false;
     }
 
+    // No connection was started: the host speaks a stream protocol this app doesn't
+    private void incompatibleHost(String message) {
+        if (spinner != null) {
+            spinner.dismiss();
+            spinner = null;
+        }
+        displayedFailureDialog = true;
+        lifecycle.connectionFailed();
+        showEndDialog(getString(R.string.conn_error_title), message);
+        finishSecondScreen();
+    }
+
     // The stream is over and the activity goes with the dialog
     private void showEndDialog(String title, String message) {
         launchScreen.failed();
@@ -4313,7 +4325,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!apply(lifecycle.connect())) {
             return; // once the network is up
         }
-        if (!vDisplay || httpConn == null) {
+        if (!streamHost.asks(vDisplay)) {
             // No enhanced session requested. Don't delay ordinary
             // Moonlight/GameStream streaming on non-Hermes hosts.
             conn.start(newAudioRenderer(),
@@ -4326,11 +4338,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // must fall back to the existing streaming implementation,
         // but on a Hermes host the user is told why, instead of
         // silently getting a stream without the requested display.
-        if (spinner != null) {
+        if (spinner != null && vDisplay) {
             spinner.setMessage(getString(R.string.hestia_preparing_session));
         }
-        streamHost.prepare(notice -> {
+        streamHost.prepare(vDisplay, (notice, starts) -> {
             if (!isFinishing() && !isDestroyed() && !lifecycle.keepsSuspended() && conn != null) {
+                if (!starts) {
+                    incompatibleHost(notice);
+                    return;
+                }
                 if (notice != null) {
                     notice(notice, true);
                 }

@@ -59,6 +59,7 @@ import com.limelight.hestia.HestiaHostStatus;
 import com.limelight.hestia.HestiaPermissions;
 import com.limelight.hestia.HestiaSessionRequest;
 import com.limelight.hestia.HestiaStreamInfo;
+import com.limelight.hestia.StreamProtocol;
 import okhttp3.ConnectionPool;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -1043,6 +1044,7 @@ public class NvHTTP {
             (!enableHdr ? "" : "&hdrMode=1&clientHdrCapVersion=0&clientHdrCapSupportedFlagsInUint32=0&clientHdrCapMetaDataId=NV_STATIC_METADATA_TYPE_1&clientHdrCapDisplayData=" + context.streamConfig.getHdrDisplayData()) +
             "&virtualDisplay=" + (context.streamConfig.getVirtualDisplay() ? 1 : 0) +
             (context.streamConfig.getVsyncDoubleBuffer() ? "&vsyncDoubleBuffer=1" : "") +
+            "&aresProtocol=" + StreamProtocol.VERSION +
             "&localAudioPlayMode=" + (context.streamConfig.getPlayLocalAudio() ? 1 : 0) +
             "&surroundAudioInfo=" + context.streamConfig.getAudioConfiguration().getSurroundAudioInfo() +
             "&remoteControllersBitmap=" + context.streamConfig.getAttachedGamepadMask() +

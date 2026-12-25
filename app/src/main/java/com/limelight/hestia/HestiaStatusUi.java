@@ -106,6 +106,14 @@ public final class HestiaStatusUi {
         return status.getServerVersion().isEmpty() ? "Ares" : "Ares " + status.getServerVersion();
     }
 
+    /** Which side to update, for a host of another major version of the stream protocol. */
+    static String streamIncompatible(Context c, String hostProtocol) {
+        boolean updateHost = StreamProtocol.match(StreamProtocol.VERSION, hostProtocol)
+                == StreamProtocol.Match.UPDATE_HOST;
+        return c.getString(updateHost ? R.string.hestia_stream_update_ares : R.string.hestia_stream_update_athena,
+                StreamProtocol.VERSION, hostProtocol);
+    }
+
     /** Localised explanation of one finding. */
     public static String describe(Context c, HestiaHostStatus.Item item, boolean recoveryOffered) {
         switch (item.code) {
@@ -114,6 +122,8 @@ public final class HestiaStatusUi {
             case PROTOCOL_INCOMPATIBLE:
                 return c.getString(R.string.hestia_item_protocol_incompatible,
                         HestiaCapabilities.CLIENT_PROTOCOL, item.detail);
+            case STREAM_PROTOCOL_INCOMPATIBLE:
+                return streamIncompatible(c, item.detail);
             case API_UNREACHABLE:
                 return c.getString(R.string.hestia_item_api_unreachable);
             case API_ERROR:

@@ -201,8 +201,12 @@ The stream ports reach moonlight-common-c through `LiSetPortOverrides` (our fork
   The version shows in Settings > Software Update. Releases and Actions artifacts are kept for a week, tags for good;
   each installs over the last, and an older one over a newer one (the Android versionCode is the same in all).
 - Host versions: Athena and Ares may differ. Each addition to GameStream is offered by the host and left unused when
-  absent. The Ares API has a protocol range (`min_client_protocol`, `max_client_protocol`); only a host whose range
-  leaves out Athena's is reported as incompatible, and the stream still starts, without the API's features.
+  absent. The additions together have a semantic version of their own, the stream protocol's (`StreamProtocol`; its
+  history is in retroid-client's docs/CONTRACTS.md): Ares announces it as `protocol` in its capabilities' `ares`
+  object, Athena as the launch parameter `aresProtocol`. The same major works together, and a host that says none
+  counts as 1.0.0; with another major no stream starts, and the message says whether to update Ares or Athena. The
+  Ares API has a protocol range too (`min_client_protocol`, `max_client_protocol`); a host whose range leaves out
+  Athena's is reported as incompatible, and the stream still starts, without the API's features.
 
 ## Credits
 
