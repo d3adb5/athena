@@ -9,6 +9,7 @@ import android.view.KeyEvent;
 import android.widget.Button;
 
 import com.limelight.R;
+import com.limelight.look.DialogLook;
 
 public class Dialog implements Runnable {
     private final String title;
@@ -126,6 +127,7 @@ public class Dialog implements Runnable {
         synchronized (rundownDialogs) {
             rundownDialogs.add(this);
             alert.show();
+            DialogLook.paint(alert);
         }
     }
 

@@ -16,6 +16,7 @@ import com.limelight.hestia.HestiaHostStatus;
 import com.limelight.hestia.HestiaStatusUi;
 import com.limelight.lists.ActionMenu;
 import com.limelight.lists.ListScreen;
+import com.limelight.look.DialogLook;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
@@ -623,6 +624,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
         dialogBuilder.setNegativeButton(getString(R.string.cancel), (dialog, which) -> dialog.dismiss());
         AlertDialog dialog = dialogBuilder.create();
         dialog.show();
+        DialogLook.paint(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String pin = otpInput.getText().toString();

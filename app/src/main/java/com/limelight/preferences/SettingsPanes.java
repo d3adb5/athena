@@ -1,9 +1,14 @@
 package com.limelight.preferences;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.text.TextUtils;
@@ -32,6 +37,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bytehamster.lib.preferencesearch.SearchPreference;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult;
 import com.limelight.R;
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
 import com.limelight.menu.MenuLook;
 import com.limelight.menu.MenuNavigator;
 import com.limelight.ui.HintLine;
@@ -49,9 +56,11 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     private static final int NARROW_DP = 560;
 
     private final StreamSettings activity;
+    private Look look = Looks.now();
     private final LinearLayout root;
     private final LinearLayout nav;
-    private final View navTitle;
+    private final LinearLayout navTitle;
+    private final View edge;
     private final ScrollView navScroll;
     private final LinearLayout navList;
     private final LinearLayout heading;
@@ -91,15 +100,14 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         container = activity.findViewById(R.id.stream_settings);
         ViewGroup parent = (ViewGroup) container.getParent();
         parent.removeView(container);
-        activity.getWindow().setBackgroundDrawable(new ColorDrawable(MenuLook.BACKGROUND));
 
         root = new LinearLayout(activity);
-        root.setBackgroundColor(MenuLook.BACKGROUND);
         nav = new LinearLayout(activity);
         nav.setOrientation(LinearLayout.VERTICAL);
         nav.setPadding(dp(10), dp(10), dp(10), dp(10));
-        nav.setBackgroundColor(0x29000000);
-        navTitle = navTitle();
+        navTitle = new LinearLayout(activity);
+        navTitle.setGravity(Gravity.CENTER_VERTICAL);
+        navTitle.setPadding(dp(6), 0, dp(6), dp(4));
         nav.addView(navTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(26)));
         navScroll = new ScrollView(activity);
         navScroll.setVerticalScrollBarEnabled(false);
@@ -110,8 +118,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         navScroll.addView(navList);
         nav.addView(navScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(nav);
-        View edge = new View(activity);
-        edge.setBackgroundColor(0x1AE6E1E5);
+        edge = new View(activity);
         root.addView(edge, new LinearLayout.LayoutParams(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout page = new LinearLayout(activity);
@@ -119,12 +126,12 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         page.setPadding(dp(12), dp(12), dp(12), dp(4));
         heading = new LinearLayout(activity);
         heading.setPadding(dp(12), 0, dp(12), 0);
-        title = MenuLook.text(activity, "", 20, MenuLook.TEXT);
+        title = MenuLook.text(activity, "", 20, look.text);
         title.setSingleLine();
         title.setEllipsize(TextUtils.TruncateAt.END);
         ViewCompat.setAccessibilityHeading(title, true);
         heading.addView(title);
-        count = MenuLook.text(activity, "", MenuLook.NOTE_SP, MenuLook.TEXT_2);
+        count = MenuLook.text(activity, "", MenuLook.NOTE_SP, look.text2);
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         beside.setMarginStart(dp(10));
@@ -142,6 +149,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         parent.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         fit();
+        paint(look);
 
         watch();
     }
@@ -173,12 +181,68 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         activity.getOnBackPressedDispatcher().addCallback(activity, back);
         activity.getSupportFragmentManager().addOnBackStackChangedListener(this::searchChanged);
         activity.getLifecycle().addObserver(this);
+        Looks.listen(activity, to -> {
+            fadeOff();
+            paint(to);
+        });
+    }
+
+    private void paint(Look to) {
+        look = to;
+        background();
+        root.setBackgroundColor(look.background);
+        nav.setBackgroundColor(look.nav);
+        edge.setBackgroundColor(look.button);
+        fillNavTitle();
+        title.setTextColor(look.text);
+        count.setTextColor(look.text2);
+        hints.paint(look);
+        for (NavItem item : items) {
+            item.paint(look);
+        }
+        if (rows != null) {
+            LookSetting.update(fragment);
+            rows.notifyItemRangeChanged(0, rows.getItemCount(), look); // the rows stay, and so does the focus
+        }
+    }
+
+    // The search page is the library's, with white words
+    private void background() {
+        Look shown = searching && look.light ? Look.BUILT_IN : look;
+        activity.getWindow().setBackgroundDrawable(new ColorDrawable(shown.background));
+        MenuLook.bars(activity.getWindow(), shown);
+    }
+
+    /** The picture as it was fades off the new look, but not while colours are tried. */
+    private void fadeOff() {
+        if (!look.motion || Looks.attempting() || root.getWidth() == 0 || !root.isAttachedToWindow()) {
+            return;
+        }
+        Bitmap was = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(was));
+        BitmapDrawable over = new BitmapDrawable(activity.getResources(), was);
+        over.setBounds(0, 0, was.getWidth(), was.getHeight());
+        root.getOverlay().add(over);
+        ObjectAnimator fade = ObjectAnimator.ofInt(over, "alpha", 255, 0).setDuration(MenuLook.SWITCH_MS);
+        fade.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                root.getOverlay().remove(over);
+            }
+        });
+        fade.start();
     }
 
     /** The panes {@code activity} shows its settings in, or null: a profile's editor has none. */
     @Nullable
     static SettingsPanes of(Activity activity) {
         return activity instanceof StreamSettings ? ((StreamSettings) activity).panes : null;
+    }
+
+    @Override
+    public void onStart(@NonNull LifecycleOwner owner) {
+        Looks.lookForTools();
+        LookSetting.update(fragment);
     }
 
     @Override
@@ -247,7 +311,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         items.clear();
         for (PreferenceCategory shown : categories) {
             int index = items.size();
-            NavItem item = new NavItem(activity, SettingsCategories.icon(shown), shown.getTitle());
+            NavItem item = new NavItem(activity, look, SettingsCategories.icon(shown), shown.getTitle());
             item.setOnClickListener(view -> {
                 boolean touched = item.isInTouchMode();
                 select(index, index - category, !touched);
@@ -259,7 +323,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         }
         // As on the host list before: not where the guide can't be read with a remote
         if (!activity.getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
-            NavItem help = new NavItem(activity, R.drawable.ic_help, activity.getString(R.string.category_help));
+            NavItem help = new NavItem(activity, look, R.drawable.ic_help, activity.getString(R.string.category_help));
             help.setOnClickListener(view -> HelpLauncher.launchSetupGuide(activity));
             add(help);
         }
@@ -298,12 +362,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         if (by == 0) {
             return;
         }
-        for (View view : new View[]{heading, container}) {
-            view.setTranslationX(dp(by > 0 ? MenuLook.PAGE_SLIDE : -MenuLook.PAGE_SLIDE));
-            view.setAlpha(0f);
-            view.animate().translationX(0f).alpha(1f).setDuration(MenuLook.PAGE_IN_MS)
-                    .setInterpolator(MenuLook.ENTER).withLayer();
-        }
+        MenuLook.slideIn(look, by, look.pageInMs, heading, container);
     }
 
     private void showCategory() {
@@ -355,6 +414,7 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         }
         searching = now;
         root.setVisibility(now ? View.INVISIBLE : View.VISIBLE);
+        background();
         if (!now && !placing) {
             placeAt(lastRow);
         }
@@ -515,9 +575,9 @@ final class SettingsPanes implements DefaultLifecycleObserver {
             int below = row.getBottom() + dp(6) - list.getHeight();
             int above = row.getTop() - dp(6);
             if (below > 0 && row.getHeight() < list.getHeight()) {
-                list.smoothScrollBy(0, below, MenuLook.EASE_OUT, MenuLook.SCROLL_MS);
+                list.smoothScrollBy(0, below, MenuLook.EASE_OUT, scrollMs());
             } else if (above < 0 && list.getChildAdapterPosition(row) > 0) {
-                list.smoothScrollBy(0, above, MenuLook.EASE_OUT, MenuLook.SCROLL_MS);
+                list.smoothScrollBy(0, above, MenuLook.EASE_OUT, scrollMs());
             }
         }
     }
@@ -574,6 +634,10 @@ final class SettingsPanes implements DefaultLifecycleObserver {
         }
     }
 
+    private int scrollMs() {
+        return look.motion ? MenuLook.SCROLL_MS : 1; // 0 would be the list's own time
+    }
+
     private void reveal(View item) {
         navScroll.post(() -> {
             int to = MenuNavigator.reveal(navScroll.getScrollY(), navScroll.getHeight(), navList.getHeight(),
@@ -582,24 +646,21 @@ final class SettingsPanes implements DefaultLifecycleObserver {
                 navScrolling.cancel();
             }
             if (to != navScroll.getScrollY()) {
-                navScrolling = ObjectAnimator.ofInt(navScroll, "scrollY", to).setDuration(MenuLook.SCROLL_MS);
+                navScrolling = ObjectAnimator.ofInt(navScroll, "scrollY", to).setDuration(scrollMs());
                 navScrolling.setInterpolator(MenuLook.EASE_OUT);
                 navScrolling.start();
             }
         });
     }
 
-    private View navTitle() {
-        LinearLayout line = new LinearLayout(activity);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(6), 0, dp(6), dp(4));
-        line.addView(HintLine.glyph(activity, "L"));
+    private void fillNavTitle() {
+        navTitle.removeAllViews();
+        navTitle.addView(HintLine.glyph(activity, look, "L"));
         TextView name = MenuLook.text(activity, activity.getString(R.string.settings_panes_title), MenuLook.NOTE_SP,
-                MenuLook.TEXT_2);
+                look.text2);
         name.setGravity(Gravity.CENTER);
-        line.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        line.addView(HintLine.glyph(activity, "R"));
-        return line;
+        navTitle.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        navTitle.addView(HintLine.glyph(activity, look, "R"));
     }
 
     private int dp(float value) {
@@ -610,9 +671,11 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     static final class NavItem extends LinearLayout {
         final TextView name;
         private final ImageView icon;
+        private Look look;
 
-        NavItem(Context context, int icon, CharSequence text) {
+        NavItem(Context context, Look look, int icon, CharSequence text) {
             super(context);
+            this.look = look;
             setGravity(Gravity.CENTER_VERTICAL);
             setPadding(MenuLook.dp(this, 10), 0, MenuLook.dp(this, 10), 0);
             setFocusable(true);
@@ -621,9 +684,9 @@ final class SettingsPanes implements DefaultLifecycleObserver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setDefaultFocusHighlightEnabled(false);
             }
-            this.icon = MenuLook.icon(context, icon, MenuLook.TEXT_2);
+            this.icon = MenuLook.icon(context, icon, look.text2);
             addView(this.icon, new LayoutParams(MenuLook.dp(this, 20), MenuLook.dp(this, 20)));
-            name = MenuLook.text(context, text, MenuLook.VALUE_SP, MenuLook.TEXT);
+            name = MenuLook.text(context, text, MenuLook.VALUE_SP, look.text);
             name.setSingleLine();
             name.setEllipsize(TextUtils.TruncateAt.END);
             LayoutParams after = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
@@ -646,13 +709,18 @@ final class SettingsPanes implements DefaultLifecycleObserver {
             }
         }
 
+        void paint(Look to) {
+            look = to;
+            draw();
+        }
+
         private void draw() {
-            setBackground(isFocused() ? MenuLook.focused(getContext(), 8)
-                    : isSelected() ? MenuLook.area(getContext(), 0x1CD0BCFF, 8, 0) : null);
-            int colour = isSelected() ? MenuLook.ACCENT : MenuLook.TEXT;
+            setBackground(isFocused() ? MenuLook.focused(getContext(), look, look.focusCorner)
+                    : isSelected() ? MenuLook.area(getContext(), look.selected, look.focusCorner, 0) : null);
+            int colour = isSelected() ? look.accent : look.text;
             name.setTextColor(colour);
             icon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                    isSelected() ? MenuLook.ACCENT : MenuLook.TEXT_2));
+                    isSelected() ? look.accent : look.text2));
         }
     }
 }

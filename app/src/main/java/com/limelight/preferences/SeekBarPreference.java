@@ -11,6 +11,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 
 import com.limelight.R;
+import com.limelight.look.DialogLook;
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
 
 import java.util.Locale;
 
@@ -21,6 +24,7 @@ public class SeekBarPreference extends Preference
     private static final String SEEKBAR_SCHEMA_URL = "http://schemas.moonlight-stream.com/apk/res/seekbar";
 
     private AlertDialog dialog;
+    private Look dialogLook;
     private SeekBar seekBar;
     private TextView valueText;
     private final Context context;
@@ -193,11 +197,19 @@ public class SeekBarPreference extends Preference
 
     /** What is saved, with its unit, for the settings' row. */
     String valueText() {
-        return SettingValue.number(shouldPersist() ? getPersistedInt(defaultValue) : currentValue, divisor, suffix,
+        return text(shouldPersist() ? getPersistedInt(defaultValue) : currentValue);
+    }
+
+    String text(int value) {
+        return SettingValue.number(value, divisor, suffix,
                 PreferenceConfiguration.MIC_USB_BOOST_PREF_STRING.equals(getKey()));
     }
 
     public void showDialog() {
+        if (dialogLook != Looks.now()) {
+            dialogLook = Looks.now();
+            dialog = null; // painted in another look
+        }
         AlertDialog dialog = getDialog();
         if (shouldPersist()) {
             // Something else may have saved another one since: a new resolution or frame rate sets the bitrate
@@ -205,6 +217,7 @@ public class SeekBarPreference extends Preference
         }
         updateSeekbar();
         dialog.show();
+        DialogLook.paint(dialog);
     }
 
     @Override

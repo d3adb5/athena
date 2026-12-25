@@ -65,8 +65,8 @@ public class SettingsPanesTest {
         press(KeyEvent.KEYCODE_BUTTON_L1);
         press(KeyEvent.KEYCODE_BUTTON_L1);
         assertEquals("Language", focusedTitle());
-        // Twelve categories: six presses at most
-        for (int i = 0; i < 12; i++) {
+        // Thirteen categories: six presses at most
+        for (int i = 0; i < 13; i++) {
             press(KeyEvent.KEYCODE_BUTTON_R1);
         }
         assertEquals("Language", focusedTitle());

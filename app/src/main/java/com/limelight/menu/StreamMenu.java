@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +29,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.limelight.R;
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +58,9 @@ public final class StreamMenu extends Dialog {
     private final TextView[] numbers = new TextView[STATUS.length];
     private final List<MenuEntry> entries = new ArrayList<>();
 
+    private Look look = Looks.now();
+    private Drawable behind;
+    private FrameLayout root;
     private View shade;
     private LinearLayout sheet;
     private FrameLayout header;
@@ -79,6 +85,18 @@ public final class StreamMenu extends Dialog {
         StreamMenu menu = new StreamMenu(context, R.style.ItemSheetTheme, actions, title, subtitle, null);
         menu.gone = gone;
         return menu;
+    }
+
+    /** Behind the menu, in place of what the window lies over: the preview's picture. Before it shows. */
+    public StreamMenu behind(Drawable picture) {
+        behind = picture;
+        return this;
+    }
+
+    /** The focus starts on {@code item}. Before it shows. */
+    public StreamMenu startOn(MenuItem item) {
+        navigator.startOn(item);
+        return this;
     }
 
     private StreamMenu(Context context, int theme, MenuPage first, String title, String subtitle, Status status) {
@@ -107,13 +125,19 @@ public final class StreamMenu extends Dialog {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | (inGame() ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0));
+        if (!inGame() && look.light) {
+            MenuLook.bars(window, look);
+        }
         setContentView(build());
         fill();
         reveal(false);
-        shade.setAlpha(0f);
-        sheet.setTranslationX(dp(width()));
-        shade.animate().alpha(1f).setDuration(MenuLook.ENTER_MS).setInterpolator(MenuLook.EASE_OUT);
-        sheet.animate().translationX(0f).setDuration(MenuLook.ENTER_MS).setInterpolator(MenuLook.SHEET_IN).withLayer();
+        if (look.menuInMs > 0) {
+            shade.setAlpha(0f);
+            sheet.setTranslationX(dp(width()));
+            shade.animate().alpha(1f).setDuration(look.menuInMs).setInterpolator(MenuLook.EASE_OUT);
+            sheet.animate().translationX(0f).setDuration(look.menuInMs)
+                    .setInterpolator(MenuLook.in(look.menuEasing)).withLayer();
+        }
         setOnDismissListener(dialog -> {
             main.removeCallbacks(tick);
             Runnable run = then;
@@ -132,7 +156,7 @@ public final class StreamMenu extends Dialog {
     }
 
     private int width() {
-        return inGame() ? MenuLook.WIDTH : MenuLook.ITEM_WIDTH;
+        return inGame() ? look.menuWidth : MenuLook.ITEM_WIDTH;
     }
 
     @Override
@@ -177,9 +201,9 @@ public final class StreamMenu extends Dialog {
         }
         closing = true;
         then = after;
-        shade.animate().alpha(0f).setDuration(MenuLook.EXIT_MS).setInterpolator(MenuLook.SHEET_OUT);
-        sheet.animate().translationX(sheet.getWidth()).setDuration(MenuLook.EXIT_MS)
-                .setInterpolator(MenuLook.SHEET_OUT).withLayer().withEndAction(this::dismiss);
+        shade.animate().alpha(0f).setDuration(look.menuOutMs).setInterpolator(MenuLook.out(look.menuEasing));
+        sheet.animate().translationX(sheet.getWidth()).setDuration(look.menuOutMs)
+                .setInterpolator(MenuLook.out(look.menuEasing)).withLayer().withEndAction(this::dismiss);
     }
 
     /** Gone at once, and whatever it was about to run with it: the stream leaves. */
@@ -262,22 +286,42 @@ public final class StreamMenu extends Dialog {
                 fill();
                 reveal(false);
                 boolean in = step == MenuNavigator.Step.PAGE_IN;
-                for (View view : new View[]{header, list}) {
-                    view.setTranslationX(dp(in ? MenuLook.PAGE_SLIDE : -MenuLook.PAGE_SLIDE));
-                    view.setAlpha(0f);
-                    view.animate().translationX(0f).alpha(1f).setInterpolator(MenuLook.ENTER)
-                            .setDuration(in ? MenuLook.PAGE_IN_MS : MenuLook.PAGE_OUT_MS);
-                }
+                MenuLook.slideIn(look, in ? 1 : -1, in ? look.pageInMs : look.pageOutMs, header, list);
                 return;
             default:
                 update(true);
                 reveal(true);
+                if (step == MenuNavigator.Step.FOCUS && navigator.asked() == null && navigator.focus().seen != null) {
+                    navigator.focus().seen.run();
+                }
+        }
+    }
+
+    /** Drawn again in another look, as it stands: the colours to pick from show themselves. */
+    public void paint(Look to) {
+        look = to;
+        if (root != null && !closing) {
+            dress();
+            fill();
+            reveal(false);
+        }
+    }
+
+    // Colours and corners; a shadow would show through a sheet that isn't opaque
+    private void dress() {
+        shade.setBackgroundColor(look.shade);
+        sheet.setBackground(MenuLook.sheet(getContext(), look));
+        sheet.setElevation(look.sheet >>> 24 == 0xFF ? dp(16) : 0);
+        for (TextView number : numbers) {
+            if (number != null) {
+                number.setTextColor(look.text2);
+            }
         }
     }
 
     private View build() {
         Context context = getContext();
-        FrameLayout root = new FrameLayout(context) {
+        root = new FrameLayout(context) {
             @Override
             protected void onWindowVisibilityChanged(int visibility) {
                 super.onWindowVisibilityChanged(visibility);
@@ -285,16 +329,14 @@ public final class StreamMenu extends Dialog {
             }
         };
         root.setMotionEventSplittingEnabled(false);
+        root.setBackground(behind);
         shade = new View(context);
-        shade.setBackgroundColor(MenuLook.SHADE);
         root.addView(shade);
         root.setOnClickListener(v -> close(null));
         root.setFocusable(false);
 
         sheet = new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackgroundColor(MenuLook.BACKGROUND);
-        sheet.setElevation(dp(16));
         sheet.setPadding(dp(10), dp(6), dp(10), dp(4));
         sheet.setClickable(true); // a miss beside a row isn't a tap on the game
         sheet.setFocusable(false);
@@ -324,6 +366,7 @@ public final class StreamMenu extends Dialog {
         }
         int width = Math.min(dp(width()), context.getResources().getDisplayMetrics().widthPixels);
         root.addView(sheet, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT));
+        dress();
         return root;
     }
 
@@ -336,7 +379,7 @@ public final class StreamMenu extends Dialog {
             if (i > 0) {
                 line.addView(new View(context), new LinearLayout.LayoutParams(0, 0, 1));
             }
-            numbers[i] = MenuLook.text(context, "", MenuLook.NOTE_SP, MenuLook.TEXT_2);
+            numbers[i] = MenuLook.text(context, "", MenuLook.NOTE_SP, look.text2);
             numbers[i].setSingleLine();
             line.addView(numbers[i]);
         }
@@ -365,7 +408,7 @@ public final class StreamMenu extends Dialog {
                 if (rounds.getChildCount() > 0) {
                     rounds.addView(new View(context), new LinearLayout.LayoutParams(0, 0, 1));
                 }
-                rounds.addView(entry(MenuEntry.round(context, item)),
+                rounds.addView(entry(MenuEntry.round(context, item, look)),
                         new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             list.addView(rounds);
@@ -373,7 +416,7 @@ public final class StreamMenu extends Dialog {
         addRows(page.rows);
         if (!page.last.isEmpty()) {
             View line = new View(context);
-            line.setBackgroundColor(MenuLook.LINE);
+            line.setBackgroundColor(look.line);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Math.max(1, dp(1)));
             params.setMargins(dp(8), dp(6), dp(8), dp(6));
@@ -385,11 +428,11 @@ public final class StreamMenu extends Dialog {
 
     private void addRows(List<MenuItem> items) {
         for (MenuItem item : items) {
-            MenuEntry row = entry(MenuEntry.row(getContext(), item));
+            MenuEntry row = entry(MenuEntry.row(getContext(), item, look));
             list.addView(row);
             if (item.kind == MenuItem.Kind.QUESTION) {
                 asker = row;
-                question = new MenuQuestion(getContext(), item);
+                question = new MenuQuestion(getContext(), item, look);
                 question.setVisibility(View.GONE);
                 question.stay.setOnClickListener(v -> tapped(() -> navigator.answer(false)));
                 question.go.setOnClickListener(v -> tapped(() -> navigator.answer(true)));
@@ -456,9 +499,9 @@ public final class StreamMenu extends Dialog {
         }
         LinearLayout words = new LinearLayout(context);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(oneLine(MenuLook.medium(MenuLook.text(context, title, MenuLook.TITLE_SP, MenuLook.TEXT))));
+        words.addView(oneLine(MenuLook.medium(MenuLook.text(context, title, look.titleSp, look.text))));
         if (subtitle != null) {
-            words.addView(oneLine(MenuLook.text(context, subtitle, MenuLook.NOTE_SP, MenuLook.TEXT_2)));
+            words.addView(oneLine(MenuLook.text(context, subtitle, MenuLook.NOTE_SP, look.text2)));
         }
         LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         rest.setMarginStart(inGame() ? dp(12) : 0);
@@ -491,13 +534,13 @@ public final class StreamMenu extends Dialog {
         LinearLayout chip = new LinearLayout(context);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(10), 0, dp(12), 0);
-        chip.setBackground(MenuLook.area(context, MenuLook.CHIP, 14, 0));
-        chip.addView(MenuLook.icon(context, page.rows.get(0).icon, MenuLook.ACCENT),
+        chip.setBackground(MenuLook.area(context, look.chip, 14, 0));
+        chip.addView(MenuLook.icon(context, page.rows.get(0).icon, look.accent),
                 new LinearLayout.LayoutParams(dp(18), dp(18)));
         LinearLayout.LayoutParams after = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         after.setMarginStart(dp(8));
-        chip.addView(oneLine(MenuLook.medium(MenuLook.text(context, page.title, MenuLook.VALUE_SP, MenuLook.ACCENT))),
+        chip.addView(oneLine(MenuLook.medium(MenuLook.text(context, page.title, MenuLook.VALUE_SP, look.accent))),
                 after);
         row.addView(chip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
         return row;
@@ -516,7 +559,7 @@ public final class StreamMenu extends Dialog {
             SpannableString text = new SpannableString(words);
             int at = words.indexOf(now[i]);
             if (at >= 0) {
-                text.setSpan(new ForegroundColorSpan(MenuLook.TEXT), at, at + now[i].length(), 0);
+                text.setSpan(new ForegroundColorSpan(look.text), at, at + now[i].length(), 0);
                 text.setSpan(new TypefaceSpan("sans-serif-medium"), at, at + now[i].length(), 0);
             }
             numbers[i].setText(text);
@@ -547,7 +590,7 @@ public final class StreamMenu extends Dialog {
                 if (scrolling != null) {
                     scrolling.cancel();
                 }
-                if (!glide) {
+                if (!glide || !look.motion) {
                     scroll.setScrollY(to);
                 } else if (to != scroll.getScrollY()) {
                     scrolling = ObjectAnimator.ofInt(scroll, "scrollY", to).setDuration(MenuLook.SCROLL_MS);

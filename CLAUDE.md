@@ -47,7 +47,11 @@ All under `app/src/main/java/com/limelight` unless a path says otherwise.
 - `StreamSessionService.java` (background session), `suspend/` (screen off), `sessions/` (session announcements).
 - `hestia/` (Ares API; `hestia/AresHost.java` gates what only an Ares host gets).
 - `menu/` (the menu over the stream: `MenuNavigator` = pages, focus, question, tested; `StreamMenu` draws it;
-  `MenuLook` = every colour, size and time); `GameMenu.java` fills it.
+  `MenuLook` = fixed sizes and drawables); `GameMenu.java` fills it.
+- `look/` (Settings > Look and following Retroid Tools' Quick Panel: `Look` = every colour, corner and time resolved,
+  pure and tested, `LookTest` pins the built-in one; `LookRow` = the settings' values; `Looks` = the one in force and
+  when Retroid Tools is asked; `DialogLook.paint` right after a dialog's show(); `preferences/LookSetting` = the page).
+  A new view takes its colours from `Looks.now()`, a new dialog gets the paint call.
 - `lists/` (the host and game lists: `ListScreen` = hint line, X's sheet of the tile's context menu, Start, the slide;
   the tiles draw their own focus) and `preferences/SettingsPanes.java` (the settings in two panes: `SettingsRows` = one
   category's rows, `SettingValue` = what a row shows; a profile's editor keeps the one list); `ui/HintLine.java`.

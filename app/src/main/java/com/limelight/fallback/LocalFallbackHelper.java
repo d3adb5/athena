@@ -25,6 +25,7 @@ import androidx.preference.PreferenceManager;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.look.DialogLook;
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
@@ -226,6 +227,7 @@ public final class LocalFallbackHelper {
                 })
                 .create();
         dialog.show();
+        DialogLook.paint(dialog);
         if (!countdown) {
             return;
         }
@@ -253,13 +255,13 @@ public final class LocalFallbackHelper {
     /** Away, and the game can't be played here: names the host and the game instead of the usual error. */
     public static void showNotInstalled(Activity activity, String host, String game, String reason, Runnable retry,
                                         Runnable done) {
-        new AlertDialog.Builder(activity)
+        DialogLook.paint(new AlertDialog.Builder(activity)
                 .setTitle(R.string.conn_error_title)
                 .setMessage(activity.getString(R.string.local_fallback_not_installed, host, game, reason))
                 .setPositiveButton(android.R.string.ok, (d, w) -> done.run())
                 .setNeutralButton(R.string.local_fallback_retry, (d, w) -> retry.run())
                 .setOnCancelListener(d -> done.run())
-                .show();
+                .show());
     }
 
     private static void launch(Context context, LocalEmulator emulator, String steamAppId, String game, String reason) {

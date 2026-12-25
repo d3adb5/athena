@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Look (com.limelight.look, com.limelight.preferences.LookSetting) -->
+<resources>
+    <item name="tile_look" type="id" />
+
+    <string name="category_look">Look</string>
+    <string name="look_follow">Follow Retroid Tools\' look</string>
+    <string name="look_follow_note">Colours, corners, transparency and animation as your Quick Panel has them</string>
+    <string name="look_follow_absent">Retroid Tools isn\'t installed. Athena uses the look below</string>
+    <string name="look_follow_older">Needs a newer Retroid Tools. Athena uses the look below</string>
+    <string name="look_from_panel">From Retroid Tools</string>
+    <string name="look_background">Background</string>
+    <string name="look_background_note">Behind menus, settings and lists</string>
+    <string name="look_text">Text</string>
+    <string name="look_text_note">Titles and values</string>
+    <string name="look_text_2">Secondary text</string>
+    <string name="look_text_2_note">Explanations, icons and hints</string>
+    <string name="look_accent">Accent</string>
+    <string name="look_accent_note">Switches, the selected category and the focus frame</string>
+    <string name="look_focus_tint">Focus tint</string>
+    <string name="look_focus_tint_note">How strongly the focused row is filled</string>
+    <string name="look_focus_corner">Focus corners</string>
+    <string name="look_title_size">Text size</string>
+    <string name="look_title_size_note">Row titles</string>
+    <string name="look_menu_opacity">Stream menu: opacity</string>
+    <string name="look_menu_opacity_note">Below 100 %, the game shows through</string>
+    <string name="look_menu_corner">Stream menu: corners</string>
+    <string name="look_menu_corner_note">Its inner corners, and those of dialogs</string>
+    <string name="look_menu_dim">Stream menu: dim behind</string>
+    <string name="look_menu_width">Stream menu: width</string>
+    <string name="look_menu_enter">Stream menu: opening</string>
+    <string name="look_menu_exit">Stream menu: closing</string>
+    <string name="look_motion">Animations</string>
+    <string name="look_motion_note">Menus, pages and tiles move. Off: they change at once</string>
+    <string name="look_preview">Preview the stream menu</string>
+    <string name="look_preview_note">Over a picture, with the look as it is now</string>
+    <string name="look_preview_game">Copper Lighthouse</string>
+    <string name="look_preview_host">Study PC</string>
+    <string name="look_reset">Reset the look</string>
+    <string name="look_reset_note">Athena\'s built-in look</string>
+
+    <string name="look_pick_note">Shown as you move, kept with A</string>
+    <string name="look_mix">Mix your own…</string>
+    <string name="look_red">Red</string>
+    <string name="look_green">Green</string>
+    <string name="look_blue">Blue</string>
+
+    <string name="look_unit_dp">dp</string>
+    <string name="look_unit_sp">sp</string>
+    <string name="look_unit_ms">ms</string>
+
+    <!-- Each list's names are in its colours' order; the first is the built-in one -->
+    <array name="look_background_colours">
+        <item>#FF1C1B1F</item>
+        <item>#FF000000</item>
+        <item>#FF14202C</item>
+        <item>#FF10242B</item>
+        <item>#FF1E241C</item>
+        <item>#FF2A1E22</item>
+        <item>#FFF7F2FA</item>
+    </array>
+    <string-array name="look_background_names">
+        <item>Graphite</item>
+        <item>Black</item>
+        <item>Navy</item>
+        <item>Harbor</item>
+        <item>Moss</item>
+        <item>Plum</item>
+        <item>White</item>
+    </string-array>
+    <array name="look_text_colours">
+        <item>#FFE6E1E5</item>
+        <item>#FFFFFFFF</item>
+        <item>#FFE3F1F2</item>
+        <item>#FF1D1B20</item>
+    </array>
+    <string-array name="look_text_names">
+        <item>Soft white</item>
+        <item>White</item>
+        <item>Ice</item>
+        <item>Black</item>
+    </string-array>
+    <array name="look_text_2_colours">
+        <item>#FFCAC4D0</item>
+        <item>#FFA9C4C8</item>
+        <item>#FFE6E1E5</item>
+        <item>#FF49454F</item>
+    </array>
+    <string-array name="look_text_2_names">
+        <item>Grey</item>
+        <item>Mist</item>
+        <item>Soft white</item>
+        <item>Dark grey</item>
+    </string-array>
+    <array name="look_accent_colours">
+        <item>#FFD0BCFF</item>
+        <item>#FFA8C7FA</item>
+        <item>#FF80CBC4</item>
+        <item>#FFA5D6A7</item>
+        <item>#FFF2B66D</item>
+        <item>#FFF48FB1</item>
+        <item>#FFEF9A9A</item>
+        <item>#FFE6E1E5</item>
+    </array>
+    <string-array name="look_accent_names">
+        <item>Lilac</item>
+        <item>Blue</item>
+        <item>Teal</item>
+        <item>Green</item>
+        <item>Amber</item>
+        <item>Pink</item>
+        <item>Red</item>
+        <item>Grey</item>
+    </string-array>
+</resources>

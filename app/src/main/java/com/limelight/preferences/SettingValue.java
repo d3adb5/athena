@@ -26,15 +26,26 @@ final class SettingValue {
     final String text;
     /** Null: none. */
     final CharSequence explanation;
+    /** Drawn before the text; 0: none. */
+    final int colour;
 
     private SettingValue(Kind kind, boolean on, String text, CharSequence explanation) {
+        this(kind, on, text, explanation, 0);
+    }
+
+    SettingValue(Kind kind, boolean on, String text, CharSequence explanation, int colour) {
         this.kind = kind;
         this.on = on;
         this.text = text;
+        this.colour = colour;
         this.explanation = TextUtils.isEmpty(explanation) ? null : explanation;
     }
 
     static SettingValue of(Preference preference) {
+        SettingValue look = LookSetting.value(preference);
+        if (look != null) {
+            return look;
+        }
         CharSequence summary = preference.getSummary();
         if (preference instanceof TwoStatePreference) {
             return new SettingValue(Kind.SWITCH, ((TwoStatePreference) preference).isChecked(), null, summary);

@@ -135,6 +135,15 @@ Its own:
   style says `enabled = true` (retroid-client's `NoticeStyleClient`: the docs/NOTICE_STYLE.md text from Retroid
   Tools' provider `local.retroid.tools.notice`, asked at stream start and on resume, no polling): drawn in the
   stream's view tree at the top edge, 2 or 3.5 s (session information 4 s). No Retroid Tools, a failed call or off: Toasts as before.
+- Settings > Look (`look/`): colours (a short list, "Mix your own" last), focus, text size, the stream menu's opacity,
+  corners, dim, width and times, animations on or off, a preview and a reset. "Follow Retroid Tools' look" (off by
+  default) takes the Quick Panel's values instead, for the menu over the stream, the settings, the host and game
+  lists and the dialogs; the rows it decides are dimmed and yours come back with the switch off. It needs a Retroid
+  Tools that declares `panel-look:1` (retroid-client's `PanelLookClient`, docs/PANEL_LOOK.md: the call `look` on the
+  provider `local.retroid.tools.notice`), asked off the main thread as a list, the settings or a stream comes to the
+  front; nothing waits and nothing polls: the last answer counts, Athena's own look if there never was one. Always
+  Athena's own: the menu is a sheet at the right, its width, no blur; the launch screen stays black. With nothing
+  followed or changed everything is drawn as before, Android's dialogs too.
 - `local.retroid.athena.action.MICROPHONE_SETTINGS` (exported alias `.MicrophoneSettings`) opens the settings at the
   microphone, for Retroid Tools' Quick Panel; it reads no extras.
 - Local fallback for Steam library shortcuts (Settings > Host > Play locally when away from home, Home

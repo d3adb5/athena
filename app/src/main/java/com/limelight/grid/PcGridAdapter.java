@@ -11,6 +11,7 @@ import com.limelight.PcView;
 import com.limelight.R;
 import com.limelight.hestia.HestiaStatusUi;
 import com.limelight.lists.HostLine;
+import com.limelight.lists.TileLook;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -100,7 +101,7 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
         badge.setVisibility(trouble ? View.VISIBLE : View.GONE);
         label.setText(text);
         label.setTextColor(trouble ? HestiaStatusUi.colorFor(context, obj.details.hestiaStatus.getLevel())
-                : HINT_COLOUR);
+                : TileLook.hint(HINT_COLOUR));
         imgView.setContentDescription(obj.details.name + ", " + text);
     }
 }

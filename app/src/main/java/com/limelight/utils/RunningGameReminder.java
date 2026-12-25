@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import com.limelight.R;
+import com.limelight.look.DialogLook;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 
@@ -28,7 +29,7 @@ public final class RunningGameReminder {
                 parent.getString(R.string.cancel)
         };
         Runnable[] actions = {onContinue, onQuitAndStart, onCancel};
-        new AlertDialog.Builder(parent)
+        DialogLook.paint(new AlertDialog.Builder(parent)
                 .setTitle(parent.getString(R.string.running_game_title, running))
                 .setItems(items, (dialog, which) -> {
                     if (actions[which] != null) {
@@ -40,7 +41,7 @@ public final class RunningGameReminder {
                         onCancel.run();
                     }
                 })
-                .show();
+                .show());
     }
 
     /** The host's running app from its cached app list, by UUID or id; null if it isn't there. */

@@ -13,25 +13,28 @@ import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 
 import com.limelight.R;
+import com.limelight.look.Look;
 
 /** An entry drawn: a row, or a round switch with its name under it. */
 abstract class MenuEntry extends LinearLayout {
     final MenuItem item;
+    final Look look;
     private boolean focused;
     private Boolean on;
 
-    private MenuEntry(Context context, MenuItem item) {
+    private MenuEntry(Context context, MenuItem item, Look look) {
         super(context);
         this.item = item;
+        this.look = look;
         setContentDescription(item.note == null ? item.label : item.label + ", " + item.note);
     }
 
-    static MenuEntry row(Context context, MenuItem item) {
-        return new Row(context, item);
+    static MenuEntry row(Context context, MenuItem item, Look look) {
+        return new Row(context, item, look);
     }
 
-    static MenuEntry round(Context context, MenuItem item) {
-        return new Round(context, item);
+    static MenuEntry round(Context context, MenuItem item, Look look) {
+        return new Round(context, item, look);
     }
 
     /** Draws the entry as it is now; {@code animate}: what changed since the last time stands out for a moment. */
@@ -70,41 +73,46 @@ abstract class MenuEntry extends LinearLayout {
         private MenuSwitch toggle;
         private ImageView tick;
 
-        Row(Context context, MenuItem item) {
-            super(context, item);
+        Row(Context context, MenuItem item, Look look) {
+            super(context, item, look);
             boolean red = item.red;
             setGravity(Gravity.CENTER_VERTICAL);
             setMinimumHeight(MenuLook.dp(this, MenuLook.ROW_HEIGHT));
             setPadding(MenuLook.dp(this, 12), MenuLook.dp(this, 4), MenuLook.dp(this, 12), MenuLook.dp(this, 4));
             if (item.icon != 0) {
                 int icon = MenuLook.dp(this, 22);
-                addView(MenuLook.icon(context, item.icon, red ? MenuLook.RED_TEXT : MenuLook.TEXT_2),
+                addView(MenuLook.icon(context, item.icon, red ? look.redText : look.text2),
                         new LayoutParams(icon, icon));
+            }
+            if (item.dot != null) {
+                View dot = new View(context);
+                dot.setBackground(item.dot);
+                addView(dot, new LayoutParams(MenuLook.dp(this, 18), MenuLook.dp(this, 18)));
             }
             LinearLayout words = new LinearLayout(context);
             words.setOrientation(VERTICAL);
-            words.addView(MenuLook.text(context, item.label, MenuLook.TITLE_SP,
-                    red ? MenuLook.RED_TEXT : MenuLook.TEXT));
+            words.addView(MenuLook.text(context, item.label, look.titleSp,
+                    red ? look.redText : look.text));
             if (item.note != null) {
-                words.addView(MenuLook.text(context, item.note, MenuLook.NOTE_SP, MenuLook.TEXT_2));
+                words.addView(MenuLook.text(context, item.note, MenuLook.NOTE_SP, look.text2));
             }
             LayoutParams middle = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-            middle.setMarginStart(item.icon != 0 ? MenuLook.dp(this, 14) : 0);
+            middle.setMarginStart(item.icon != 0 || item.dot != null ? MenuLook.dp(this, 14) : 0);
             addView(words, middle);
             if (item.value != null) {
-                value = MenuLook.text(context, "", MenuLook.VALUE_SP, MenuLook.TEXT_2);
+                value = MenuLook.text(context, "", MenuLook.VALUE_SP, look.text2);
                 value.setSingleLine();
                 value.setEllipsize(TextUtils.TruncateAt.END);
                 value.setMaxWidth(MenuLook.dp(this, 150));
                 end(value);
             }
             if (item.kind == MenuItem.Kind.PAGE && item.value == null) {
-                end(MenuLook.text(context, "›", 20, MenuLook.TEXT_2));
+                end(MenuLook.text(context, "›", 20, look.text2));
             } else if (item.kind == MenuItem.Kind.SWITCH) {
-                toggle = new MenuSwitch(context);
+                toggle = new MenuSwitch(context, look);
                 end(toggle);
-            } else if (item.kind == MenuItem.Kind.CHOICE) {
-                tick = MenuLook.icon(context, R.drawable.ic_check, MenuLook.ACCENT);
+            } else if (item.state != null) {
+                tick = MenuLook.icon(context, R.drawable.ic_check, look.accent);
                 end(tick);
             }
         }
@@ -127,7 +135,7 @@ abstract class MenuEntry extends LinearLayout {
 
         @Override
         void drawFocus(boolean focus) {
-            setBackground(focus ? MenuLook.focused(getContext(), 8) : null);
+            setBackground(focus ? MenuLook.focused(getContext(), look, look.focusCorner) : null);
         }
 
         @Override
@@ -148,14 +156,14 @@ abstract class MenuEntry extends LinearLayout {
         private final GradientDrawable fill = new GradientDrawable();
         private final GradientDrawable ring = new GradientDrawable();
 
-        Round(Context context, MenuItem item) {
-            super(context, item);
+        Round(Context context, MenuItem item, Look look) {
+            super(context, item, look);
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER_HORIZONTAL);
-            circle = MenuLook.icon(context, item.icon, MenuLook.TEXT);
+            circle = MenuLook.icon(context, item.icon, look.text);
             int reach = MenuLook.dp(this, REACH);
             fill.setShape(GradientDrawable.OVAL);
-            fill.setColor(MenuLook.BUTTON);
+            fill.setColor(look.button);
             ring.setShape(GradientDrawable.OVAL);
             LayerDrawable layers = new LayerDrawable(new GradientDrawable[]{fill, ring});
             layers.setLayerInset(0, reach, reach, reach, reach);
@@ -164,7 +172,7 @@ abstract class MenuEntry extends LinearLayout {
             circle.setPadding(inside, inside, inside, inside);
             int size = MenuLook.dp(this, CIRCLE) + 2 * reach;
             addView(circle, new LayoutParams(size, size));
-            name = MenuLook.text(context, item.label, 12, MenuLook.TEXT_2);
+            name = MenuLook.text(context, item.label, 12, look.text2);
             name.setGravity(Gravity.CENTER);
             name.setSingleLine();
             name.setEllipsize(TextUtils.TruncateAt.END);
@@ -175,16 +183,16 @@ abstract class MenuEntry extends LinearLayout {
 
         @Override
         View drawState(boolean on) {
-            fill.setColor(on ? MenuLook.ACCENT : MenuLook.BUTTON);
+            fill.setColor(on ? look.accent : look.button);
             circle.setImageTintList(android.content.res.ColorStateList.valueOf(
-                    on ? MenuLook.ON_ACCENT : MenuLook.TEXT));
+                    on ? look.onAccent : look.text));
             return circle;
         }
 
         @Override
         void drawFocus(boolean focus) {
-            ring.setStroke(MenuLook.dp(this, 2), focus ? MenuLook.RING : 0);
-            name.setTextColor(focus ? MenuLook.TEXT : MenuLook.TEXT_2);
+            ring.setStroke(MenuLook.dp(this, 2), focus ? look.ring : 0);
+            name.setTextColor(focus ? look.text : look.text2);
         }
     }
 }

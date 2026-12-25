@@ -76,6 +76,7 @@ import com.limelight.suspend.Reconnect;
 import com.limelight.suspend.ResumeWait;
 import com.limelight.suspend.SuspendedStream;
 import com.limelight.utils.UiHelper;
+import com.limelight.look.DialogLook;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
@@ -4704,10 +4705,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         final MouseModeOption[] optionArray = options.toArray(new MouseModeOption[0]);
 
-        new AlertDialog.Builder(context)
+        AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(getString(R.string.game_menu_select_mouse_mode))
-                .setItems(labels, (dialog, which) -> {
-                    dialog.dismiss();
+                .setItems(labels, (shown, which) -> {
+                    shown.dismiss();
                     MouseModeOption selected = optionArray[which];
                     if (selected.index == -1) {
                         toggleMouseLocalCursor();
@@ -4715,8 +4716,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         setMouseMode(selected.index);
                     }
                 })
-                .create()
-                .show();
+                .create();
+        dialog.show();
+        DialogLook.paint(dialog);
     }
 
     // What the stream's menu (GameMenu) shows and changes
@@ -4883,6 +4885,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         AlertDialog dialog = builder.create();
         dialog.show();
+        DialogLook.paint(dialog);
     }
 
     @Override

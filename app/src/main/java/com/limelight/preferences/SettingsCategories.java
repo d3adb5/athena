@@ -70,6 +70,8 @@ final class SettingsCategories {
                 return R.drawable.ic_computer;
             case "checkbox_smart_clipboard_sync":
                 return R.drawable.ic_settings;
+            case "category_look":
+                return R.drawable.ic_settings_look;
             case "category_special_key_layout":
                 return R.drawable.ic_stream_menu_keyboard;
             case "category_host_ports":

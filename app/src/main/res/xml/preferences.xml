@@ -797,6 +797,149 @@
     </com.limelight.preferences.CollapsiblePreferenceCategory>
 
     <com.limelight.preferences.CollapsiblePreferenceCategory
+        android:key="category_look"
+        app:initialExpandedChildrenCount="3"
+        android:title="@string/category_look"
+        app:iconSpaceReserved="false">
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="look_follow"
+            android:summary="@string/look_follow_note"
+            android:title="@string/look_follow"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_background"
+            android:summary="@string/look_background_note"
+            android:title="@string/look_background"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_text"
+            android:summary="@string/look_text_note"
+            android:title="@string/look_text"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_text_secondary"
+            android:summary="@string/look_text_2_note"
+            android:title="@string/look_text_2"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_accent"
+            android:summary="@string/look_accent_note"
+            android:title="@string/look_accent"
+            app:iconSpaceReserved="false" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="22"
+            android:key="look_focus_tint"
+            android:max="60"
+            android:summary="@string/look_focus_tint_note"
+            android:text="%"
+            android:title="@string/look_focus_tint"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="2"
+            seekbar:min="0"
+            seekbar:step="2" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="8"
+            android:key="look_focus_corner"
+            android:max="24"
+            android:text="@string/look_unit_dp"
+            android:title="@string/look_focus_corner"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="2"
+            seekbar:min="0"
+            seekbar:step="2" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="16"
+            android:key="look_title_size"
+            android:max="22"
+            android:summary="@string/look_title_size_note"
+            android:text="@string/look_unit_sp"
+            android:title="@string/look_title_size"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="1"
+            seekbar:min="12"
+            seekbar:step="1" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="100"
+            android:key="look_menu_opacity"
+            android:max="100"
+            android:summary="@string/look_menu_opacity_note"
+            android:text="%"
+            android:title="@string/look_menu_opacity"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="4"
+            seekbar:min="40"
+            seekbar:step="4" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="0"
+            android:key="look_menu_corner"
+            android:max="40"
+            android:summary="@string/look_menu_corner_note"
+            android:text="@string/look_unit_dp"
+            android:title="@string/look_menu_corner"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="4"
+            seekbar:min="0"
+            seekbar:step="4" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="45"
+            android:key="look_menu_dim"
+            android:max="90"
+            android:text="%"
+            android:title="@string/look_menu_dim"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="5"
+            seekbar:min="0"
+            seekbar:step="5" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="360"
+            android:key="look_menu_width"
+            android:max="480"
+            android:text="@string/look_unit_dp"
+            android:title="@string/look_menu_width"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="10"
+            seekbar:min="300"
+            seekbar:step="10" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="220"
+            android:key="look_menu_enter"
+            android:max="600"
+            android:text="@string/look_unit_ms"
+            android:title="@string/look_menu_enter"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="20"
+            seekbar:min="0"
+            seekbar:step="20" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="180"
+            android:key="look_menu_exit"
+            android:max="600"
+            android:text="@string/look_unit_ms"
+            android:title="@string/look_menu_exit"
+            app:iconSpaceReserved="false"
+            seekbar:keyStep="20"
+            seekbar:min="0"
+            seekbar:step="20" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="look_motion"
+            android:summary="@string/look_motion_note"
+            android:title="@string/look_motion"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_preview"
+            android:summary="@string/look_preview_note"
+            android:title="@string/look_preview"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="look_reset"
+            android:summary="@string/look_reset_note"
+            android:title="@string/look_reset"
+            app:iconSpaceReserved="false" />
+    </com.limelight.preferences.CollapsiblePreferenceCategory>
+
+    <com.limelight.preferences.CollapsiblePreferenceCategory
         android:key="category_special_key_layout"
         app:initialExpandedChildrenCount="1"
         android:title="@string/title_special_key_layout"

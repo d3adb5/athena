@@ -11,17 +11,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.limelight.R;
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
 import com.limelight.menu.MenuLook;
 
 /**
  * The launch screen's answer when a resume-only connection finds no game to resume: what happened, "Close", and,
  * when nothing else runs on the host, "Start it". Focus starts on Close; left and right move, A presses, B closes.
+ * The screen stays black in every look; only the button with the focus takes the accent.
  */
 public final class StartQuestion {
     private static final float LOGO_AT = .34f;
     private static final int LOGO_DP = 150;
     private static final int FADE_MS = 150;
 
+    private final Look look = Looks.now();
     private final FrameLayout curtain;
     private final Runnable close;
     private final Runnable start;
@@ -167,12 +171,12 @@ public final class StartQuestion {
     private void refresh() {
         for (int i = 0; i < buttons.length; i++) {
             boolean on = i == focused;
-            buttons[i].setTextColor(on ? MenuLook.ON_ACCENT : 0xFFFFFFFF);
-            buttons[i].setBackground(MenuLook.area(curtain.getContext(), on ? MenuLook.ACCENT : 0x1FFFFFFF, 22, 0));
+            buttons[i].setTextColor(on ? look.onAccent : 0xFFFFFFFF);
+            buttons[i].setBackground(MenuLook.area(curtain.getContext(), on ? look.accent : 0x1FFFFFFF, 22, 0));
             View ring = (View) buttons[i].getParent();
             android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
             edge.setCornerRadius(dp(27));
-            edge.setStroke(dp(2), MenuLook.RING);
+            edge.setStroke(dp(2), look.ring);
             ring.setBackground(on ? edge : null);
         }
     }

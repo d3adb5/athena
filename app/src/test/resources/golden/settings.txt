@@ -123,6 +123,25 @@ Soft keyboard, performance information, touch mode switching, send special keys
     CheckBoxPreference checkbox_rest_wifi_while_paused title=Let Wi-Fi rest while paused summary=While the stream is paused in the background, Wi-Fi may save power. Coming back can take a moment longer. Off: Wi-Fi stays at full speed the whole time
     CheckBoxPreference checkbox_reconnect_when_lost title=Reconnect after a lost connection summary=When the connection drops, continue the same game as soon as the host answers again. Behind another app, the stream waits until you come back. Off: a lost connection ends the stream
     ListPreference list_reconnect_limit title=Stop trying to reconnect after summary=10 s value=10 entries=[10 s, 15 s, 30 s] values=[10, 15, 30]
+  CollapsiblePreferenceCategory category_look title=Look summary=null disabled unselectable
+    CheckBoxPreference look_follow title=Follow Retroid Tools' look summary=Colours, corners, transparency and animation as your Quick Panel has them disabled
+    Preference look_background title=Background summary=Behind menus, settings and lists
+    Preference look_text title=Text summary=Titles and values
+    CollapseActionPreference category_look_collapse title=Show fewer options summary=null hidden
+    Preference look_text_secondary title=Secondary text summary=Explanations, icons and hints
+    Preference look_accent title=Accent summary=Switches, the selected category and the focus frame
+    SeekBarPreference look_focus_tint title=Focus tint summary=How strongly the focused row is filled
+    SeekBarPreference look_focus_corner title=Focus corners summary=null
+    SeekBarPreference look_title_size title=Text size summary=Row titles
+    SeekBarPreference look_menu_opacity title=Stream menu: opacity summary=Below 100 %, the game shows through
+    SeekBarPreference look_menu_corner title=Stream menu: corners summary=Its inner corners, and those of dialogs
+    SeekBarPreference look_menu_dim title=Stream menu: dim behind summary=null
+    SeekBarPreference look_menu_width title=Stream menu: width summary=null
+    SeekBarPreference look_menu_enter title=Stream menu: opening summary=null
+    SeekBarPreference look_menu_exit title=Stream menu: closing summary=null
+    CheckBoxPreference look_motion title=Animations summary=Menus, pages and tiles move. Off: they change at once
+    Preference look_preview title=Preview the stream menu summary=Over a picture, with the look as it is now
+    Preference look_reset title=Reset the look summary=Athena's built-in look
   CollapsiblePreferenceCategory category_special_key_layout title=Special keys summary=null disabled unselectable
     CheckBoxPreference checkbox_enable_clear_default_special_button title=Disable default Special Keys summary=If you feel the built-in commands in the Back Menu are useless, you can disable them and use your imported ones.
     CollapseActionPreference category_special_key_layout_collapse title=Show fewer options summary=null hidden

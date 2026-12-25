@@ -1,5 +1,7 @@
 package com.limelight.menu;
 
+import android.graphics.drawable.Drawable;
+
 /** One entry of the stream's menu: what it says and what A does on it. No views here. */
 public final class MenuItem {
     /** Asked each time it is drawn: the menu stays open while states change. */
@@ -36,6 +38,12 @@ public final class MenuItem {
     public String note;
     public Value value;
 
+    /** In the icon's place, in its own colours: null for none. */
+    public Drawable dot;
+
+    /** Runs as the entry gets the focus: null for nothing. */
+    public Runnable seen;
+
     /** Drawn as a warning: it ends or removes something. */
     public boolean red;
 
@@ -56,6 +64,14 @@ public final class MenuItem {
 
     public static MenuItem action(int icon, String label, Runnable run) {
         return new MenuItem(Kind.ACTION, icon, label, null, null, run);
+    }
+
+    /** One of a list to pick from: with a tick on the one in use, and gone once picked. */
+    public static MenuItem pick(Drawable dot, String label, State state, Runnable seen, Runnable run) {
+        MenuItem item = new MenuItem(Kind.ACTION, 0, label, state, null, run);
+        item.dot = dot;
+        item.seen = seen;
+        return item;
     }
 
     public static MenuItem toggle(int icon, String label, State state, Runnable run) {

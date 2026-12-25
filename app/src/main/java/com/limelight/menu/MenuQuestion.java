@@ -9,24 +9,28 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.limelight.look.Look;
+
 /** A QUESTION asked in its row's place: the words and two answers side by side. */
 final class MenuQuestion extends LinearLayout {
     final TextView stay;
     final TextView go;
+    private final Look look;
     private ValueAnimator motion;
     private boolean folding;
 
-    MenuQuestion(Context context, MenuItem item) {
+    MenuQuestion(Context context, MenuItem item, Look look) {
         super(context);
+        this.look = look;
         setOrientation(VERTICAL);
         int side = MenuLook.dp(this, 12);
         int edge = MenuLook.dp(this, 10);
         setPadding(side, edge, side, edge);
-        setBackground(MenuLook.area(context, MenuLook.RED_AREA, 12, 0));
-        addView(MenuLook.text(context, item.question, MenuLook.TITLE_SP, MenuLook.TEXT));
+        setBackground(MenuLook.area(context, look.redArea, 12, 0));
+        addView(MenuLook.text(context, item.question, look.titleSp, look.text));
         LayoutParams under = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         under.topMargin = MenuLook.dp(this, 2);
-        addView(MenuLook.text(context, item.warning, MenuLook.VALUE_SP, MenuLook.TEXT_2), under);
+        addView(MenuLook.text(context, item.warning, MenuLook.VALUE_SP, look.text2), under);
         LinearLayout answers = new LinearLayout(context);
         stay = answer(answers, item.stay);
         go = answer(answers, item.go);
@@ -37,17 +41,18 @@ final class MenuQuestion extends LinearLayout {
     }
 
     private TextView answer(LinearLayout answers, String words) {
-        TextView view = MenuLook.text(getContext(), words, MenuLook.VALUE_SP, MenuLook.TEXT);
+        TextView view = MenuLook.text(getContext(), words, MenuLook.VALUE_SP, look.text);
         view.setGravity(Gravity.CENTER);
         answers.addView(view, new LayoutParams(0, MenuLook.dp(this, 40), 1));
         return view;
     }
 
     void update(boolean onGo) {
-        stay.setBackground(onGo ? MenuLook.area(getContext(), MenuLook.BUTTON, 14, 0)
-                : MenuLook.focused(getContext(), 14));
-        go.setBackground(onGo ? MenuLook.area(getContext(), MenuLook.RED, 14, 0xFFFFFFFF)
-                : MenuLook.area(getContext(), MenuLook.RED_BUTTON, 14, 0));
+        stay.setBackground(onGo ? MenuLook.area(getContext(), look.button, look.buttonCorner, 0)
+                : MenuLook.focused(getContext(), look, look.buttonCorner));
+        go.setBackground(onGo ? MenuLook.area(getContext(), look.red, look.buttonCorner, 0xFFFFFFFF)
+                : MenuLook.area(getContext(), look.redButton, look.buttonCorner, 0));
+        go.setTextColor(onGo ? look.onRed : look.text);
     }
 
     /** Unfolds from two fifths of its height, or folds back to them, then {@code end}. */
@@ -55,8 +60,8 @@ final class MenuQuestion extends LinearLayout {
         stop();
         folding = !open;
         ValueAnimator animator = open ? ValueAnimator.ofFloat(.4f, 1f) : ValueAnimator.ofFloat(1f, .4f);
-        animator.setDuration(open ? MenuLook.PAGE_IN_MS : MenuLook.PAGE_OUT_MS);
-        animator.setInterpolator(open ? MenuLook.ENTER : MenuLook.LEAVE);
+        animator.setDuration(open ? look.pageInMs : look.pageOutMs);
+        animator.setInterpolator(open ? MenuLook.in(look.pageEasing) : MenuLook.out(look.pageEasing));
         animator.addUpdateListener(a -> show((float) a.getAnimatedValue()));
         animator.addListener(new AnimatorListenerAdapter() {
             private boolean cancelled;

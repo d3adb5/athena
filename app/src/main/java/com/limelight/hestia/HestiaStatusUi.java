@@ -16,6 +16,8 @@ import androidx.core.content.ContextCompat;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.PlatformBinding;
+import com.limelight.look.DialogLook;
+import com.limelight.look.Looks;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
@@ -66,7 +68,7 @@ public final class HestiaStatusUi {
                 res = R.color.hestia_info;
                 break;
         }
-        return ContextCompat.getColor(context, res);
+        return Looks.now().legible(ContextCompat.getColor(context, res));
     }
 
     /** Short label for the host grid, e.g. "Ares · Ready". */
@@ -305,7 +307,7 @@ public final class HestiaStatusUi {
             builder.setNegativeButton(R.string.hestia_dialog_restore_display,
                     (dialog, which) -> confirmDisplayRecovery(activity, computer, uniqueId, onStatusChanged));
         }
-        builder.show();
+        DialogLook.paint(builder.show());
     }
 
     /** Probe the host now (off the UI thread), then show the dialog with fresh findings. */
@@ -350,13 +352,13 @@ public final class HestiaStatusUi {
 
     private static void confirmDisplayRecovery(final Activity activity, final ComputerDetails computer,
             final String uniqueId, final Runnable onStatusChanged) {
-        new AlertDialog.Builder(activity)
+        DialogLook.paint(new AlertDialog.Builder(activity)
                 .setTitle(R.string.hestia_dialog_restore_display)
                 .setMessage(R.string.hestia_restore_display_confirm)
                 .setPositiveButton(R.string.hestia_dialog_restore_display,
                         (dialog, which) -> recoverDisplay(activity, computer, uniqueId, onStatusChanged))
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .show());
     }
 
     private static void recoverDisplay(final Activity activity, final ComputerDetails computer,

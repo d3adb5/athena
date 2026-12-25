@@ -10,6 +10,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
 import com.limelight.R;
+import com.limelight.look.DialogLook;
 import com.limelight.binding.input.InternalControllers;
 
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ final class InternalControllersSetting {
             checked[i] = entries.contains(choice);
         }
 
-        new AlertDialog.Builder(fragment.requireContext())
+        DialogLook.paint(new AlertDialog.Builder(fragment.requireContext())
                 .setTitle(R.string.title_internal_controllers)
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> saveInternalControllers(choices, checked))
@@ -71,7 +72,7 @@ final class InternalControllersSetting {
                     identifyController();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .show());
     }
 
     private void saveInternalControllers(List<String> choices, boolean[] checked) {
@@ -117,6 +118,7 @@ final class InternalControllersSetting {
             return true;
         });
         waiting.show();
+        DialogLook.paint(waiting);
     }
 
     private void confirmController(String name) {
@@ -141,6 +143,6 @@ final class InternalControllersSetting {
                     })
                     .setNegativeButton(android.R.string.cancel, (dialog, which) -> showInternalControllers());
         }
-        builder.show();
+        DialogLook.paint(builder.show());
     }
 }

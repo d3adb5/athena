@@ -33,6 +33,11 @@ public final class MenuNavigator {
         focus = first.lines().get(0).get(0);
     }
 
+    /** The focus starts on {@code item}, one of the first page's. */
+    void startOn(MenuItem item) {
+        focus = item;
+    }
+
     public MenuPage page() {
         return pages.peek();
     }

@@ -4,13 +4,17 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.DataSetObserver;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.AbsListView;
 import android.widget.Adapter;
 import android.widget.AdapterView;
 import android.widget.GridView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,9 +22,12 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.limelight.AppView;
 import com.limelight.PcView;
 import com.limelight.R;
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
 import com.limelight.menu.MenuLook;
 import com.limelight.menu.MenuPage;
 import com.limelight.menu.StreamMenu;
@@ -40,7 +47,7 @@ public final class ListScreen implements DefaultLifecycleObserver {
 
     private final AppCompatActivity activity;
     private final boolean hosts;
-    private final Runnable slideIn = () -> slide(MenuLook.PAGE_SLIDE);
+    private final Runnable slideIn = () -> slide(1);
     private final DataSetObserver changes = new DataSetObserver() {
         @Override
         public void onChanged() {
@@ -52,14 +59,19 @@ public final class ListScreen implements DefaultLifecycleObserver {
         }
     };
 
+    private Look look;
     private HintLine hints;
     private View tiles;
+    private ExtendedFloatingActionButton profiles;
+    private ColorStateList profilesFill;
+    private ColorStateList profilesIcon;
     private AbsListView list;
     private Adapter watched;
     private int last;
     private boolean empty = true;
     private StreamMenu sheet;
     private boolean slidePending;
+    private boolean worded;
     private boolean gamesOpened;
     private Map<String, ?> settingsBefore;
 
@@ -69,17 +81,19 @@ public final class ListScreen implements DefaultLifecycleObserver {
         hosts = activity instanceof PcView;
         slidePending = !hosts && arriving;
         activity.getLifecycle().addObserver(this);
+        Looks.listen(activity, this::paint);
     }
 
     /** After each setContentView. */
     public void bind() {
-        activity.getWindow().setBackgroundDrawable(new ColorDrawable(MenuLook.BACKGROUND));
-        activity.getWindow().setStatusBarColor(MenuLook.BACKGROUND);
-        activity.getWindow().setNavigationBarColor(MenuLook.BACKGROUND);
         hints = activity.findViewById(R.id.list_hints);
         tiles = activity.findViewById(R.id.list_tiles);
         list = null;
-        if (slidePending) {
+        profiles = activity.findViewById(R.id.profilesButton);
+        profilesFill = profiles.getBackgroundTintList();
+        profilesIcon = profiles.getIconTint();
+        paint(Looks.now());
+        if (slidePending && look.motion) {
             // With its games if they come soon, without them otherwise
             tiles.setAlpha(0f);
             tiles.postDelayed(slideIn, SLIDE_WAIT_MS);
@@ -167,7 +181,7 @@ public final class ListScreen implements DefaultLifecycleObserver {
     public void onResume(@NonNull LifecycleOwner owner) {
         if (gamesOpened) {
             gamesOpened = false;
-            slide(-MenuLook.PAGE_SLIDE);
+            slide(-1);
         }
         if (settingsBefore != null) {
             // The game list reads its settings once
@@ -186,16 +200,50 @@ public final class ListScreen implements DefaultLifecycleObserver {
         }
     }
 
+    /** {@code from}: below 0 from the left. */
     private void slide(int from) {
         slidePending = false;
         if (tiles == null) {
             return;
         }
         tiles.removeCallbacks(slideIn);
-        tiles.setTranslationX(MenuLook.dp(activity, from));
-        tiles.setAlpha(0f);
-        tiles.animate().translationX(0f).alpha(1f).setDuration(MenuLook.PAGE_IN_MS)
-                .setInterpolator(MenuLook.ENTER).withLayer();
+        MenuLook.slideIn(look, from, look.pageInMs, tiles);
+    }
+
+    private void paint(Look to) {
+        look = to;
+        if (tiles == null) {
+            return;
+        }
+        Window window = activity.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(look.background));
+        window.setStatusBarColor(look.background);
+        window.setNavigationBarColor(look.background);
+        MenuLook.bars(window, look);
+        ((View) tiles.getParent()).setBackgroundColor(look.background);
+        hints.paint(look);
+        words(tiles, look.styled ? look.text : 0xFFFFFFFF);
+        boolean own = !look.styled;
+        profiles.setBackgroundTintList(own ? profilesFill : ColorStateList.valueOf(look.surface));
+        profiles.setIconTint(own ? profilesIcon : ColorStateList.valueOf(look.accent));
+        if (list != null) {
+            list.invalidateViews(); // the adapter paints the tiles
+        }
+    }
+
+    // The heading, and what an empty host list says
+    private void words(View view, int colour) {
+        if (view instanceof AbsListView || view.getId() == R.id.hestiaStatusBanner) {
+            return;
+        }
+        if (view instanceof TextView && (look.styled || worded)) {
+            ((TextView) view).setTextColor(colour);
+            worded = true;
+        } else if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                words(((ViewGroup) view).getChildAt(i), colour);
+            }
+        }
     }
 
     private void showHints() {

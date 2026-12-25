@@ -6,6 +6,7 @@ import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
 
+import com.limelight.look.Looks;
 import com.limelight.mic.MicSetting;
 import com.limelight.preferences.HostPorts;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -30,6 +31,7 @@ public class AthenaApplication extends Application {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         HostPorts.load(prefs);
         prefs.registerOnSharedPreferenceChangeListener(portsListener);
+        Looks.install(this);
         ProfilesManager profilesManager = ProfilesManager.getInstance();
         if (!profilesManager.load(this)) {
             Toast.makeText(this, R.string.profile_manager_failed_to_load, Toast.LENGTH_LONG).show();

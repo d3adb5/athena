@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 
 import com.limelight.R;
+import com.limelight.look.DialogLook;
 import com.limelight.utils.SteamLibrarySync;
 
 /** Settings > Steam library shortcuts folder: picking the folder (a persisted tree grant), changing or stopping it. */
@@ -33,7 +34,7 @@ final class SteamLibraryFolderSetting {
                 pick();
                 return true;
             }
-            new AlertDialog.Builder(fragment.requireContext())
+            DialogLook.paint(new AlertDialog.Builder(fragment.requireContext())
                     .setTitle(R.string.title_steam_library_folder)
                     .setPositiveButton(R.string.steam_library_folder_change, (d, w) -> pick())
                     .setNegativeButton(R.string.steam_library_folder_stop, (d, w) -> {
@@ -42,7 +43,7 @@ final class SteamLibraryFolderSetting {
                         Toast.makeText(fragment.getActivity(), R.string.steam_library_folder_stopped,
                                 Toast.LENGTH_SHORT).show();
                     })
-                    .show();
+                    .show());
             return true;
         });
     }

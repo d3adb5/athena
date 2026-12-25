@@ -424,6 +424,7 @@ public class StreamSettings extends AppCompatActivity implements SearchPreferenc
             HostPortsSetting.setUp(this);
             InternalControllersSetting.setUp(this);
             BackgroundSessionSetting.setUp(this);
+            LookSetting.setUp(this);
 
             AppCompatActivity activity = (AppCompatActivity) requireActivity();
             PackageManager pm = activity.getPackageManager();

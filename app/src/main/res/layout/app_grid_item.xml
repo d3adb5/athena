@@ -6,6 +6,7 @@
     android:stateListAnimator="@animator/tile_focus">
 
     <View
+        android:id="@+id/tile_ring"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_margin="4dp"

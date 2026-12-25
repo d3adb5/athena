@@ -6,53 +6,34 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.Window;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.limelight.look.Look;
+import com.limelight.look.Looks;
+
+import local.retroid.client.protocol.PanelLook;
+
 /**
- * Every colour, size (dp, text in sp) and time of the stream's menu, the settings and the lists: the Quick Panel's
- * defaults in Retroid Tools, so they look like one console. The panel's own key is named where one fits.
+ * What the stream's menu, the settings and the lists are drawn with: the sizes (dp, text in sp) and times that never
+ * change, and {@link Look}'s values as drawables and motion.
  */
 public final class MenuLook {
-    public static final int BACKGROUND = 0xFF1C1B1F; // panel.background, panel.opacity
-    public static final int TEXT = 0xFFE6E1E5; // panel.text
-    public static final int TEXT_2 = 0xFFCAC4D0;
-    public static final int ACCENT = 0xFFD0BCFF; // panel.accent
-    public static final int ON_ACCENT = 0xFF381E72;
-    public static final int SHADE = 0x730A090C; // panel.dim
-    public static final int FOCUS = 0x38D0BCFF; // list.focus_opacity
-    public static final int CHIP = 0x1FD0BCFF;
-    public static final int BUTTON = 0x1AE6E1E5;
-    public static final int TRACK = 0x33E6E1E5;
-    public static final int LINE = 0x29E6E1E5;
-    public static final int RING = 0xFF64B5F6;
-    public static final int RED_TEXT = 0xFFF28B82;
-    public static final int RED = 0xFFE53935; // controls.danger_color
-    public static final int RED_BUTTON = 0x66E53935;
-    public static final int RED_AREA = 0x24E53935;
-
-    public static final int WIDTH = 360;
     public static final int ITEM_WIDTH = 300;
     public static final int ROW_HEIGHT = 44;
-    public static final int TITLE_SP = 16; // list.title_size
     public static final int NOTE_SP = 13;
     public static final int VALUE_SP = 14;
 
-    public static final int ENTER_MS = 220; // panel.side_enter_ms
-    public static final int EXIT_MS = 180; // panel.side_exit_ms
-    public static final int PAGE_IN_MS = 240; // motion.submenu_enter_ms
-    public static final int PAGE_OUT_MS = 220;
-    public static final int PAGE_SLIDE = 32;
     public static final int SCROLL_MS = 150;
     public static final int SWITCH_MS = 150;
     public static final int FOCUS_MS = 120;
 
-    public static final Interpolator SHEET_IN = new PathInterpolator(.22f, 1f, .36f, 1f); // panel.side_easing
-    public static final Interpolator SHEET_OUT = new PathInterpolator(.4f, 0f, 1f, 1f);
-    public static final Interpolator ENTER = new PathInterpolator(.05f, .7f, .1f, 1f);
-    public static final Interpolator LEAVE = new PathInterpolator(.3f, 0f, .8f, .15f);
     public static final Interpolator EASE_OUT = new PathInterpolator(0f, 0f, .58f, 1f);
 
     private MenuLook() {}
@@ -98,12 +79,80 @@ public final class MenuLook {
         return area;
     }
 
-    public static GradientDrawable focused(Context context, float corner) {
-        return area(context, FOCUS, corner, ACCENT);
+    public static GradientDrawable focused(Context context, Look look, float corner) {
+        return area(context, look.focus, corner, look.accent);
+    }
+
+    /** A colour to look at, 18 dp, with a thin edge for one like its background. */
+    public static GradientDrawable dot(Context context, int colour) {
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(colour);
+        dot.setStroke(Math.max(1, dp(context, 1)), 0x99808080);
+        dot.setSize(dp(context, 18), dp(context, 18));
+        return dot;
+    }
+
+    /** The menu's sheet at the right edge. */
+    public static GradientDrawable sheet(Context context, Look look) {
+        GradientDrawable sheet = new GradientDrawable();
+        sheet.setColor(look.sheet);
+        float corner = dp(context, look.menuCorner);
+        sheet.setCornerRadii(new float[]{corner, corner, 0, 0, 0, 0, corner, corner});
+        return sheet;
+    }
+
+    /** One of PanelLook's easings, for what comes in. */
+    public static Interpolator in(String easing) {
+        switch (easing) {
+            case PanelLook.SHARP:
+                return new PathInterpolator(.22f, 1f, .36f, 1f);
+            case PanelLook.GENTLE:
+                return EASE_OUT;
+            default:
+                return new PathInterpolator(.05f, .7f, .1f, 1f);
+        }
+    }
+
+    /** The same easing for what goes. */
+    public static Interpolator out(String easing) {
+        switch (easing) {
+            case PanelLook.SHARP:
+                return new PathInterpolator(.4f, 0f, 1f, 1f);
+            case PanelLook.GENTLE:
+                return new PathInterpolator(.42f, 0f, 1f, 1f);
+            default:
+                return new PathInterpolator(.3f, 0f, .8f, .15f);
+        }
+    }
+
+    /** A page's parts come in from one side: {@code by} below 0 from the left. */
+    public static void slideIn(Look look, int by, int ms, View... parts) {
+        for (View view : parts) {
+            view.animate().cancel();
+            view.setTranslationX(ms == 0 ? 0f : dp(view, by < 0 ? -look.pageShift : look.pageShift));
+            view.setAlpha(ms == 0 ? 1f : 0f);
+            if (ms > 0) {
+                view.animate().translationX(0f).alpha(1f).setDuration(ms).setInterpolator(in(look.pageEasing))
+                        .withLayer();
+            }
+        }
+    }
+
+    /** The system's icons in the bars, dark over a light look. */
+    public static void bars(Window window, Look look) {
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(look.light);
+        bars.setAppearanceLightNavigationBars(look.light);
     }
 
     /** What changed stands out for a moment. */
     public static void blink(View view, float from, int ms) {
+        if (!Looks.now().motion) {
+            view.animate().cancel();
+            view.setAlpha(1f);
+            return;
+        }
         view.setAlpha(from);
         view.animate().alpha(1f).setDuration(ms).setInterpolator(EASE_OUT);
     }
