@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -42,6 +43,7 @@ public final class Looks {
     private static final String PREFIX = "look_";
     private static final String STORE = "panel_look"; // the last answer, for the next start
     private static final String ANSWER = "answer";
+    private static final long STALLED_MS = 15_000; // a question unanswered this long no longer holds up the next
 
     public interface Listener {
         void lookChanged(Look look);
@@ -81,6 +83,7 @@ public final class Looks {
     private PanelLookClient.Peer peer = PanelLookClient.Peer.ABSENT;
     private PanelLook answer;
     private boolean asking;
+    private long askedAt;
     private LookRow triedRow;
     private int tried;
 
@@ -184,14 +187,25 @@ public final class Looks {
     }
 
     private void ask() {
-        if (!follows() || asking) {
+        long at = SystemClock.elapsedRealtime();
+        if (!follows() || asking && at - askedAt < STALLED_MS) {
             return;
         }
         asking = true;
+        askedAt = at;
+        PanelLookClient.Peer known = peer;
         worker.execute(() -> {
-            PanelLookClient.Peer there = source.peer(app);
-            PanelLook read = there == PanelLookClient.Peer.READY ? source.read(app) : null;
-            main.post(() -> answered(there, read));
+            PanelLookClient.Peer there = known;
+            PanelLook read = null;
+            try {
+                there = source.peer(app);
+                read = there == PanelLookClient.Peer.READY ? source.read(app) : null;
+            } catch (RuntimeException e) {
+                LimeLog.warning("Look: " + e); // never the app's end: it only looks as before
+            }
+            PanelLookClient.Peer found = there;
+            PanelLook got = read;
+            main.post(() -> answered(found, got));
         });
     }
 

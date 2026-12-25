@@ -90,6 +90,30 @@ public class LooksTest {
     }
 
     @Test
+    public void aCallThatThrowsIsAFailureAndTheNextIsAsked() {
+        tools.broken = true;
+        follow(true);
+        answered();
+        assertEquals(Look.BUILT_IN, Looks.now());
+        tools.broken = false;
+        Looks.refresh();
+        answered();
+        assertEquals(PANELS, Looks.now().accent);
+    }
+
+    @Test
+    public void aCallThatNeverReturnsDoesntStopLaterOnes() {
+        follow(true); // asked, and the answer doesn't come
+        Looks.refresh();
+        assertEquals("its own meanwhile", Look.BUILT_IN, Looks.now());
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(16));
+        Looks.refresh();
+        answered();
+        assertEquals("the first and the one after the wait, not the one between", 2, tools.asked);
+        assertEquals(PANELS, Looks.now().accent);
+    }
+
+    @Test
     public void anAbsentOrOlderRetroidToolsMeansAthenasOwn() {
         prefs.edit().putString("look_accent", "#80CBC4").commit();
         follow(true);

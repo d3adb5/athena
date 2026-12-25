@@ -14,6 +14,8 @@ public final class FakeTools implements Looks.Source {
     public PanelLookClient.Peer peer = PanelLookClient.Peer.READY;
     /** Null: the call fails. */
     public PanelLook answer = PanelLook.parse(LookTest.PANEL);
+    /** The call throws. */
+    public boolean broken;
     public int asked;
     private final List<Runnable> waiting = new ArrayList<>();
 
@@ -44,6 +46,9 @@ public final class FakeTools implements Looks.Source {
     @Override
     public PanelLook read(Context context) {
         asked++;
+        if (broken) {
+            throw new IllegalStateException("broken");
+        }
         return answer;
     }
 }
