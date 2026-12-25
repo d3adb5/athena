@@ -57,6 +57,9 @@ final class SettingsPanes implements DefaultLifecycleObserver {
 
     private final StreamSettings activity;
     private Look look = Looks.now();
+    // The theme's bar colours, for a look nobody changed
+    private final int statusBar;
+    private final int navigationBar;
     private final LinearLayout root;
     private final LinearLayout nav;
     private final LinearLayout navTitle;
@@ -97,6 +100,8 @@ final class SettingsPanes implements DefaultLifecycleObserver {
 
     SettingsPanes(StreamSettings activity) {
         this.activity = activity;
+        statusBar = activity.getWindow().getStatusBarColor();
+        navigationBar = activity.getWindow().getNavigationBarColor();
         container = activity.findViewById(R.id.stream_settings);
         ViewGroup parent = (ViewGroup) container.getParent();
         parent.removeView(container);
@@ -210,6 +215,8 @@ final class SettingsPanes implements DefaultLifecycleObserver {
     private void background() {
         Look shown = searching && look.light ? Look.BUILT_IN : look;
         activity.getWindow().setBackgroundDrawable(new ColorDrawable(shown.background));
+        activity.getWindow().setStatusBarColor(shown.bar(statusBar));
+        activity.getWindow().setNavigationBarColor(shown.bar(navigationBar));
         MenuLook.bars(activity.getWindow(), shown);
     }
 

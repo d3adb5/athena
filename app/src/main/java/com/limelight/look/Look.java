@@ -160,6 +160,11 @@ public final class Look {
         return panel == null ? own : panel.choice(key, own);
     }
 
+    /** A system bar's colour, {@code own} being the theme's; its icons are dark where {@link #light}. */
+    public int bar(int own) {
+        return styled ? background : own;
+    }
+
     /** {@code colour}, made for a dark background, darker where this one is light. */
     public int legible(int colour) {
         return light ? mix(colour, 0xFF000000, 50) : colour;

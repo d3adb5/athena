@@ -82,6 +82,17 @@ public class LookTest {
     }
 
     @Test
+    public void theSystemBarsAreTheThemesUntilTheLookIsStyled() {
+        assertEquals(0xFF1A1A1A, own().bar(0xFF1A1A1A));
+        Look light = own("look_background", "#FAFAFA");
+        assertEquals(0xFFFAFAFA, light.bar(0xFF1A1A1A));
+        assertTrue("dark icons", light.light);
+        Look dark = own("look_background", "#000000");
+        assertEquals(0xFF000000, dark.bar(0xFF1A1A1A));
+        assertFalse(dark.light);
+    }
+
+    @Test
     public void theUsersOwnValuesCount() {
         Look look = own("look_accent", "#80CBC4", "look_menu_opacity", 80, "look_menu_corner", 24,
                 "look_menu_width", 400);
