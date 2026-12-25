@@ -184,7 +184,11 @@ The stream ports reach moonlight-common-c through `LiSetPortOverrides` (our fork
   [releases/latest](https://github.com/d3adb5/athena/releases/latest) (retroid-client's `ci/next-version.sh`; the
   first is 0.1.0).
   The version shows in Settings > Software Update. Releases and Actions artifacts are kept for a week, tags for good;
-  each installs over the last.
+  each installs over the last. The Android versionCode is X * 10000 + Y * 100 + Z, so an older release doesn't install
+  over a newer one: uninstall first, which clears Athena's data.
+- Host versions: Athena and Ares may differ. Each addition to GameStream is offered by the host and left unused when
+  absent. The Ares API has a protocol range (`min_client_protocol`, `max_client_protocol`); only a host whose range
+  leaves out Athena's is reported as incompatible, and the stream still starts, without the API's features.
 
 ## Credits
 
