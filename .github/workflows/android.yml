@@ -217,7 +217,7 @@ jobs:
           {
             echo "Athena ${{ steps.version.outputs.name }}, from \`${GITHUB_SHA::7}\`, built $(date -u '+%Y-%m-%d %H:%M') UTC."
             echo
-            echo "Installs over any earlier release: every one is signed with the same key. An older one needs an uninstall first."
+            echo "Installs over any previous build: every one is signed with the same key."
             echo
             if [ -n "$LAST" ]; then
               echo "### Since ${LAST}"
