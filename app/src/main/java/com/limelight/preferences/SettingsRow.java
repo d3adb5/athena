@@ -121,6 +121,8 @@ public final class SettingsRow extends LinearLayout {
         if (look != Looks.now()) {
             paint(Looks.now());
         }
+        // Each bind: the holder has just put back the title colour its row was made with
+        title.setTextColor(look.text);
         boolean same = preference == shown;
         boolean flipped = same && current != null && current.on != setting.on;
         // The same setting going dim or lit fades there

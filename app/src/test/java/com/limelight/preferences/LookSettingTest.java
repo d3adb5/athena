@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -23,6 +24,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -193,6 +195,48 @@ public class LookSettingTest {
 
         press("look_reset");
         assertEquals(Look.BUILT_IN, Looks.now());
+    }
+
+    // The library's holder puts the title colour of its view's creation back before every bind
+    @Test
+    public void aRowBoundAgainHasTheTitleColourOfTheLookInForce() {
+        RecyclerView list = fragment(activity).getListView();
+        RecyclerView.Adapter<RecyclerView.ViewHolder> rows = list.getAdapter();
+        RecyclerView.ViewHolder row = rows.createViewHolder(list, rows.getItemViewType(0));
+        TextView title = row.itemView.findViewById(android.R.id.title);
+        rows.bindViewHolder(row, 0);
+        assertEquals(Look.BUILT_IN.text, title.getCurrentTextColor());
+
+        prefs.edit().putString("look_text", "#336699").commit();
+        settle();
+        rows.bindViewHolder(row, 0);
+        rows.bindViewHolder(row, 0);
+        assertEquals(0xFF336699, title.getCurrentTextColor());
+
+        // Made under that look, bound again under the one before
+        row = rows.createViewHolder(list, rows.getItemViewType(0));
+        title = row.itemView.findViewById(android.R.id.title);
+        rows.bindViewHolder(row, 0);
+        prefs.edit().remove("look_text").commit();
+        settle();
+        rows.bindViewHolder(row, 0);
+        rows.bindViewHolder(row, 0);
+        assertEquals(Look.BUILT_IN.text, title.getCurrentTextColor());
+    }
+
+    @Test
+    public void theSystemBarsFollowTheLookAndGoBackToTheThemes() {
+        Window window = activity.getWindow();
+        int status = window.getStatusBarColor();
+        int navigation = window.getNavigationBarColor();
+        prefs.edit().putString("look_background", "#F0F0F0").commit();
+        settle();
+        assertEquals(0xFFF0F0F0, window.getStatusBarColor());
+        assertEquals(0xFFF0F0F0, window.getNavigationBarColor());
+        prefs.edit().remove("look_background").commit();
+        settle();
+        assertEquals(status, window.getStatusBarColor());
+        assertEquals(navigation, window.getNavigationBarColor());
     }
 
     @Test
